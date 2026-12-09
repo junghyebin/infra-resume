@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>사내 IT 인프라 홈랩 · 구축 및 검증 결과</title>
+<meta name="claude:search" content="VMware 홈랩으로 만든 사내 IT 인프라(DMZ 메일 서버, 백업, 모니터링, 보안)의 구축 과정과 적용 전/후 검증 결과를 정리한 포트폴리오 페이지. 시나리오별 탭에서 실제 실행 로그를 비교해 본다. 어두운 터미널 스타일의 단일 페이지.">
+<style>
+:root{--bg:#0f1318;--panel:#171d25;--line:#2a3340;--text:#e6ebf2;--mute:#9aa7b8;--accent:#5fb3ff;--ok:#5dd39e;--bad:#ff7a7a;--warn:#f2c14e;--term:#0b0f14}
+@media (prefers-color-scheme:light){:root{--bg:#f6f8fb;--panel:#fff;--line:#d9e0ea;--text:#1b2430;--mute:#5a6a7e;--accent:#1f6fd1;--ok:#1b8a5a;--bad:#c93a3a;--warn:#a87400;--term:#0f1722}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 -apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+main{max-width:980px;margin:0 auto;padding:40px 20px 80px}
+h1{font-size:clamp(26px,4vw,38px);margin:0 0 8px;line-height:1.25}
+h2{font-size:24px;margin:56px 0 6px}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 12px}
+.mute{color:var(--mute)}
+.badge{display:inline-block;font-size:12px;padding:2px 9px;border:1px solid var(--line);border-radius:99px;color:var(--mute);margin-right:6px}
+.note{border-left:3px solid var(--warn);background:var(--panel);padding:10px 14px;border-radius:0 8px 8px 0;font-size:14px;color:var(--mute);margin:16px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:18px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card b{display:block;font-size:13px;color:var(--mute);font-weight:500}
+.card span{font-size:22px;font-weight:700}
+svg{width:100%;height:auto;display:block}
+.tabs{display:flex;gap:6px;margin:14px 0 0}
+.tabs button{font:inherit;font-size:14px;padding:7px 16px;border:1px solid var(--line);border-bottom:none;border-radius:8px 8px 0 0;background:var(--panel);color:var(--mute);cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--text);font-weight:700}
+.tabs button.b[aria-selected=true]{box-shadow:inset 0 3px 0 var(--bad)}
+.tabs button.a[aria-selected=true]{box-shadow:inset 0 3px 0 var(--ok)}
+pre{margin:0;background:var(--term);color:#d6e2f0;border:1px solid var(--line);border-radius:0 10px 10px 10px;padding:16px;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto;white-space:pre}
+pre[hidden]{display:none}
+.hl-bad{color:#ff8f8f}.hl-ok{color:#6fe3ae}.dim{color:#7d8da1}
+.verdict{margin:10px 0 0;font-size:15px}
+.verdict strong.bad{color:var(--bad)}.verdict strong.ok{color:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mute);font-weight:500}
+td.b{color:var(--bad)}td.a{color:var(--ok)}
+img{max-width:100%;border:1px solid var(--line);border-radius:10px}
+ul{margin:8px 0 0;padding-left:20px}
+li{margin:4px 0}
+figure{margin:14px 0 0}
+figure a{display:block}
+figure img{display:block;width:100%;height:auto;background:#fff}
+figcaption{font-size:13px;color:var(--mute);margin-top:6px}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin:14px 0 0}
+.shots figure{margin:0}
+.shots{align-items:start}.shots.two{grid-template-columns:repeat(2,minmax(0,1fr))}.shots img.small{width:auto;max-width:100%}@media (max-width:640px){.shots.two{grid-template-columns:1fr}}
+.toc{display:flex;flex-wrap:wrap;gap:6px 14px;margin:14px 0 0;font-size:14px}
+.toc a{color:var(--accent);text-decoration:none}.toc a:hover{text-decoration:underline}
+.back{margin:0 0 20px;font-size:14px}.back a{color:var(--mute);text-decoration:none}.back a:hover{color:var(--accent)}
+footer{margin-top:60px;color:var(--mute);font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<p class="back"><a href="../index.html">← 이력서로 돌아가기</a></p>
+<header>
+<span class="badge">VMware 홈랩</span><span class="badge">AWS S3</span><span class="badge">Prometheus · Grafana</span><span class="badge">Postfix · fail2ban · nftables</span><span class="badge">Flask · SQLite</span>
+<h1>사내 IT 인프라 홈랩<br>구축 및 검증 결과</h1>
+<p class="mute">서버·네트워크 구성, 사내 메일 운영, 보안, 백업, 모니터링을 직접 구축하고 <b>적용 전과 후를 측정</b>해 기록했습니다. 정혜빈 · hyebinjung.com</p>
+<nav class="toc" aria-label="목차"><a href="#s1">1 메일(SPF)</a><a href="#s2">2 SSH 차단</a><a href="#s3">3 네트워크 분리</a><a href="#s4">4 백업·복구</a><a href="#s5">5 SSH 설정</a><a href="#s6">6 모니터링·알림</a><a href="#s7">7 사내 포털</a><a href="#s8">8 재부팅 검증</a><a href="#limits">한계</a></nav>
+<div class="note">이 페이지의 터미널 화면은 홈랩에서 <b>실제로 실행했던 결과를 기록한 것</b>입니다. 방문자가 직접 메일을 보내거나 서버에 접속하는 데모가 아니며, 홈랩은 외부에서 접근할 수 없는 사설망(192.168.120.0/24)에서 돌아갑니다.</div>
+</header>
+
+<section>
+<h2>구성</h2>
+<p class="mute">VM 2대로 외부 노출 영역(DMZ)과 내부 영역을 나누고, 백업은 AWS S3, 알림은 Slack으로 연결했습니다.</p>
+<svg viewBox="0 0 900 330" role="img" aria-label="구성도: 인터넷과 Cloudflare DNS, DMZ 서버, 내부 서버, AWS S3, Slack">
+<style>.n{fill:var(--panel);stroke:var(--line);stroke-width:1.5}.t{fill:var(--text);font:600 15px sans-serif}.s{fill:var(--mute);font:12.5px sans-serif}.l{stroke:var(--mute);stroke-width:1.6;fill:none}.ok{stroke:var(--ok)}.x{stroke:var(--bad);stroke-dasharray:5 4}</style>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker></defs>
+<rect class="n" x="20" y="30" width="190" height="70" rx="10"/><text class="t" x="115" y="60" text-anchor="middle">인터넷 / Cloudflare DNS</text><text class="s" x="115" y="82" text-anchor="middle">SPF · DMARC 레코드</text>
+<rect class="n" x="290" y="30" width="250" height="150" rx="10"/><text class="t" x="415" y="58" text-anchor="middle">dmz  192.168.120.131</text><text class="s" x="415" y="80" text-anchor="middle">Postfix (SPF 검사)</text><text class="s" x="415" y="98" text-anchor="middle">fail2ban (SSH 차단)</text><text class="s" x="415" y="116" text-anchor="middle">nftables · node_exporter</text><text class="s" x="415" y="134" text-anchor="middle">사내 포털 (Flask · :8080)</text><text class="s" x="415" y="162" text-anchor="middle" style="fill:var(--warn)">외부에 열린 영역</text>
+<rect class="n" x="290" y="230" width="250" height="84" rx="10"/><text class="t" x="415" y="258" text-anchor="middle">internal  192.168.120.145</text><text class="s" x="415" y="282" text-anchor="middle">Prometheus · Grafana · 백업</text><text class="s" x="415" y="300" text-anchor="middle">nftables (dmz 접근 차단)</text>
+<rect class="n" x="650" y="30" width="230" height="70" rx="10"/><text class="t" x="765" y="60" text-anchor="middle">AWS S3 (버전 관리)</text><text class="s" x="765" y="82" text-anchor="middle">삭제 권한 없는 IAM 사용자</text>
+<rect class="n" x="650" y="230" width="230" height="84" rx="10"/><text class="t" x="765" y="262" text-anchor="middle">Slack</text><text class="s" x="765" y="284" text-anchor="middle">백업 실패 · 서버 다운 알림</text>
+<path class="l" d="M210 65 L288 65" marker-end="url(#ar)"/><text class="s" x="249" y="55" text-anchor="middle">25</text>
+<path class="l ok" d="M415 230 L415 182" marker-end="url(#ar)"/><text class="s" x="423" y="204">9100 수집</text><path class="l ok" d="M490 230 L490 182" marker-end="url(#ar)"/><text class="s" x="498" y="204">8080 전송</text>
+<path class="l x" d="M365 182 L365 228" marker-end="url(#ar)"/><text class="s" x="357" y="222" text-anchor="end" style="fill:var(--bad)">dmz → internal 차단</text>
+<path class="l" d="M540 275 L648 275" marker-end="url(#ar)"/>
+<path class="l" d="M540 250 C600 160 600 80 648 65" marker-end="url(#ar)"/>
+</svg>
+</section>
+
+<section>
+<h2>측정 결과 요약</h2>
+<div class="grid">
+<div class="card"><b>복구 시간 (50개 파일)</b><span>8.6초</span></div>
+<div class="card"><b>복구 후 파일 무결성</b><span>sha256 50/50 일치</span></div>
+<div class="card"><b>위조 메일</b><span>수락 → 거부</span></div>
+<div class="card"><b>dmz → internal 포트</b><span>4개 열림 → 0개</span></div>
+<div class="card"><b>관리자 화면 (직원 계정)</b><span>접근 → 403</span></div>
+<div class="card"><b>SSH 차단 알림</b><span>FIRING → RESOLVED</span></div>
+</div>
+<p class="mute" style="font-size:14px">복구 시간은 파일 50개(약 2.7KB)로 측정한 값이라 실제 운영 데이터 규모의 복구 시간을 대표하지 않습니다.</p>
+</section>
+
+<section id="s1">
+<h2>1. 사내 메일: 위조 발신자 차단 (SPF)</h2>
+<p>사내 메일 서버(Postfix)를 DMZ에 두고, 도메인 <code>lab.hyebinjung.com</code>의 SPF·DMARC 레코드를 Cloudflare DNS에 게시했습니다. 처음에는 서버가 발신자를 검사하지 않아, 내부의 다른 서버가 대표 주소(<code>ceo@</code>)로 둔갑한 메일이 그대로 받아졌습니다.</p>
+<div class="tabs" role="tablist"><button class="b" role="tab" aria-selected="true" data-t="s1b">적용 전</button><button class="a" role="tab" aria-selected="false" data-t="s1a">적용 후</button></div>
+<pre id="s1b"><span class="dim">internal(.145)에서 위조 메일 전송</span>
+$ swaks --to student@lab.hyebinjung.com --from ceo@lab.hyebinjung.com --server 192.168.120.131
+ -&gt; MAIL FROM:&lt;ceo@lab.hyebinjung.com&gt;
+&lt;-  250 2.1.0 Ok
+ -&gt; RCPT TO:&lt;student@lab.hyebinjung.com&gt;
+&lt;-  250 2.1.5 Ok
+ ...
+<span class="hl-bad">&lt;-  250 2.0.0 Ok: queued as 1EEC9804E6</span>   <span class="dim"># 위조 메일이 정상 메일처럼 저장됨</span></pre>
+<pre id="s1a" hidden><span class="dim">같은 명령 (SPF 검사 켠 뒤)</span>
+$ swaks --to student@lab.hyebinjung.com --from ceo@lab.hyebinjung.com --server 192.168.120.131
+ -&gt; MAIL FROM:&lt;ceo@lab.hyebinjung.com&gt;
+&lt;-  250 2.1.0 Ok
+ -&gt; RCPT TO:&lt;student@lab.hyebinjung.com&gt;
+<span class="hl-ok">&lt;** 550 5.7.23 Recipient address rejected: Message rejected due to: SPF fail - not authorized.</span>
+<span class="dim">   ... ip=192.168.120.145;r=lab.hyebinjung.com</span>
+
+<span class="dim">SPF에 등록된 dmz(.131)에서 보낸 정상 메일은 통과</span>
+<span class="hl-ok">&lt;-  250 2.0.0 Ok: queued as 7EEF1803FD</span></pre>
+<p class="verdict"><strong class="bad">전</strong> 발신자 검사가 없어 위조 메일이 수락됨 → <strong class="ok">후</strong> SPF에 등록되지 않은 서버(.145)의 메일이 서버에서 거부됨.</p>
+<ul class="mute" style="font-size:14px"><li>DNS: <code>lab</code> TXT <code>v=spf1 ip4:192.168.120.131 -all</code>, <code>_dmarc.lab</code> TXT <code>v=DMARC1; p=reject; adkim=s; aspf=s</code></li><li>DMARC는 정책을 게시만 했고 서버의 DMARC 집행(OpenDMARC)과 DKIM 서명은 구성하지 않았습니다.</li><li>SPF 값이 사설 IP인 것은 실습망이라서이며, 실제 환경에서는 공인 IP를 넣어야 합니다.</li></ul>
+</section>
+
+<section id="s2">
+<h2>2. 보안: SSH 무차별 대입 차단 (fail2ban)</h2>
+<p>DMZ 서버에 fail2ban을 설치해 SSH 로그인을 3회 실패하면 해당 IP를 10분간 차단하도록 했습니다. 차단 건수는 Prometheus 지표로 내보내 대시보드에 표시합니다.</p>
+<div class="tabs" role="tablist"><button class="b" role="tab" aria-selected="true" data-t="s2b">적용 전</button><button class="a" role="tab" aria-selected="false" data-t="s2a">적용 후</button></div>
+<pre id="s2b"><span class="dim">fail2ban 설치 전 설정 상태에 대한 설명입니다 (별도 캡처 없음).</span>
+로그인 실패 횟수를 세어 차단하는 장치가 없어, 같은 IP가 비밀번호를 계속 시도할 수 있는 상태.</pre>
+<pre id="s2a" hidden>student@internal:~$ ssh wronguser@192.168.120.131
+wronguser@192.168.120.131's password:  <span class="dim"># 3회 틀리게 입력</span>
+Permission denied, please try again.
+Permission denied, please try again.
+<span class="hl-ok">Connection closed by 192.168.120.131 port 22</span>
+
+student@dmz:~$ sudo fail2ban-client status sshd
+<span class="hl-ok">   |- Currently banned: 1
+   `- Banned IP list:   192.168.120.145</span>
+
+<span class="dim">설정: maxretry 3 · findtime 5m · bantime 10m</span></pre>
+<p class="verdict"><strong class="bad">전</strong> 시도 횟수 제한 없음 → <strong class="ok">후</strong> 3회 실패 시 자동 차단, 10분 뒤 해제. 차단 중에도 모니터링 수집(9100)은 영향 없음.</p>
+<figure><a href="img/ssh-3fails.webp" target="_blank"><img class="small" src="img/ssh-3fails.webp" alt="internal에서 dmz로 SSH 로그인을 3회 틀리게 입력하고 연결이 종료되는 터미널 화면" loading="lazy"></a><figcaption>실제 실행 화면: 3회 실패 후 서버가 연결을 종료. 이 시점에 Slack 알림(6번)이 발생합니다.</figcaption></figure>
+</section>
+
+<section id="s3">
+<h2>3. 네트워크: DMZ와 내부 영역 분리 (nftables)</h2>
+<p>외부에 노출되는 서버(dmz)가 침해되더라도 내부 서버(internal)로 이동하지 못하도록, 각 VM에 호스트 방화벽을 적용했습니다. 기본 정책은 차단이고, 필요한 통신만 허용합니다.</p>
+<div class="tabs" role="tablist"><button class="b" role="tab" aria-selected="true" data-t="s3b">적용 전</button><button class="a" role="tab" aria-selected="false" data-t="s3a">적용 후</button></div>
+<pre id="s3b">student@dmz:~$ nmap -Pn -p 22,25,3000,9090,9100 192.168.120.145
+PORT     STATE  SERVICE
+<span class="hl-bad">22/tcp   open   ssh</span>
+25/tcp   closed smtp
+<span class="hl-bad">3000/tcp open   ppp        # Grafana
+9090/tcp open   zeus-admin # Prometheus
+9100/tcp open   jetdirect</span>
+
+student@dmz:~$ ping -c 2 192.168.120.145
+<span class="hl-bad">2 packets transmitted, 2 received, 0% packet loss</span></pre>
+<pre id="s3a" hidden>student@dmz:~$ nmap -Pn -p 22,25,3000,9090,9100 192.168.120.145
+PORT     STATE    SERVICE
+<span class="hl-ok">22/tcp   filtered ssh
+25/tcp   filtered smtp
+3000/tcp filtered ppp
+9090/tcp filtered zeus-admin
+9100/tcp filtered jetdirect</span>
+
+student@dmz:~$ ping -c 2 192.168.120.145
+<span class="hl-ok">2 packets transmitted, 0 received, 100% packet loss</span>
+
+<span class="dim">internal 커널 로그: 차단된 시도가 기록됨</span>
+fw-drop IN=ens160 SRC=192.168.120.131 DST=192.168.120.145 PROTO=TCP DPT=22 SYN
+fw-drop IN=ens160 SRC=192.168.120.131 DST=192.168.120.145 PROTO=TCP DPT=3000 SYN
+
+<span class="dim">internal → dmz 는 필요한 포트만 열림</span>
+22/tcp open ssh · 25/tcp open smtp · <span class="hl-ok">9100/tcp open (모니터링 수집)</span> · 3000/9090 filtered</pre>
+<p class="verdict"><strong class="bad">전</strong> dmz에서 internal의 포트 4개에 접근 가능 → <strong class="ok">후</strong> 전부 차단, 시도는 로그로 남음. 모니터링 수집 경로(internal → dmz:9100)만 허용.</p>
+<ul class="mute" style="font-size:14px"><li>별도 방화벽 VM 대신 각 VM의 호스트 방화벽으로 구현했습니다.</li><li>규칙에 IP를 직접 적었기 때문에 DHCP로 IP가 바뀌면 규칙을 수정해야 합니다. 운영 환경이라면 고정 IP나 DHCP 예약이 필요합니다.</li></ul>
+</section>
+
+<section id="s4">
+<h2>4. 백업과 복구 (AWS S3)</h2>
+<p>회사 데이터 폴더를 매일 새벽 2시에 S3로 백업하고, 실패하면 Slack으로 알립니다. 버킷은 버전 관리를 켜고 공개 접근을 막았으며, 백업 전용 IAM 사용자에게는 <b>삭제 권한을 주지 않았습니다</b>. 백업 스크립트도 <code>--delete</code> 옵션 없이 동기화해서, 원본이 지워져도 S3의 백업은 남습니다.</p>
+<div class="tabs" role="tablist"><button class="b" role="tab" aria-selected="true" data-t="s4b">장애 상황</button><button class="a" role="tab" aria-selected="false" data-t="s4a">복구 후</button></div>
+<pre id="s4b">원본 폴더(/srv/company-data)의 파일을 삭제해 데이터 유실 상황을 만든 뒤, 아래(복구 후)처럼 S3에서 복구했습니다.
+<span class="dim">백업이 24시간 이상 돌지 않으면 Slack으로 알림이 갑니다(아래 화면).</span></pre>
+<pre id="s4a" hidden><span class="hl-ok">복구 시간(RTO): 8.6초   파일 50개 / sha256 50개 일치</span>
+<span class="dim">측정 조건: 파일 50개, 약 2.7KB</span>
+
+2026-12-09 12:30:23 backup start
+<span class="hl-ok">2026-12-09 12:30:25 backup success</span>   <span class="dim"># 방화벽 적용 후에도 S3 백업 성공</span></pre>
+<p class="verdict"><strong class="ok">결과</strong> 삭제된 데이터를 S3에서 복구하고 해시로 원본과 동일함을 확인.</p>
+<div class="shots"><figure><a href="img/slack-backup-firing.webp" target="_blank"><img class="small" src="img/slack-backup-firing.webp" alt="Slack 알림: 백업 24시간 미실행 FIRING" loading="lazy"></a><figcaption>백업 미실행 알림 (FIRING)</figcaption></figure><figure><a href="img/slack-backup-resolved.webp" target="_blank"><img class="small" src="img/slack-backup-resolved.webp" alt="Slack 알림: 백업 24시간 미실행 RESOLVED" loading="lazy"></a><figcaption>백업이 다시 돌면 해소 알림 (RESOLVED)</figcaption></figure></div>
+</section>
+
+<section id="s5">
+<h2>5. SSH 설정 강화</h2>
+<table>
+<tr><th>설정</th><th>적용 전</th><th>적용 후</th></tr>
+<tr><td>PermitRootLogin</td><td class="b">without-password</td><td class="a">no</td></tr>
+<tr><td>MaxAuthTries</td><td class="b">6</td><td class="a">3</td></tr>
+<tr><td>LoginGraceTime</td><td class="b">120초</td><td class="a">30초</td></tr>
+<tr><td>X11Forwarding</td><td class="b">yes</td><td class="a">no</td></tr>
+</table>
+</section>
+
+<section id="s6">
+<h2>6. 모니터링과 알림</h2>
+<p>각 서버의 상태를 node_exporter로 노출하고 Prometheus가 수집하며, Grafana에서 한 화면에 보여줍니다. 백업 결과, fail2ban 차단, 방화벽 차단 패킷, SPF 거부 건수는 node_exporter의 textfile collector로 <b>직접 만든 지표</b>입니다. 알림은 Slack으로 보냅니다(서버 다운, 백업 24시간 미실행, SSH 차단 발생).</p>
+<figure><a href="img/grafana-dashboard.webp" target="_blank"><img src="img/grafana-dashboard.webp" alt="Grafana 사내 운영 현황판: 서버 가동, 백업, CPU·디스크, SSH 차단과 실패, 방화벽 차단, 위조 메일 거부 패널" loading="lazy"></a><figcaption>운영 현황판: 서버 가동, 백업 경과, CPU·디스크, SSH 현재·누적 차단, SSH 로그인 실패, 방화벽 차단(10분·누적), 위조 메일 거부 누적. 누적 값은 서버 부팅 이후 기준입니다.</figcaption></figure>
+<h3 style="margin-top:22px">보안 이벤트가 알림까지 이어지는 과정</h3>
+<p>dmz에서 SSH 로그인을 3회 실패(2번 화면)하면 fail2ban이 IP를 차단하고, 이 차단 건수를 Grafana가 감지해 Slack으로 알립니다. 차단을 해제하면 해소 알림이 옵니다.</p>
+<div class="shots"><figure><a href="img/slack-ssh-firing.webp" target="_blank"><img class="small" src="img/slack-ssh-firing.webp" alt="Slack 알림: SSH 차단 발생 FIRING, 오후 3:15" loading="lazy"></a><figcaption>오후 3:15 [FIRING] SSH 차단 발생</figcaption></figure><figure><a href="img/slack-ssh-resolved.webp" target="_blank"><img class="small" src="img/slack-ssh-resolved.webp" alt="Slack 알림: SSH 차단 발생 RESOLVED, 오후 3:25" loading="lazy"></a><figcaption>오후 3:25 [RESOLVED] 차단 해제 후 해소 알림</figcaption></figure></div>
+<ul class="mute" style="font-size:14px"><li>해소 알림은 Grafana의 알림 그룹 간격 때문에 차단 해제 몇 분 뒤에 도착합니다.</li><li>방화벽 차단 패킷과 SPF 거부 건수는 대시보드와 포털에 표시되며, 별도 알림은 걸지 않았습니다.</li></ul>
+</section>
+
+<section id="s7">
+<h2>7. 사내 포털: 역할별 접근과 메일 발송</h2>
+<p>메일 발송과 운영 현황을 한 곳에서 쓰도록 사내 홈페이지를 직접 만들어 dmz VM에서 상시 실행합니다(Flask + SQLite, systemd 서비스, 포트 8080). 직원과 관리자(IT 담당자)로 역할을 나눴습니다.</p>
+<ul>
+<li><b>로그인과 권한</b>: 비밀번호는 해시로 저장하고, 역할 검사는 서버에서 합니다. 직원 계정이 관리자 주소로 접근하면 403이 반환됩니다.</li>
+<li><b>메일 보내기</b>: 로그인한 사용자의 사내 주소가 발신자가 되고, 사내 도메인 주소로만 보낼 수 있습니다. 발송 내역은 DB에 시각(초 단위)과 함께 기록됩니다.</li>
+<li><b>운영 현황(관리자 전용)</b>: 서버 가동, 마지막 백업(경과 시간과 정확한 시각), SSH 차단, 메일 서버, 위조 메일 거부, 방화벽 차단.</li>
+<li><b>상태 전달 방식</b>: dmz에서 internal로의 접근을 막아 둔 구조를 유지하려고, <b>internal이 1분마다 Prometheus 값을 포털로 전송(push)</b>합니다. 토큰으로 인증하며, 180초 넘게 값이 오지 않으면 화면에 &#39;확인 불가&#39;로 표시합니다.</li>
+</ul>
+<figure><a href="img/portal-admin.webp" target="_blank"><img src="img/portal-admin.webp" alt="사내 포털 운영 현황 화면(관리자): 서버 UP, 백업 성공, SSH 차단, 메일 서버, 위조 메일 거부, 방화벽 차단과 메일 발송 내역" loading="lazy"></a><figcaption>운영 현황(관리자 전용). 데이터 갱신 시각과 마지막 백업 시각을 초 단위로 표시합니다. 방화벽·SPF 값은 대시보드와 같은 지표입니다.</figcaption></figure>
+<div class="shots two">
+<figure><a href="img/portal-home.webp" target="_blank"><img src="img/portal-home.webp" alt="사내 포털 홈: 공지사항" loading="lazy"></a><figcaption>홈: 공지사항과 자주 쓰는 메뉴</figcaption></figure>
+<figure><a href="img/portal-mail.webp" target="_blank"><img src="img/portal-mail.webp" alt="사내 포털 메일 보내기 화면과 내 발송 내역" loading="lazy"></a><figcaption>메일 보내기와 내 발송 내역</figcaption></figure>
+</div>
+<div class="shots two">
+<figure><a href="img/portal-login.webp" target="_blank"><img class="small" src="img/portal-login.webp" alt="사내 포털 로그인 화면: 사번 또는 비밀번호가 올바르지 않다는 메시지" loading="lazy"></a><figcaption>로그인: 사번·비밀번호가 틀리면 어느 쪽이 틀렸는지 알려주지 않고 거부합니다.</figcaption></figure>
+<figure><a href="img/portal-403.webp" target="_blank"><img class="small" src="img/portal-403.webp" alt="직원 계정으로 관리자 화면에 접근했을 때의 403 Forbidden 화면" loading="lazy"></a><figcaption>직원 계정으로 관리자 화면에 접근하면 403 Forbidden</figcaption></figure>
+</div>
+<ul class="mute" style="font-size:14px"><li>웹에서 보낸 메일은 서버의 로컬 Postfix로 전달되며, 발송 기록과 수신 확인을 위한 화면입니다. 위조 메일 차단은 1번의 터미널 실험으로 보여드립니다.</li><li>HTTP(8080)로만 서비스하며 외부에는 공개하지 않았습니다. 운영 환경이라면 HTTPS가 필요합니다.</li><li>계정은 시연용 예시(직원 1, 관리자 1)입니다.</li></ul>
+</section>
+
+<section id="s8">
+<h2>8. 재부팅 후 복구 확인</h2>
+<p>방화벽 규칙, fail2ban, Postfix, 포털, 모니터링이 재부팅 뒤에도 사람이 손대지 않고 올라오는지 확인했습니다. 방화벽 규칙은 설정 파일에 포함하고 서비스를 활성화해 영속화했습니다.</p>
+<ul>
+<li>두 VM 재부팅 후 IP 유지, 서비스 active, 방화벽 테이블(<code>lab_fw</code>와 fail2ban) 존재, 포털 운영 현황의 서버 UP 복귀를 확인했습니다.</li>
+<li>방화벽 차단·fail2ban 누적 같은 카운터 값은 부팅 시 0으로 시작하므로, 대시보드의 누적은 &#39;부팅 이후&#39; 기준입니다.</li>
+</ul>
+</section>
+
+<section id="limits">
+<h2>한계와 다음 개선 과제</h2>
+<ul>
+<li>복구 시간은 50개 파일 기준이며, 실제 용량의 데이터는 측정하지 않았습니다.</li>
+<li>DMARC는 정책 게시까지만 했습니다. 서버 집행(OpenDMARC)과 DKIM 서명을 다음 단계로 둡니다.</li>
+<li>백업용 IAM 액세스 키는 장기 키입니다. 운영 환경에서는 IAM Roles Anywhere 같은 임시 자격 증명이 낫습니다.</li>
+<li>SSH 인증은 비밀번호 방식이며, 키 인증으로 전환하는 것이 다음 과제입니다.</li>
+<li>사내 포털은 HTTP(8080)로만 제공하고 외부에는 공개하지 않았습니다. 운영 환경에서는 HTTPS와 로그인 시도 제한이 필요합니다.</li>
+<li>VM의 기본 이미지는 교육 과정에서 제공받은 것입니다.</li>
+</ul>
+</section>
+
+<footer>VMware Workstation · Ubuntu 24.04 · Postfix · fail2ban · nftables · Prometheus · Grafana · AWS S3 · Cloudflare DNS · Slack</footer>
+</main>
+<script>
+document.querySelectorAll('.tabs').forEach(function(tabs){
+  var sec=tabs.parentElement;
+  tabs.addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    tabs.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-selected',x===b?'true':'false')});
+    sec.querySelectorAll('pre').forEach(function(p){p.hidden=(p.id!==b.dataset.t)});
+  });
+});
+</script>
+</body>
+</html>
