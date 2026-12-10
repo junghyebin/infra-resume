@@ -511,3 +511,12 @@ body.theme-christmas .rm-2 { --bar: var(--accent); }
 body.theme-christmas .rm-3 { --bar: var(--gold); }
 body.theme-christmas .rm-today { border-left-color: var(--red); }
 body.theme-christmas .rm-today span { background: var(--red); color: #fff; }
+
+/* Journey: 종류별 색을 크리스마스 팔레트로 (경력 그린 · 교육 골드 · 자격증 레드) */
+body.theme-christmas .journey .jr-work { --kind: var(--accent); }
+body.theme-christmas .journey .jr-edu { --kind: #b0862f; }
+body.theme-christmas .journey .jr-cert { --kind: var(--red-text); }
+html[data-theme="night"] body.theme-christmas .journey .jr-edu { --kind: var(--gold); }
+body.theme-christmas .journey .jr-item::after { border-color: var(--kind); }
+body.theme-christmas .journey .card { border-top: 1px solid var(--line); }
+body.theme-christmas .journey .jr-featured { border-top: 1px solid var(--line); border-left: 3px solid var(--kind); }

@@ -1101,3 +1101,160 @@ html:not(.js-routing) .section + .section {
     margin: 0 4px;
   }
 }
+
+/* ===== Journey: 경력·교육·자격증 통합 타임라인 ===== */
+/* 필터 버튼 (좁은 화면에서는 줄바꿈) */
+.jr-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -4px 0 28px;
+}
+
+.jr-filter {
+  padding: 6px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.jr-filter:hover {
+  border-color: var(--line-strong);
+}
+
+.jr-filter[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* 종류별 색 (점·라벨) */
+.journey .jr-work { --kind: var(--accent); }
+.journey .jr-edu { --kind: #a07a2c; }
+.journey .jr-cert { --kind: #7a8590; }
+
+html[data-theme="night"] .journey .jr-edu { --kind: #e0be78; }
+html[data-theme="night"] .journey .jr-cert { --kind: #a9b3bd; }
+
+.journey .jr-item::after { border-color: var(--kind); }
+.journey .jr-work::after { background: var(--kind); }   /* 경력은 꽉 찬 점 */
+.journey .jr-item .label { color: var(--kind); }
+
+/* 카드 크기: 경력(크게) > 교육(작게) > 자격증(한 줄) */
+.journey .jr-featured {
+  padding: 28px 30px;
+  border-left: 3px solid var(--kind, var(--accent));
+}
+
+.journey .jr-featured .card-title {
+  font-size: 1.3rem;
+}
+
+.journey .card-sm {
+  padding: 14px 20px;
+}
+
+.journey .card-sm .card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-bottom: 2px;
+  font-size: 1.02rem;
+}
+
+.journey .card-sm .muted {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.jr-badge {
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-family: var(--font);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.journey .card-line {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 10px 18px;
+}
+
+.journey .card-line .label {
+  margin: 0;
+}
+
+.journey .card-line .card-title {
+  margin: 0;
+  font-size: 0.98rem;
+}
+
+.journey .card-line .muted {
+  font-size: 0.85rem;
+}
+
+/* 작은 카드는 기간·점 위치도 위로 */
+.journey .jr-sm .tl-date { padding-top: 14px; }
+.journey .jr-sm::after { top: 20px; }
+.journey .jr-line .tl-date { padding-top: 10px; }
+.journey .jr-line::after { top: 15px; }
+
+/* '기타' 구분선 + 가장 작게 */
+.jr-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 14px 198px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.jr-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.journey .jr-etc .card-line {
+  padding: 8px 16px;
+  box-shadow: none;
+  opacity: 0.9;
+}
+
+.journey .jr-etc .card-title {
+  font-size: 0.9rem;
+}
+
+@media (max-width: 860px) {
+  .jr-divider {
+    margin-left: 22px;
+  }
+
+  .journey .jr-sm .tl-date,
+  .journey .jr-line .tl-date {
+    padding-top: 0;
+  }
+
+  .journey .jr-sm::after,
+  .journey .jr-line::after {
+    top: 7px;
+  }
+
+  .journey .jr-featured {
+    padding: 22px 20px;
+  }
+}

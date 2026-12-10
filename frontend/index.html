@@ -52,10 +52,8 @@
                 <ul class="side-nav">
                     <li><a href="#home">소개</a></li>
                     <li><a href="#skills">Skills</a></li>
-                    <li><a href="#experience">Experience</a></li>
+                    <li><a href="#journey">Journey</a></li>
                     <li><a href="#projects">Projects</a></li>
-                    <li><a href="#education">Education</a></li>
-                    <li><a href="#certification">Certification</a></li>
                     <li class="side-group">Personal</li>
                     <li><a href="#blog">Blog</a></li>
                 </ul>
@@ -231,7 +229,7 @@
                         </div>
                         <div>
                             <dt>자격증</dt>
-                            <dd><strong>3</strong><span>정보처리기사 · 태권도 4단 · 2종 보통 운전면허</span></dd>
+                            <dd><strong>2</strong><span>정보처리기사 · 태권도 4단</span></dd>
                         </div>
                     </dl>
                 </article>
@@ -244,10 +242,6 @@
                             <strong>KT Cloud 클라우드 인프라 과정 수강 중</strong>
                             <span class="muted">2026.08 – 2027.03</span>
                         </li>
-                        <!-- <li>
-                            <strong>AWS Certified Cloud Practitioner 준비 중</strong>
-                            <span class="muted">자격증</span>
-                        </li> -->
                     </ul>
                 </article>
 
@@ -270,7 +264,7 @@
                 <!-- 대표 프로젝트 → Projects -->
                 <a class="card bento-link bento-project" href="#projects">
                     <p class="label">Featured Project · 개인</p>
-                    <h2 class="card-title">Cloud Resume Challenge — hyebinjung.com</h2>
+                    <h2 class="card-title">Cloud Resume Challenge - hyebinjung.com</h2>
                     <p class="muted">지금 보고 있는 이 사이트를 AWS 위에 직접 구축하고, 인프라 전체를 코드로 관리하는 프로젝트입니다.</p>
                     <span class="card-more">프로젝트 보기 →</span>
                 </a>
@@ -346,17 +340,33 @@
             </div>
         </section>
 
-        <!-- ③ Experience: 타임라인 (최신순, 왼쪽 기간·오른쪽 카드) -->
-        <section id="experience" class="section" aria-labelledby="experience-title">
-            <h2 id="experience-title" class="section-title">Experience</h2>
-            <ol class="timeline">
-                <li class="tl-item">
+        <!-- ③ Journey: 경력·교육·자격증을 하나의 타임라인으로 (시작 시점 최신순, '기타'는 맨 아래) -->
+        <section id="journey" class="section" aria-labelledby="journey-title">
+            <h2 id="journey-title" class="section-title">Journey</h2>
+            <div class="jr-filters" role="group" aria-label="종류별로 보기">
+                <button type="button" class="jr-filter" data-filter="all" aria-pressed="true">전체</button>
+                <button type="button" class="jr-filter" data-filter="work" aria-pressed="false">경력</button>
+                <button type="button" class="jr-filter" data-filter="edu" aria-pressed="false">교육</button>
+                <button type="button" class="jr-filter" data-filter="cert" aria-pressed="false">자격증</button>
+            </div>
+            <ol class="timeline journey">
+                <li class="tl-item jr-item jr-edu jr-sm" data-kind="edu">
+                    <div class="tl-date">
+                        <span>2026.08 – 2027.03</span>
+                        <span class="muted">수강 중</span>
+                    </div>
+                    <article class="card card-sm">
+                        <p class="label">교육</p>
+                        <h3 class="card-title">KT Cloud 클라우드 인프라 과정 <span class="jr-badge">수강 중</span></h3>
+                    </article>
+                </li>
+                <li class="tl-item jr-item jr-work jr-lg" data-kind="work">
                     <div class="tl-date">
                         <span>2022.04 – 2026.01</span>
                         <span class="muted">3년 10개월 · 경남 창원</span>
                     </div>
-                    <article class="card">
-                        <p class="label">Work</p>
+                    <article class="card jr-featured">
+                        <p class="label">경력</p>
                         <h3 class="card-title">포메이션랩스 · R&amp;D팀 프로</h3>
                         <p class="muted">제조 현장의 MES·WMS를 개발하고, 운영 환경에서 발생하는 장애와 데이터 이슈에 대응했습니다.</p>
 
@@ -402,13 +412,33 @@
                         </ul>
                     </article>
                 </li>
-                <li class="tl-item">
+                <li class="tl-item jr-item jr-edu jr-sm" data-kind="edu">
+                    <div class="tl-date">
+                        <span>2021.06 – 2021.12</span>
+                    </div>
+                    <article class="card card-sm">
+                        <p class="label">교육</p>
+                        <h3 class="card-title">그린컴퓨터아카데미</h3>
+                        <p class="muted">자바 &amp; 스프링 프레임워크 디지털실무자 양성과정</p>
+                    </article>
+                </li>
+                <li class="tl-item jr-item jr-edu jr-sm" data-kind="edu">
+                    <div class="tl-date">
+                        <span>2018.04 – 2019.07</span>
+                    </div>
+                    <article class="card card-sm">
+                        <p class="label">교육</p>
+                        <h3 class="card-title">어학연수 · 영국/필리핀</h3>
+                        <p class="muted">Kaplan International Languages (영국) · CG 어학원 (필리핀)</p>
+                    </article>
+                </li>
+                <li class="tl-item jr-item jr-work jr-lg" data-kind="work">
                     <div class="tl-date">
                         <span>2017.09 – 2017.12</span>
                         <span class="muted">4개월 · 경남 창원</span>
                     </div>
                     <article class="card">
-                        <p class="label">Internship</p>
+                        <p class="label">경력 · 인턴</p>
                         <h3 class="card-title">대건테크 · 소프트웨어 개발 인턴</h3>
                         <p class="muted">3D프린트개발팀에서 3D 프린터 장비 제어용 HMI 소프트웨어 개발에 참여했습니다.</p>
                         <div class="detail">
@@ -420,19 +450,50 @@
                         </div>
                     </article>
                 </li>
-                <li class="tl-item">
+                <li class="tl-item jr-item jr-cert jr-line" data-kind="cert">
+                    <div class="tl-date">
+                        <span>2016.07</span>
+                    </div>
+                    <article class="card card-line">
+                        <p class="label">자격증</p>
+                        <h3 class="card-title">정보처리기사</h3>
+                        <span class="muted">2016.07 · 한국산업인력공단</span>
+                    </article>
+                </li>
+                <li class="tl-item jr-item jr-work jr-lg" data-kind="work">
                     <div class="tl-date">
                         <span>2015.07 – 2015.08</span>
                         <span class="muted">2개월 · 경남 창원</span>
                     </div>
                     <article class="card">
-                        <p class="label">Internship</p>
+                        <p class="label">경력 · 인턴</p>
                         <h3 class="card-title">엠텍글로벌 · 연구개발 인턴</h3>
                         <div class="detail">
                             <ul>
                                 <li>연구개발팀에서 국책과제 사업계획서 작성 지원</li>
                             </ul>
                         </div>
+                    </article>
+                </li>
+                <li class="tl-item jr-item jr-edu jr-sm" data-kind="edu">
+                    <div class="tl-date">
+                        <span>2013.03 – 2018.02</span>
+                    </div>
+                    <article class="card card-sm">
+                        <p class="label">교육</p>
+                        <h3 class="card-title">경남대학교</h3>
+                        <p class="muted">컴퓨터공학 학사 | 컴퓨터공학과</p>
+                    </article>
+                </li>
+                <li class="jr-divider" data-kind="cert" aria-hidden="true"><span>기타</span></li>
+                <li class="tl-item jr-item jr-cert jr-line jr-etc" data-kind="cert">
+                    <div class="tl-date">
+                        <span>2017.02</span>
+                    </div>
+                    <article class="card card-line">
+                        <p class="label">자격증 · 기타</p>
+                        <h3 class="card-title">태권도 4단</h3>
+                        <span class="muted">2017.02 · 대한태권도협회</span>
                     </article>
                 </li>
             </ol>
@@ -497,7 +558,7 @@
                         <p class="label">Project · Personal</p>
                         <span class="meta">2026.10 – 진행 중</span>
                     </div>
-                    <h3 class="card-title">Cloud Resume Challenge — hyebinjung.com</h3>
+                    <h3 class="card-title">Cloud Resume Challenge - hyebinjung.com</h3>
                     <p class="muted">지금 보고 있는 이 사이트를 AWS 위에 직접 구축하고, 인프라 전체를 코드로 관리하는 프로젝트입니다.</p>
                     <ul class="badges">
                         <li>S3</li>
@@ -554,7 +615,7 @@
                     </div>
                 </article>
 
-                <!-- TODO: 해커톤 프로젝트 — 상세 내용(이름·기간·역할·결과)이 정해지면 위 카드 형식으로 추가하고, 일정표에도 rm-row 한 줄 추가 -->
+                <!-- TODO: 해커톤 프로젝트 - 상세 내용(이름·기간·역할·결과)이 정해지면 위 카드 형식으로 추가하고, 일정표에도 rm-row 한 줄 추가 -->
             </div>
         </section>
 
@@ -564,111 +625,6 @@
             <div id="blog-list" class="post-list" aria-live="polite">
                 <p class="muted">글을 불러오는 중…</p>
             </div>
-        </section>
-
-        <!-- ⑥ Education: 최신순 연혁 -->
-        <section id="education" class="section" aria-labelledby="education-title">
-            <h2 id="education-title" class="section-title">Education</h2>
-            <ol class="timeline">
-                <li class="tl-item">
-                    <div class="tl-date">
-                        <span>2026.08 – 2027.03</span>
-                        <span class="muted">수강 중</span>
-                    </div>
-                        <article class="card">
-                            <p class="label">Course</p>
-                            <h3 class="card-title">KT Cloud 클라우드 인프라 과정</h3>
-                        </article>
-                </li>
-                <li class="tl-item">
-                    <div class="tl-date">
-                        <span>2021.06 – 2021.12</span>
-                    </div>
-                        <article class="card">
-                            <p class="label">Course</p>
-                            <h3 class="card-title">그린컴퓨터아카데미</h3>
-                            <p class="muted">자바 &amp; 스프링 프레임워크 디지털실무자 양성과정</p>
-                        </article>
-                </li>
-                <li class="tl-item">
-                    <div class="tl-date">
-                        <span>2018.09 – 2019.07</span>
-                    </div>
-                        <article class="card">
-                            <p class="label">Language</p>
-                            <h3 class="card-title">Kaplan International Languages (영국)</h3>
-                            <p class="muted">영어 어학연수</p>
-                        </article>
-                </li>
-                <li class="tl-item">
-                    <div class="tl-date">
-                        <span>2018.04 – 2018.06</span>
-                    </div>
-                        <article class="card">
-                            <p class="label">Language</p>
-                            <h3 class="card-title">CG 어학원 (필리핀)</h3>
-                            <p class="muted">영어 어학연수</p>
-                        </article>
-                </li>
-                <li class="tl-item">
-                    <div class="tl-date">
-                        <span>2013.03 – 2018.02</span>
-                    </div>
-                        <article class="card">
-                            <p class="label">University</p>
-                            <h3 class="card-title">경남대학교</h3>
-                            <p class="muted">컴퓨터공학 학사 | 컴퓨터공학과</p>
-                        </article>
-                </li>
-            </ol>
-        </section>
-
-        <!-- ⑦ Certification: 최신순 연혁 -->
-        <section id="certification" class="section" aria-labelledby="certification-title">
-            <h2 id="certification-title" class="section-title">Certification</h2>
-            <ol class="timeline">
-                <li class="tl-item">
-                    <div class="tl-date">
-                        <span>2017.02</span>
-                        <span class="muted">대한태권도협회</span>
-                    </div>
-                        <article class="card">
-                            <p class="label">Certification</p>
-                            <h3 class="card-title">태권도 4단</h3>
-                        </article>
-                </li>
-                <li class="tl-item">
-                    <div class="tl-date">
-                        <span>2016.07</span>
-                        <span class="muted">한국산업인력공단</span>
-                    </div>
-                        <article class="card">
-                            <p class="label">Certification</p>
-                            <h3 class="card-title">정보처리기사</h3>
-                        </article>
-                </li>
-                <li class="tl-item">
-                    <div class="tl-date">
-                        <span>2014.07</span>
-                        <span class="muted">경찰청(운전면허시험관리단)</span>
-                    </div>
-                        <article class="card">
-                            <p class="label">Certification</p>
-                            <h3 class="card-title">2종 보통 운전면허</h3>
-                        </article>
-                </li>
-                <!-- (숨김) 다시 보이려면 주석 해제
-                <li class="tl-item">
-                    <div class="tl-date">
-                        <span>준비 중</span>
-                    </div>
-                        <article class="card">
-                            <p class="label">Certification</p>
-                            <h3 class="card-title">AWS Certified Cloud Practitioner</h3>
-                        </article>
-                </li>
-                -->
-            </ol>
         </section>
 
         <footer class="footer">

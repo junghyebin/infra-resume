@@ -57,7 +57,8 @@ updateVisitorCount();
 
   const ids = sections.map(function (s) { return s.id; });
   const DEFAULT_ID = "home";
-  const ALIASES = { about: "home" };  // 예전 주소(#about)로 들어와도 소개 화면
+  // 예전 주소로 들어와도 맞는 화면으로 (경력·교육·자격증은 Journey 하나로 합쳐짐)
+  const ALIASES = { about: "home", experience: "journey", education: "journey", certification: "journey" };
   const baseTitle = document.title;
   const navLinks = Array.from(document.querySelectorAll('.side-nav a[href^="#"]'));
 
@@ -548,4 +549,26 @@ updateVisitorCount();
     marker.style.setProperty("--pos", pos.toFixed(4));
     marker.hidden = false;
   }
+})();
+
+
+// ===== Journey 필터: 전체 / 경력 / 교육 / 자격증 =====
+(function () {
+  const buttons = Array.from(document.querySelectorAll(".jr-filter"));
+  const items = Array.from(document.querySelectorAll(".journey > li[data-kind]"));
+  if (buttons.length === 0 || items.length === 0) return;
+
+  function apply(filter) {
+    buttons.forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-filter") === filter));
+    });
+    items.forEach(function (li) {
+      li.hidden = filter !== "all" && li.getAttribute("data-kind") !== filter;
+    });
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener("click", function () { apply(b.getAttribute("data-filter")); });
+  });
+  apply("all");
 })();
