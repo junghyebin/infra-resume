@@ -600,6 +600,11 @@ html:not(.js-routing) .section + .section {
   font-weight: 600;
 }
 
+.glance .glance-text .jr-badge {
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+
 /* Now */
 .now-list {
   display: grid;

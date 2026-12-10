@@ -1182,9 +1182,17 @@ const site = {
 
       const certs = journey
         .filter(function (j) { return j && j.kind === "certification"; })
-        .sort(function (a, b) { return site.sortKey(b.start) < site.sortKey(a.start) ? -1 : 1; })
-        .map(function (j) { return j.status ? j.title + " (" + j.status + ")" : j.title; });
-      if (certEl) certEl.replaceChildren(el("span", "glance-text", certs.length ? certs.join(" · ") : "-"));
+        .sort(function (a, b) { return site.sortKey(b.start) < site.sortKey(a.start) ? -1 : 1; });
+      if (certEl) {
+        const text = el("span", "glance-text");
+        certs.forEach(function (j, i) {
+          if (i) text.append(" · ");
+          text.append(j.status ? j.title + " (" + j.status + ")" : j.title);
+          if (j.badge) { text.append(" "); text.appendChild(el("span", "jr-badge", j.badge)); }
+        });
+        if (!certs.length) text.textContent = "-";
+        certEl.replaceChildren(text);
+      }
     } else {
       glance(workEl, "-", FAIL);
       if (certEl) certEl.replaceChildren(el("span", "glance-text", "-"), el("span", "", FAIL));
