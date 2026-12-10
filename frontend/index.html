@@ -1,11 +1,23 @@
 <!DOCTYPE html>
-<html lang="ko">
+<!-- 밤(다크) 모드 시간대: data-night-start 시 ~ 다음날 data-night-end 시 (방문자 기기 시간 기준) -->
+<html lang="ko" data-night-start="19" data-night-end="7">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="정혜빈 (Jung Hyebin) | IT Infrastructure &amp; Security Engineer">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <!-- 밤이면 화면이 그려지기 전에 다크 모드 적용 (흰 화면 깜빡임 방지). script.js가 몇 분마다 다시 호출 -->
+    <script>
+        window.applyTimeTheme = function () {
+            var root = document.documentElement;
+            var start = Number(root.getAttribute("data-night-start"));
+            var end = Number(root.getAttribute("data-night-end"));
+            var hour = new Date().getHours();
+            var night = start > end ? (hour >= start || hour < end) : (hour >= start && hour < end);
+            root.setAttribute("data-theme", night ? "night" : "day");
+        };
+        window.applyTimeTheme();
+    </script>
     <link rel="stylesheet" href="style.css">
     <!-- 크리스마스 시즌 테마: 끄려면 아래 줄과 body의 theme-christmas 클래스를 지우세요 -->
     <link rel="stylesheet" href="christmas.css">
@@ -28,7 +40,19 @@
 
     <!-- ===== 왼쪽 사이드바 ===== -->
     <aside class="sidebar" id="sidebar" aria-label="사이트 메뉴">
-        <div class="sidebar-inner">          
+        <div class="sidebar-inner">
+            <!-- [XMAS] 리스 (크리스마스 테마일 때만 보임) -->
+            <div class="xmas-only xmas-figure xmas-wreath" aria-hidden="true">
+                <svg viewBox="0 0 40 40" focusable="false">
+                    <circle class="sv-wreath" cx="20" cy="21" r="12"/>
+                    <circle class="sv-red" cx="11" cy="15" r="2.2"/>
+                    <circle class="sv-red" cx="29" cy="16" r="2.2"/>
+                    <circle class="sv-red" cx="13" cy="29" r="2.2"/>
+                    <circle class="sv-gold" cx="27" cy="29" r="2"/>
+                    <path class="sv-red" d="M20 9 L13 5 Q11 9 13 12 Z M20 9 L27 5 Q29 9 27 12 Z"/>
+                    <circle class="sv-red" cx="20" cy="9" r="2.6"/>
+                </svg>
+            </div>
             <nav aria-label="섹션 바로가기">
                 <ul class="side-nav">
                     <li><a href="#home">소개</a></li>
@@ -42,8 +66,33 @@
                     <li><a href="#blog">Blog</a></li>
                 </ul>
             </nav>
+            <!-- [XMAS] 트리 (장식볼·별이 천천히 반짝, 밤에는 은은하게 빛남) -->
+            <div class="xmas-only xmas-figure xmas-tree" aria-hidden="true">
+                <svg viewBox="0 0 100 120" focusable="false">
+                    <defs>
+                        <filter id="xmas-glow" x="-100%" y="-100%" width="300%" height="300%">
+                            <feGaussianBlur stdDeviation="2.2" result="blur"/>
+                            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                        </filter>
+                    </defs>
+                    <rect class="sv-wood" x="43" y="96" width="14" height="18" rx="3"/>
+                    <path class="sv-green" d="M50 14 Q54 22 76 46 Q80 51 73 51 L27 51 Q20 51 24 46 Q46 22 50 14 Z"/>
+                    <path class="sv-green" d="M50 34 Q56 44 84 72 Q88 77 81 77 L19 77 Q12 77 16 72 Q44 44 50 34 Z"/>
+                    <path class="sv-green" d="M50 56 Q58 68 92 96 Q96 101 89 101 L11 101 Q4 101 8 96 Q42 68 50 56 Z"/>
+                    <path class="sv-garland" d="M30 46 Q50 56 70 44 M22 72 Q50 84 78 70 M14 96 Q50 108 86 94"/>
+                    <circle class="sv-red sv-light" cx="38" cy="40" r="3.6"/>
+                    <circle class="sv-gold sv-light" cx="60" cy="44" r="3.2"/>
+                    <circle class="sv-blue sv-light" cx="32" cy="66" r="3.4"/>
+                    <circle class="sv-red sv-light" cx="56" cy="70" r="3.6"/>
+                    <circle class="sv-gold sv-light" cx="72" cy="68" r="3"/>
+                    <circle class="sv-gold sv-light" cx="24" cy="92" r="3.2"/>
+                    <circle class="sv-red sv-light" cx="46" cy="94" r="3.6"/>
+                    <circle class="sv-blue sv-light" cx="70" cy="92" r="3.4"/>
+                    <path class="sv-gold sv-star" d="M50 2 L53.5 10 L62 10.5 L55.5 16 L57.5 24.5 L50 20 L42.5 24.5 L44.5 16 L38 10.5 L46.5 10 Z"/>
+                </svg>
+            </div>
             <!-- 시즌 테마 켜기/끄기 (christmas.css가 연결돼 있을 때만 보임) -->
-            <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="true">
+            <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="true" aria-label="크리스마스 장식">
                 <span aria-hidden="true">❄</span> 크리스마스 테마
                 <span class="theme-toggle-state" aria-hidden="true">ON</span>
             </button>
@@ -322,8 +371,68 @@
         <footer class="footer">
             <p>© 2026 Jung Hyebin</p>
             <p>방문자 수 <span id="visitor-count">-</span></p>
+
+            <!-- [XMAS] 산타: 좁은 화면에서는 푸터 위에 작게, 넓은 화면에서는 오른쪽 아래 구석에 빼꼼 -->
+            <div class="xmas-only xmas-figure xmas-santa" aria-hidden="true">
+                <svg viewBox="0 0 120 110" focusable="false">
+                    <path class="sv-red" d="M16 110 Q18 80 60 77 Q102 80 104 110 Z"/>
+                    <rect class="sv-snow" x="53" y="84" width="14" height="26" rx="6"/>
+                    <circle class="sv-red" cx="106" cy="80" r="9"/>
+                    <rect class="sv-snow" x="96" y="86" width="20" height="7" rx="3.5"/>
+                    <circle class="sv-skin" cx="60" cy="56" r="22"/>
+                    <path class="sv-snow" d="M37 58 Q39 88 60 92 Q81 88 83 58 Q75 71 60 71 Q45 71 37 58 Z"/>
+                    <circle class="sv-cheek" cx="45" cy="60" r="4.2"/>
+                    <circle class="sv-cheek" cx="75" cy="60" r="4.2"/>
+                    <circle class="sv-ink" cx="51" cy="53" r="2.8"/>
+                    <circle class="sv-ink" cx="69" cy="53" r="2.8"/>
+                    <path class="sv-snow" d="M46 66 Q53 60 60 65 Q67 60 74 66 Q67 72 60 68 Q53 72 46 66 Z"/>
+                    <circle class="sv-red" cx="60" cy="62" r="3.6"/>
+                    <path class="sv-red" d="M36 44 Q40 14 70 10 Q95 8 101 31 Q90 22 81 27 Q85 36 85 44 Z"/>
+                    <rect class="sv-snow" x="33" y="38" width="55" height="12" rx="6"/>
+                    <circle class="sv-snow" cx="101" cy="33" r="7.5"/>
+                </svg>
+            </div>
+
+            <!-- [XMAS] 눈사람: 넓은 화면에서만 본문 왼쪽 아래 여백에 -->
+            <div class="xmas-only xmas-figure xmas-snowman" aria-hidden="true">
+                <svg viewBox="0 0 80 112" focusable="false">
+                    <path class="sv-wood-line" d="M18 66 L4 56 M10 61 L6 52 M62 66 L76 56 M70 61 L74 52"/>
+                    <circle class="sv-snow" cx="40" cy="84" r="25"/>
+                    <circle class="sv-snow" cx="40" cy="44" r="17"/>
+                    <path class="sv-green" d="M24 34 Q26 18 40 17 Q54 18 56 34 Z"/>
+                    <rect class="sv-snow" x="22" y="31" width="36" height="7" rx="3.5"/>
+                    <circle class="sv-snow" cx="40" cy="15" r="4.5"/>
+                    <circle class="sv-ink" cx="34" cy="43" r="2.3"/>
+                    <circle class="sv-ink" cx="46" cy="43" r="2.3"/>
+                    <path class="sv-carrot" d="M40 47 L51 50 L40 52 Z"/>
+                    <circle class="sv-cheek" cx="29" cy="50" r="3"/>
+                    <circle class="sv-cheek" cx="51" cy="50" r="3"/>
+                    <rect class="sv-red" x="24" y="57" width="32" height="7" rx="3.5"/>
+                    <rect class="sv-red" x="44" y="60" width="7" height="16" rx="3"/>
+                    <circle class="sv-ink" cx="40" cy="78" r="2.2"/>
+                    <circle class="sv-ink" cx="40" cy="90" r="2.2"/>
+                </svg>
+            </div>
         </footer>
     </main>
+
+    <!-- [XMAS] 눈 내리는 효과 (눈송이 14개, 움직임 줄이기 설정이면 표시 안 함) -->
+    <div class="xmas-only xmas-snowfall" aria-hidden="true">
+        <span style="--x:4%;--s:6px;--d:17s;--delay:-2s;--drift:18px"></span>
+        <span style="--x:11%;--s:4px;--d:13s;--delay:-9s;--drift:-14px"></span>
+        <span style="--x:19%;--s:7px;--d:20s;--delay:-5s;--drift:22px"></span>
+        <span style="--x:27%;--s:5px;--d:15s;--delay:-12s;--drift:-18px"></span>
+        <span style="--x:35%;--s:4px;--d:18s;--delay:-3s;--drift:16px"></span>
+        <span style="--x:43%;--s:6px;--d:14s;--delay:-8s;--drift:-20px"></span>
+        <span style="--x:51%;--s:5px;--d:21s;--delay:-14s;--drift:14px"></span>
+        <span style="--x:59%;--s:7px;--d:16s;--delay:-6s;--drift:-16px"></span>
+        <span style="--x:66%;--s:4px;--d:19s;--delay:-11s;--drift:20px"></span>
+        <span style="--x:73%;--s:6px;--d:15s;--delay:-1s;--drift:-22px"></span>
+        <span style="--x:80%;--s:5px;--d:22s;--delay:-16s;--drift:18px"></span>
+        <span style="--x:86%;--s:4px;--d:14s;--delay:-7s;--drift:-12px"></span>
+        <span style="--x:92%;--s:6px;--d:18s;--delay:-10s;--drift:16px"></span>
+        <span style="--x:97%;--s:5px;--d:16s;--delay:-4s;--drift:-14px"></span>
+    </div>
 
     <script src="script.js"></script>
 

@@ -10,10 +10,18 @@
 
 ## 2. Design Concept & Layout Strategy
 - **대상:** 인프라·보안 엔지니어 지원자의 이력서 사이트. 내용이 잘 읽히는 것이 최우선, 채용 담당자가 봐도 단정하고 신뢰감 있게
-- **Style:** 따뜻하고 다정한 톤. 밝은 배경, 부드러운 색, 살짝 둥근 모서리
-- **Color (기본):** 배경 아이보리 `#fffcf7`, 사이드바 베이지 `#f7f1e8`, 구분선 `#ebe2d6`, 본문 `#3d3530`, 포인트 색은 테라코타 `#b4532a` **하나만**
-- **금지:** 다크 테마, 화려한 그라데이션, 글로우, 블러, 과한 애니메이션 (`prefers-reduced-motion` 존중)
-- **시즌 테마:** `christmas.css` + `<body class="theme-christmas">`로만 켜고 끔. 크림 배경, 차분한 레드 `#a8322d`·그린 `#3f6b4f`, 작은 장식, 아주 옅은 눈 효과(움직임 줄이기 설정 시 숨김). 본문 가독성을 해치지 않을 것
+- **기본 테마:** 깔끔한 흰색 배경(`#ffffff`), 진한 회색 글자(`#2b3340`), 포인트 색은 파랑(`#1d4ed8`) **하나만**. 경력·프로젝트·학력은 옅은 테두리 카드
+- **밤 자동 다크 모드:** 방문자 기기 시간 19시~7시면 `<html data-theme="night">` (차분한 남색 밤하늘, 대비 4.5:1 이상)
+  - 시간대는 `index.html`의 `<html data-night-start="19" data-night-end="7">` 한 곳에서만 수정
+  - `<head>` 인라인 스크립트가 첫 화면 전에 판정, `script.js`가 5분마다·탭 복귀 시 다시 확인
+  - 색은 전부 CSS 변수. 라이트/다크는 변수 값만 바꿔 전환
+- **금지:** 화려한 그라데이션, 과한 애니메이션, 외부 CSS·JS 프레임워크, 외부 이미지·폰트 링크 (시스템 글꼴 사용, 그림은 인라인 SVG)
+- **크리스마스 시즌 테마 (`christmas.css`, `<body class="theme-christmas">`):** 흰 화면에 눈이 소복이 쌓인 귀여운 겨울 느낌
+  - 카드·사이드바 윗모서리 쌓인 눈, 제목 옆 장식볼, 사이드바 리스·트리, 산타(오른쪽 아래), 눈사람(넓은 화면 왼쪽 아래 여백), 눈송이 14개
+  - 장식은 `.xmas-only` 인라인 SVG(직접 그린 단순한 그림, 유명 캐릭터 따라 그리기 금지)이며 본문 글자를 가리지 않게 배치
+  - 메뉴 오버/포커스/현재 메뉴: 눈송이 아이콘 + 연한 레드 배경 + 레드·그린 사탕지팡이 밑줄
+  - 사이드바 토글 버튼(`aria-pressed`, `aria-label`)으로 켜고 끔, `localStorage("season-theme")`에 기억(기본 켜짐)
+  - `prefers-reduced-motion`이면 눈 내림·반짝임·흔들림 정지
 - **Layout:**
   - 왼쪽 고정 사이드바(메뉴만, 이름·직함은 넣지 않음) + 오른쪽 본문
   - 햄버거 버튼(`aria-label`, `aria-expanded`)으로 사이드바 접기/펴기
@@ -33,7 +41,7 @@
 - 푸터(모든 화면 공통): 방문자 수 `<span id="visitor-count">` (id 변경 금지)
 
 ## 4. Technical Requirements
-- 순수 HTML/CSS/JS (외부 CSS·JS 프레임워크 금지, Pretendard 웹폰트만 사용)
+- 순수 HTML/CSS/JS (외부 CSS·JS 프레임워크·외부 폰트 금지)
 - 모바일 375px 폭에서 가로 스크롤 없이 표시
 - `script.js`의 방문자 수 카운터(`API_URL`, fetch 로직)는 다른 코드와 독립적으로 유지하고, 페이지를 처음 열 때 **한 번만** 호출 (화면 전환 때 호출 금지)
 - 배포: `main`에 push하면 GitHub Actions(`.github/workflows/frontend.yml`)가 `frontend/`를 S3에 sync하고 CloudFront 캐시를 무효화. 새 파일은 반드시 `frontend/` 안에

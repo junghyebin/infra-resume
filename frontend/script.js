@@ -299,6 +299,21 @@ updateVisitorCount();
 })();
 
 
+// ===== 밤 자동 다크 모드: 페이지를 켜 둔 채 시간이 지나도 바뀌도록 다시 확인 =====
+// 판정 함수(window.applyTimeTheme)와 시간대(data-night-start/end)는 index.html 위쪽에 한 번만 정의
+(function () {
+  if (typeof window.applyTimeTheme !== "function") return;
+  const CHECK_EVERY_MS = 5 * 60 * 1000;  // 5분마다
+
+  setInterval(window.applyTimeTheme, CHECK_EVERY_MS);
+
+  // 다른 탭에 있다가 돌아왔을 때도 바로 확인
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) window.applyTimeTheme();
+  });
+})();
+
+
 // ===== 시즌(크리스마스) 테마 켜기/끄기 =====
 // - 버튼은 christmas.css가 연결돼 있을 때만 보임 (시즌이 끝나 link 줄을 지우면 자동으로 숨김)
 // - 방문자의 선택은 localStorage("season-theme")에 저장 → 다시 와도 유지
