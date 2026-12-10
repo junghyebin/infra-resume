@@ -742,6 +742,14 @@ updateVisitorCount();
   const dlg = document.getElementById("lab-popup");
   if (!dlg || typeof dlg.showModal !== "function") return;
   const frame = dlg.querySelector(".popup-frame");
+  const titleEl = dlg.querySelector(".popup-title");
+  const newtab = dlg.querySelector(".popup-newtab");
+  // 링크에 data-popup-title이 없으면 홈랩 기본값을 씀 (프로젝트마다 같은 팝업을 재사용)
+  const defaults = {
+    title: titleEl.textContent,
+    frameTitle: frame.getAttribute("title"),
+    newtab: newtab.getAttribute("href")
+  };
   let opener = null;
 
   function close() {
@@ -783,6 +791,10 @@ updateVisitorCount();
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
       e.preventDefault();
       opener = a;
+      const custom = a.getAttribute("data-popup-title");
+      titleEl.textContent = custom || defaults.title;
+      frame.setAttribute("title", custom ? custom + " 상세" : defaults.frameTitle);
+      newtab.setAttribute("href", a.getAttribute("href") || defaults.newtab);
       if (frame.getAttribute("src") !== a.getAttribute("href")) frame.src = a.getAttribute("href");
       document.body.classList.add("popup-lock");
       dlg.showModal();
