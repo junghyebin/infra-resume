@@ -90,6 +90,7 @@
       { "label": "시연 영상", "href": "https://youtu.be/9dFDZbt7a9o", "icon": "video" }
     ],
     "featured": false,
+    "detail": "ha/index.html",
     "color": 3
   }
 ]
