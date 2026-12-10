@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>민원불패 · 하이브리드 자동복구 플랫폼 · 팀 프로젝트</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="description" content="온프레미스 민원 서비스를 KT Cloud·AWS로 보호하고 장애 크기에 따라 3단계로 자동 복구하는 하이브리드 DR 플랫폼. AWS·Delivery(IaC·CI/CD) 파트 담당">
+<script>
+/* 본 사이트와 같은 시간대(19~7시)면 밤 테마 — index.html의 data-night-start/end와 맞춤 */
+(function(){var h=new Date().getHours();if(h>=19||h<7)document.documentElement.setAttribute('data-theme','night')})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 본 사이트(hyebinjung.com)와 같은 팔레트·글꼴: 흰 바탕 + 소나무 그린 하나, 밤엔 자동 다크 */
+:root{color-scheme:light;--bg:#ffffff;--panel:#ffffff;--panel2:#f7f8f9;--line:#e6e8eb;--line-strong:#cfd4da;--heading:#15181d;--text:#2b2f36;--mute:#616a76;--accent:#1f5f46;--accent-tint:#e9f3ee;--ok:#1f7a4d;--bad:#c2473f;--warn:#9a6b12;--term:#15181d;--term-text:#dde3ee;--term-line:#2a303a;--shadow:0 12px 32px -14px rgba(30,40,50,.14),0 2px 6px -2px rgba(30,40,50,.04);
+--font:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,-apple-system,"Segoe UI",sans-serif;--display:"IBM Plex Sans KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--mono:ui-monospace,"SF Mono","Cascadia Code",Consolas,monospace}
+html[data-theme=night]{color-scheme:dark;--bg:#121a2b;--panel:#18223a;--panel2:#151e33;--line:#26324d;--line-strong:#364466;--heading:#f4f6fb;--text:#dde3ee;--mute:#a5afc4;--accent:#7cc4a0;--accent-tint:rgba(124,196,160,.14);--ok:#7cc4a0;--bad:#f08a80;--warn:#e2b861;--term:#0d1322;--term-line:#26324d;--shadow:0 12px 32px -14px rgba(0,0,0,.5)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.75 var(--font)}
+a{color:var(--accent)}
+b,strong{color:var(--heading)}
+pre b,pre strong,.lb b{color:inherit}
+code{font:13px var(--mono);background:var(--accent-tint);color:var(--heading);border-radius:5px;padding:1px 6px}
+.top{position:sticky;top:0;z-index:20;backdrop-filter:blur(12px);background:color-mix(in srgb,var(--bg) 88%,transparent);border-bottom:1px solid var(--line)}
+.top-in{max-width:1080px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:16px}
+.back{color:var(--mute);text-decoration:none;font-size:14px;white-space:nowrap}.back:hover{color:var(--accent)}
+.nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-left:auto}.nav::-webkit-scrollbar{display:none}
+.nav a{white-space:nowrap;font-size:13px;color:var(--mute);text-decoration:none;padding:5px 11px;border-radius:99px;border:1px solid transparent}
+.nav a:hover{color:var(--heading)}
+.nav a.on{color:var(--accent);font-weight:700;border-color:transparent;background:var(--accent-tint)}
+main{max-width:1080px;margin:0 auto;padding:0 20px 90px}
+.hero{padding:52px 0 8px}
+.eyebrow,.block>.tag,.case .tag{font:700 12px var(--font);letter-spacing:.08em;color:var(--accent)}
+h1,h2{font-family:var(--display);color:var(--heading);font-weight:700}
+h1{font-size:clamp(32px,5.4vw,50px);line-height:1.15;letter-spacing:-.02em;margin:10px 0 14px}
+.lead{font-size:clamp(17px,2.1vw,19px);color:var(--text);max-width:760px;margin:0 0 18px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.badge{font:12.5px var(--mono);padding:3px 11px;border-radius:99px;color:var(--text);background:var(--panel2);border:1px solid var(--line)}
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin:28px 0 8px}
+.stat{grid-column:span 2;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:var(--shadow)}
+.stat .k{font:700 11.5px var(--font);letter-spacing:.08em;color:var(--mute)}
+.stat .v{font:700 clamp(28px,4vw,40px)/1.15 var(--display);margin:6px 0 4px;letter-spacing:-.01em;color:var(--heading)}
+.stat .v small{font-size:.5em;font-weight:600;color:var(--mute);margin-left:4px}
+.stat .d{font-size:13.5px;color:var(--mute)}
+.stat.hl .v{color:var(--accent)}
+.footnote{font-size:13.5px;color:var(--mute);margin:8px 2px 0}
+.note{border:1px solid var(--line);border-left:3px solid var(--accent);background:var(--panel2);padding:12px 16px;border-radius:0 12px 12px 0;font-size:14px;color:var(--mute);margin:22px 0 0}
+.block{margin-top:64px}
+h2{font-size:clamp(23px,3.1vw,30px);margin:2px 0 6px;letter-spacing:-.01em;line-height:1.3}
+h2::after{content:"";display:block;width:28px;height:3px;border-radius:2px;background:var(--accent);margin-top:10px}
+.case-head h2::after{display:none}
+.sub{color:var(--mute);margin:0 0 4px;max-width:820px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px;box-shadow:var(--shadow)}
+svg{width:100%;height:auto;display:block}
+.case{margin-top:48px;background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--accent);border-radius:16px;padding:28px 28px 22px;box-shadow:var(--shadow)}
+.case-head{display:flex;gap:18px;align-items:flex-start}
+.num{font:700 40px/1 var(--display);color:var(--accent);opacity:.9;min-width:56px}
+.flow3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;margin:22px 0 20px;position:relative}
+.flow3>div{padding:14px 18px;font-size:14.5px;background:var(--panel2);border:1px solid var(--line);position:relative}
+.flow3>div:first-child{border-radius:12px 0 0 12px}.flow3>div:last-child{border-radius:0 12px 12px 0}
+.flow3>div+div{border-left:none}
+.flow3>div:not(:last-child)::after{content:"";position:absolute;right:-9px;top:50%;width:16px;height:16px;background:var(--panel2);border-top:1px solid var(--line);border-right:1px solid var(--line);transform:translateY(-50%) rotate(45deg);z-index:2}
+.flow3 b{display:block;font:700 11px var(--font);letter-spacing:.08em;margin-bottom:3px}
+.flow3 .p b{color:var(--bad)}.flow3 .s b{color:var(--heading)}.flow3 .r b{color:var(--accent)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 -1px;position:relative;z-index:1}
+.tab{font:inherit;font-size:14px;padding:7px 16px;border:1px solid var(--line);border-bottom:none;border-radius:10px 10px 0 0;background:var(--panel2);color:var(--mute);cursor:pointer;transition:color .2s,background .2s}
+.tab:hover{color:var(--heading)}
+.tab[aria-selected=true]{color:var(--term-text);font-weight:700;background:var(--term);border-color:var(--term)}
+.tab.b[aria-selected=true]{box-shadow:inset 0 3px 0 var(--bad)}.tab.a[aria-selected=true]{box-shadow:inset 0 3px 0 #7cc4a0}
+.tabgroup:not(:has(pre)) .tab[aria-selected=true]{color:var(--heading);background:var(--panel);border-color:var(--line);box-shadow:inset 0 3px 0 var(--accent)}
+pre.panel{margin:0;background:var(--term);color:var(--term-text);border:1px solid var(--term-line);border-radius:0 12px 12px 12px;padding:18px;font:13px/1.6 var(--mono);overflow-x:auto;white-space:pre}
+.panel[hidden]{display:none}
+div.panel{background:var(--panel);border:1px solid var(--line);border-radius:0 12px 12px 12px;padding:16px}
+.hl-bad{color:#f08a80}.hl-ok{color:#7cc4a0}.dim{color:#8a94a6}
+.verdict{margin:14px 2px 6px;font-size:15px}
+.verdict strong.bad{color:var(--bad)}.verdict strong.ok{color:var(--accent)}
+details{margin-top:8px;border-top:1px dashed var(--line);padding-top:10px}
+summary{cursor:pointer;font-size:14px;color:var(--mute);list-style:none}summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";display:inline-block;width:20px;color:var(--accent)}details[open] summary::before{content:"－"}
+details ul{margin:8px 0 2px;padding-left:20px;color:var(--mute);font-size:14px}details li{margin:4px 0}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 0}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mute);font-weight:500}td.b{color:var(--bad)}td.a{color:var(--accent);font-weight:500}
+.frame{margin:0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+.frame .bar{background:var(--panel2);border-bottom:1px solid var(--line);height:26px;display:flex;align-items:center;gap:6px;padding:0 12px}
+.frame .bar i{width:9px;height:9px;border-radius:50%;background:var(--line-strong);display:block}
+.frame img{display:block;width:100%;height:auto}
+.frame figcaption{background:var(--panel);color:var(--mute);font-size:13.5px;padding:10px 14px;border-top:1px solid var(--line)}
+.frame figcaption b{color:var(--heading)}
+.frame.small{max-width:560px;margin:0 auto}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px;align-items:start}
+.pair.center{display:block}
+figure.slack{margin:0;background:#fff;border-radius:12px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow)}
+figure.slack img{display:block;width:100%;height:auto}
+figure.slack figcaption{background:var(--panel);color:var(--mute);font-size:13.5px;padding:8px 12px;border-top:1px solid var(--line)}
+.cap-note{font-size:13.5px;color:var(--mute);margin:12px 2px 0}
+.points{margin:14px 0 0;padding-left:20px;color:var(--text)}.points li{margin:6px 0}
+.limits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px;margin-top:16px}
+.limits div{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-size:14.5px;color:var(--text);box-shadow:var(--shadow)}
+.limits b{display:block;color:var(--heading);margin-bottom:2px}
+footer{margin-top:64px;color:var(--mute);font-size:13px;border-top:1px solid var(--line);padding-top:18px}
+.js .reveal{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}.js .reveal.in{opacity:1;transform:none}
+.lb{position:fixed;inset:0;z-index:100;background:rgba(21,24,29,.88);display:none;align-items:center;justify-content:center;padding:28px;cursor:zoom-out}
+.lb.open{display:flex}
+.lb img{max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.5);background:#fff;cursor:default}
+.lb button{position:absolute;top:14px;right:18px;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--heading);font-size:22px;cursor:pointer}
+.frame a,figure.slack a{cursor:zoom-in;display:block}
+@media (max-width:760px){.bento{grid-template-columns:repeat(2,1fr);gap:12px}.stat{grid-column:span 1}.flow3{grid-template-columns:1fr;gap:10px}.flow3>div,.flow3>div:first-child,.flow3>div:last-child{border-radius:12px;border-left:1px solid var(--line)}.flow3>div::after{display:none}.case{padding:20px 16px 16px}.num{font-size:30px;min-width:40px}.top-in{padding:8px 14px}.back{display:none}.nav{margin-left:0}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}.js .reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in"><a class="back" href="/">← 정혜빈 포트폴리오</a>
+<nav class="nav" id="nav" aria-label="섹션 이동"><a href="#role">담당 범위</a><a href="#s1">CI/CD</a><a href="#s2">IaC·연결</a><a href="#s3">설계 판단</a><a href="#team">팀 결과</a><a href="#limits">한계</a></nav></div></header>
+<main>
+<section class="hero">
+<span class="eyebrow">PROJECT · KT CLOUD 팀 프로젝트 (팀 5인) · 2026.11.08 – 12.03</span>
+<h1>민원불패<br>하이브리드 자동복구 플랫폼</h1>
+<p class="lead">온프레미스 민원 서비스를 KT Cloud·AWS로 보호하고, 장애 크기에 따라 <b>L1 파드 자가치유 → L2 서비스 재기동 → L3 AWS DR 전환</b>의 3단계로 자동 복구하는 플랫폼입니다. 저는 <b>AWS·Delivery 파트</b>를 맡아 AWS DR 환경을 코드로 만들고, 온프렘과 AWS DR에 같은 이미지를 배포하는 CI/CD를 구축했습니다.</p>
+<div class="badges"><span class="badge">Terraform</span><span class="badge">Ansible</span><span class="badge">WireGuard</span><span class="badge">GitHub Actions</span><span class="badge">Argo CD</span><span class="badge">GHCR · Trivy</span><span class="badge">Cloudflare</span><span class="badge">k3s</span></div>
+<div class="bento">
+<div class="stat hl"><div class="k">DELIVERY</div><div class="v">3~4<small>분</small></div><div class="d">main 머지부터 온프렘·AWS DR 양쪽 반영까지</div></div>
+<div class="stat hl"><div class="k">SAME VERSION</div><div class="v">1<small>개 이미지</small></div><div class="d">온프렘·DR이 같은 sha 태그 이미지로 실행</div></div>
+<div class="stat hl"><div class="k">ROLLBACK</div><div class="v">0<small>회 재빌드</small></div><div class="d">배포 파일의 sha만 되돌려 이전 버전으로 복구</div></div>
+<div class="stat"><div class="k">CI</div><div class="v">1:03<small>+ 7초</small></div><div class="d">이미지 빌드 1분 3초 + 배포 파일 sha 갱신 7초</div></div>
+<div class="stat"><div class="k">TEAM RTO</div><div class="v">&lt;60<small>초</small></div><div class="d">팀 공통: 전 계층 복구 60초 이내 · RPO 0건</div></div>
+<div class="stat"><div class="k">TEAM</div><div class="v">5<small>명</small></div><div class="d">파트 5개로 나누고, 기반 인프라 구축은 분담</div></div>
+</div>
+<p class="footnote">수치는 팀이 시연 환경에서 측정한 값입니다.</p>
+<div class="note"><b>배경:</b> 2025년 국정자원 화재(시스템 709개 중단, 복구 95일)에서 백업 미흡·즉시 전환 불가·판단 주체 동반 정지를 문제로 보고, 백업과 DR을 한 구조로 묶었습니다. 감시·판단은 온프레미스 밖(AWS 관제)에 두어 센터 전체가 멈춰도 전환을 판단할 수 있게 했습니다.</div>
+</section>
+
+<section id="role" class="block reveal">
+<span class="tag">ROLE</span>
+<h2>담당 범위</h2>
+<div class="card"><table>
+<tr><th>구분</th><th>내용</th></tr>
+<tr><td><b>AWS 기반 구축</b><br>백승호님과 공동</td><td>Terraform 코드 작성·tfstate 버킷 세팅, VPC 분리·EC2 apply, Ansible 세팅, KT 허브 WireGuard 연결 확인</td></tr>
+<tr><td><b>Delivery</b><br>담당</td><td>CI(GitHub Actions)·Argo CD 구축, 온프렘·DR 동시 배포, Cloudflare 도메인 연결, CI/CD 시연 영상 제작</td></tr>
+<tr><td>다른 파트</td><td>PM·KT Cloud·복구·측정·앱 이근규, 온프렘 OpenStack·k3s 정다운, KT Edge·DR·WAF·DB·백업 최진태, AWS 관제·장애 판단·모니터링 백승호</td></tr>
+</table></div>
+<p class="footnote">흐름: 사용자 → Cloudflare → KT Edge(Nginx+WAF) → 평시 온프렘 k3s / 장애 시 AWS DR k3s · 세 사이트는 KT 허브를 거치는 WireGuard 터널로 연결</p>
+</section>
+
+<section id="s1" class="case reveal">
+<div class="case-head"><span class="num">01</span><div><span class="tag">DELIVERY · CI/CD</span><h2>온프렘과 AWS DR에 같은 버전으로 배포</h2><p class="sub">코드 변경 한 번이 온프렘과 AWS DR에 같은 이미지 버전으로 반영되게 만들었습니다.</p></div></div>
+<div class="flow3"><div class="p"><b>CI · GITHUB ACTIONS</b>main 머지 → 빌드 → Trivy 스캔 → GHCR 저장 → 배포 파일 sha 봇 커밋</div><div class="s"><b>CD · 온프렘</b>Argo CD가 Git 변경 감지 → OpenStack k3s 자동 동기화 (파드 2개)</div><div class="r"><b>CD · AWS DR</b>1분 cron이 Git을 읽고 <code>kubectl apply -k</code> → DR k3s (파드 1개)</div></div>
+<ul class="points">
+<li><b>이미지 태그:</b> 커밋 sha 7자리를 이미지 태그와 <code>APP_VERSION</code>으로 주입. 화면에서 온프렘·DR이 같은 버전(예: sha-a9f34da)인지 바로 확인</li>
+<li><b>배포 파일 자동 갱신:</b> 빌드 후 deploy 파일의 sha를 교체해 변경이 있을 때만 봇이 커밋·push, <code>[skip ci]</code>로 무한 루프 방지</li>
+<li><b>이미지 보안:</b> 하드코딩된 비밀값을 환경변수로 옮기고(기본값 없음), multi-stage 빌드와 non-root(uid 10001) 실행. Trivy는 CRITICAL·HIGH를 경고로 표시</li>
+<li><b>도메인:</b> Cloudflare A 레코드(DNS only)로 AWS DR 고정 IP(EIP)에 연결, AWS DR의 nginx가 k3s NodePort 30080으로 전달</li>
+</ul>
+<div class="card"><table>
+<tr><th>항목</th><th>결과</th></tr>
+<tr><td>머지부터 양쪽 반영</td><td class="a">3~4분</td></tr>
+<tr><td>GitHub Actions</td><td class="a">빌드 1분 3초 + sha 갱신 7초, 빌드 → 스캔 → 저장 자동 실행</td></tr>
+<tr><td>배포 버전</td><td class="a">온프렘·AWS DR 모두 sha-a9f34da</td></tr>
+<tr><td>롤백</td><td class="a">sha만 되돌려 재빌드 없이 복구</td></tr>
+</table></div>
+<p class="cap-note"><a href="https://youtu.be/j-Qwlk8F5x4" target="_blank" rel="noopener">CI/CD 자동 배포 시연 영상 보기 ↗</a></p>
+</section>
+
+<section id="s2" class="case reveal">
+<div class="case-head"><span class="num">02</span><div><span class="tag">IAC · HYBRID NETWORK</span><h2>AWS DR 환경 코드화와 하이브리드 연결</h2><p class="sub">계정부터 서버까지 코드로 관리해, 누가 실행해도 같은 환경을 재현하고 변경 이력을 추적할 수 있게 했습니다.</p></div></div>
+<ul class="points">
+<li><b>Terraform 계정·state:</b> 팀 전용 프로필(fig)로 개인 계정과 분리하고 MFA는 패스키로 등록. state는 S3 backend(버전 관리·암호화)에 두고 <code>use_lockfile</code>로 동시 실행 시 꼬임 방지</li>
+<li><b>네트워크·서버:</b> DR 전용 VPC(10.51.0.0/16)와 퍼블릭 서브넷, EC2 t3.small · Rocky 8(x86), gp3 디스크 암호화, EIP로 재시작해도 주소 유지. SG는 SSH·WireGuard만 개방</li>
+<li><b>WireGuard:</b> 온프렘(10.200.0.2)과 AWS DR(10.200.0.4)이 KT 허브(10.200.0.1) 하나에만 연결되는 Hub-and-Spoke 구조</li>
+<li><b>Ansible role:</b> swap 2GB(fstab 등록), WireGuard 키 생성(없을 때만) → wg0.conf 배포 → 자동 시작. 실행 결과 failed=0, 설정 후 ping 손실 0%</li>
+</ul>
+</section>
+
+<section id="s3" class="case reveal">
+<div class="case-head"><span class="num">03</span><div><span class="tag">DESIGN DECISIONS</span><h2>설계 판단</h2><p class="sub">무엇을 했는지보다 왜 그렇게 정했는지를 정리했습니다.</p></div></div>
+<ul class="points">
+<li><b>sha 태그 하나로 두 사이트 맞추기:</b> 온프렘과 DR이 같은 이미지 버전을 쓰게 하고, 롤백도 sha만 되돌리면 되게 해 재빌드 시간을 없앴습니다.</li>
+<li><b>DR은 Argo CD 대신 1분 cron:</b> DR 서버 메모리가 작아 Argo CD를 올리지 않고, 1분마다 Git을 읽어 적용하는 가벼운 방식을 택했습니다.</li>
+<li><b>Harbor 대신 GHCR 직접 pull:</b> 온프렘 OpenStack 자원이 부족해 사설 저장소를 두지 않았습니다.</li>
+<li><b>x86 Rocky 8 선택:</b> ARM 커널은 WireGuard 모듈을 지원하지 않아 x86을 택하고 ELRepo의 kmod-wireguard를 설치했습니다.</li>
+<li><b>DR 전용 VPC 분리:</b> DR 환경을 별도 VPC로 나눠 네트워크 장애를 격리했습니다. 삭제할 때는 peer → 허브 → apply 순서를 지킵니다.</li>
+<li><b>Ansible은 몇 번을 돌려도 같은 결과:</b> 키는 없을 때만 만들어 개인키가 서버 밖으로 나가지 않게 했습니다.</li>
+<li><b>무중단 DNS 전환:</b> DNS 레코드를 먼저 만들어 둔 뒤 변경하는 순서로, 서비스 중단 없이 전환했습니다.</li>
+</ul>
+</section>
+
+<section id="team" class="block reveal">
+<span class="tag">TEAM RESULT</span>
+<h2>프로젝트 전체 결과 (팀 공통)</h2>
+<div class="card"><table>
+<tr><th>계층</th><th>목표</th><th>실측 결과</th></tr>
+<tr><td>L1 파드 자가치유</td><td>무중단 복구</td><td class="a">크래시 10초 · 삭제 8초 · Argo CD 15초</td></tr>
+<tr><td>L2 서비스 복구</td><td>60초 이내</td><td class="a">45~48초 (감지 30초 + 조치 약 18초)</td></tr>
+<tr><td>L3 DR 전환</td><td>60초 이내 · RPO 0건</td><td class="a">35~45초 · RPO 0건</td></tr>
+<tr><td>L3 평시 원복</td><td>60초 이내 · RPO 0건</td><td class="a">28~37초 · RPO 0건</td></tr>
+</table></div>
+<ul class="points">
+<li>DB: 온프렘 → db-01 → AWS DR GTID 복제, 복제 지연 0초 · 오류 0</li>
+<li>백업: Full 매일 02:30, Binlog 15분마다 AWS DR을 거쳐 S3에 암호화(AES256) 저장, 4일 연속 확인</li>
+<li>Edge: Nginx + WAF 차단 모드, SQL Injection 요청은 403으로 거부</li>
+</ul>
+<p class="cap-note"><a href="https://github.com/prgrmany/team6-hybrid-autorecovery-platform" target="_blank" rel="noopener">GitHub 저장소 ↗</a> · <a href="/minwon/minwon-project-report.pdf" target="_blank" rel="noopener">결과보고서(PDF) ↗</a></p>
+</section>
+
+<section id="limits" class="block reveal">
+<span class="tag">LIMITS · NEXT</span>
+<h2>한계와 다음 개선 과제</h2>
+<div class="limits">
+<div><b>DR 배포 방식</b>DR은 1분 cron, 온프렘은 Argo CD로 방식이 다릅니다. 자원 여유가 생기면 DR에도 Argo CD를 두어 GitOps로 통일할 계획입니다.</div>
+<div><b>이미지 저장소</b>GHCR에서 직접 pull하므로 GHCR 장애 시 배포가 영향을 받습니다. 자원 확보 시 온프렘 Harbor로 옮길 계획입니다.</div>
+<div><b>HTTPS</b>지금은 Cloudflare DNS only입니다. 프록시 ON + SSL/TLS, 80/443을 Cloudflare IP 대역으로만 제한하는 것이 다음 단계입니다.</div>
+<div><b>KT Edge 단일점</b>진입점과 WireGuard 허브를 Edge 한 대가 맡고 있어, Edge·허브 이중화가 남은 과제입니다(팀 공통).</div>
+</div>
+</section>
+</main>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="이미지 확대"><button type="button" aria-label="닫기">×</button><img alt=""></div>
+<script>
+document.documentElement.className='js';
+(function(){
+  var lb=document.getElementById('lb'),im=lb.querySelector('img');
+  function close(){lb.classList.remove('open');im.removeAttribute('src');document.body.style.overflow=''}
+  document.addEventListener('click',function(e){
+    var a=e.target.closest('a[href^="img/"]');
+    if(a){e.preventDefault();im.src=a.getAttribute('href');im.alt=(a.querySelector('img')||{}).alt||'';lb.classList.add('open');document.body.style.overflow='hidden';return}
+    if(lb.classList.contains('open')&&e.target!==im)close();
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+})();
+document.querySelectorAll('.tabgroup').forEach(function(g){
+  g.addEventListener('click',function(e){
+    var b=e.target.closest('.tab'); if(!b) return;
+    g.querySelectorAll('.tab').forEach(function(x){x.setAttribute('aria-selected',x===b?'true':'false')});
+    g.querySelectorAll('.panel').forEach(function(p){p.hidden=(p.id!==b.dataset.t)});
+  });
+});
+(function(){
+  var links={};document.querySelectorAll('#nav a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a});
+  var io=new IntersectionObserver(function(es){es.forEach(function(en){
+    if(en.isIntersecting){Object.keys(links).forEach(function(k){links[k].classList.remove('on')});var a=links[en.target.id];if(a){a.classList.add('on');a.scrollIntoView({block:'nearest',inline:'center'})}}
+  })},{rootMargin:'-35% 0px -55% 0px'});
+  document.querySelectorAll('main section[id]').forEach(function(s){io.observe(s)});
+  var ro=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){en.target.classList.add('in');ro.unobserve(en.target)}})},{threshold:.08});
+  document.querySelectorAll('.reveal').forEach(function(el){ro.observe(el)});
+})();
+</script>
+</body>
+</html>

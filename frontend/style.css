@@ -1261,6 +1261,7 @@ html:not(.js-routing) .section + .section {
 .rm-2 { --bar: #5b8f78; }
 .rm-3 { --bar: #a7b0ba; }
 .rm-4 { --bar: #7fa994; }
+.rm-5 { --bar: #6a8a9e; }
 
 /* 오늘 표시 (script.js가 위치를 계산해 보여줌) */
 .rm-today {

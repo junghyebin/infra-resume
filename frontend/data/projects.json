@@ -44,6 +44,32 @@
     "color": 1
   },
   {
+    "id": "minwon",
+    "title": "민원불패 · 하이브리드 자동복구 플랫폼",
+    "short": "민원불패: 하이브리드 자동복구",
+    "type": "team",
+    "context": "KT Cloud 팀 프로젝트",
+    "start": "2026-11-08",
+    "end": "2026-12-03",
+    "summary": "온프레미스 민원 서비스를 KT Cloud·AWS로 보호하고, 장애 크기에 따라 3단계(L1·L2·L3)로 자동 복구하는 하이브리드 DR 플랫폼을 만든 5인 팀 프로젝트입니다. AWS·Delivery 파트를 맡아 Terraform·Ansible로 AWS DR 환경을 코드화하고, 온프렘과 AWS DR에 같은 이미지를 배포하는 CI/CD를 구축했습니다.",
+    "tags": ["terraform", "gha"],
+    "badges": ["Terraform", "Ansible", "WireGuard", "GitHub Actions", "Argo CD", "GHCR · Trivy", "Cloudflare"],
+    "details": [
+      "**CI/CD:** main 머지 한 번으로 온프렘·AWS DR에 같은 이미지 반영, 3~4분",
+      "**CI:** 빌드 → Trivy 스캔 → GHCR 저장 → 배포 파일 sha 자동 갱신 (빌드 1분 3초)",
+      "**롤백:** 커밋 sha 7자리 이미지 태그, sha만 되돌려 재빌드 없이 복구",
+      "**IaC:** Terraform으로 DR VPC·EC2, Ansible로 WireGuard 구성 (failed=0, ping 손실 0%)"
+    ],
+    "link": [
+      { "label": "GitHub", "href": "https://github.com/prgrmany/team6-hybrid-autorecovery-platform", "icon": "github" },
+      { "label": "결과보고서", "href": "/minwon/minwon-project-report.pdf", "icon": "pdf" },
+      { "label": "CI/CD 시연 영상", "href": "https://youtu.be/j-Qwlk8F5x4", "icon": "video" }
+    ],
+    "featured": false,
+    "detail": "minwon/index.html",
+    "color": 5
+  },
+  {
     "id": "hackathon",
     "title": "NAT 단일 장애점 제거와 통합 모니터링 체계 구축",
     "short": "해커톤: NAT 이중화·통합 모니터링",
