@@ -1,321 +1,190 @@
 /* =========================================================
-   크리스마스 시즌 테마 (귀여운 겨울)
-   - <body class="theme-christmas"> 일 때만 적용됩니다. (사이드바 토글 버튼으로 켜고 끔)
-   - 장식 그림은 index.html 안의 .xmas-only 인라인 SVG (기본 style.css에서는 숨김)
-   - 밤(다크) 모드에서는 html[data-theme="night"] 규칙으로 눈이 은은하게 빛남
+   크리스마스 시즌 테마 — "잘 만든 연말 카드 한 장"
+   - <body class="theme-christmas"> 일 때만 적용 (사이드바 토글 버튼으로 켜고 끔)
+   - 그림: index.html 의 <symbol id="xmas-scene">(눈사람+트리), <symbol id="xmas-snowman">(작은 눈사람)
+   - 장식 위치: 히어로 카드 오른쪽 위 메인 일러스트 + 윗모서리 쌓인 눈 / 각 화면 제목 옆 작은 눈사람 / 사이드바 작은 트리
    - 시즌이 끝나면: index.html에서 이 파일의 <link> 줄과 body의 theme-christmas 클래스를 지우면 끝
    ========================================================= */
 
 body.theme-christmas {
-  --accent: #b3261e;            /* 포인트: 차분한 레드 (흰 배경 대비 6:1) */
-  --xmas-red: #c8372d;
-  --xmas-green: #2f7a4f;
-  --xmas-gold: #e0a526;
-  --xmas-tint: #fdf0ef;         /* 메뉴 호버 배경 (연한 레드) */
-  --snow: #fbfdff;
-  --snow-edge: #cdd8e6;         /* 흰 배경 위에서도 눈 모양이 보이도록 테두리 */
-  --snow-shadow: drop-shadow(0 0 1px rgba(105, 125, 160, 0.55)) drop-shadow(0 2px 2px rgba(105, 125, 160, 0.25));
-  --flake: rgba(176, 200, 232, 0.7);   /* 흰 배경에서도 보이는 하늘빛 눈송이 */
+  --pine: #1f5f46;             /* 깊은 소나무 그린 */
+  --pine-dark: #174a36;
+  --berry: #c2465a;            /* 부드러운 베리 레드 */
+  --gold: #d9a441;             /* 별 같은 아주 작은 곳에만 */
+  --snow: #ffffff;
+  --snow-edge: #d5dce5;        /* 흰 바탕에서도 눈 모양이 보이는 연한 윤곽 */
+  --ink: #2b2f36;
+  --berry-tint: #fbeef0;
+  --flake: rgba(170, 195, 228, 0.75);
+  --snow-shadow: drop-shadow(0 0 1px rgba(110, 128, 155, 0.45)) drop-shadow(0 3px 4px rgba(110, 128, 155, 0.18));
 }
 
 html[data-theme="night"] body.theme-christmas {
-  --accent: #ff8f86;            /* 남색 배경 위 레드 (대비 충분) */
-  --xmas-red: #e0574c;
-  --xmas-green: #5fb985;
-  --xmas-gold: #f3c65a;
-  --xmas-tint: rgba(255, 143, 134, 0.12);
-  --snow: #e8eefc;
-  --snow-edge: #c8d6f0;
-  --snow-shadow: drop-shadow(0 0 3px rgba(205, 222, 255, 0.3));   /* 은은하게 빛나는 눈 */
+  --pine: #4f9e78;
+  --pine-dark: #2f6b50;
+  --berry: #f08a9b;
+  --gold: #f2c46d;
+  --snow: #eef3ff;
+  --snow-edge: #c9d5ee;
+  --ink: #1d2436;
+  --berry-tint: rgba(240, 138, 155, 0.14);
   --flake: rgba(255, 255, 255, 0.8);
+  --snow-shadow: drop-shadow(0 0 5px rgba(205, 222, 255, 0.35));  /* 밤에는 은은하게 빛나는 눈 */
 }
 
-/* 장식 요소 표시 */
+/* 장식 표시 */
 body.theme-christmas .xmas-only {
   display: block;
 }
 
 /* =========================================================
-   1) 쌓인 눈: 사이드바 위쪽, 카드 윗모서리
-   - ::after = 동글동글한 눈 띠, ::before = 띠 아래로 몽글하게 흘러내린 눈
+   1) SVG 색 (그림 모음 sprite 공통, 3~4색 + 눈사람 눈)
    ========================================================= */
-/* ::after = 위로 볼록볼록 솟은 눈 더미 (크기가 다른 동그라미 두 줄을 겹쳐 말랑하게) */
-body.theme-christmas .entry::after,
-body.theme-christmas .post::after,
-body.theme-christmas .sidebar::after {
-  content: "";
-  position: absolute;
-  top: -9px;
-  left: 12px;
-  right: 12px;
-  height: 16px;
-  border-radius: 999px;
-  background:
-    radial-gradient(circle at 50% 100%, var(--snow) 9px, transparent 9.5px) 0 0 / 34px 16px repeat-x,
-    radial-gradient(circle at 50% 100%, var(--snow) 7px, transparent 7.5px) 17px 3px / 34px 13px repeat-x,
-    linear-gradient(var(--snow), var(--snow)) 0 100% / 100% 7px no-repeat;
-  filter: var(--snow-shadow);
-  pointer-events: none;
+.sv-snow { fill: var(--snow); stroke: var(--snow-edge); stroke-width: 2; stroke-linejoin: round; }
+.sv-pine { fill: var(--pine); }
+.sv-pine-dark { fill: var(--pine-dark); }
+.sv-berry { fill: var(--berry); }
+.sv-gold { fill: var(--gold); }
+.sv-ink { fill: var(--ink); }
+.sv-cheek { fill: var(--berry); opacity: 0.35; }
+.sv-line { fill: none; stroke: var(--pine-dark); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.sv-line-thin { stroke: var(--ink); stroke-width: 2; }
+
+/* 별·전구: 아주 천천히 반짝 */
+.sv-light {
+  animation: xmas-twinkle 2.8s ease-in-out infinite alternate;
 }
 
-/* ::before = 눈 더미 아래로 몽글하게 흘러내린 방울 */
-body.theme-christmas .entry::before,
-body.theme-christmas .post::before,
-body.theme-christmas .sidebar::before {
-  content: "";
-  position: absolute;
-  top: 5px;
-  left: 20px;
-  right: 20px;
-  height: 10px;
-  background:
-    radial-gradient(circle at 50% 0, var(--snow) 5.5px, transparent 6px) 0 0 / 46px 10px repeat-x,
-    radial-gradient(circle at 50% 0, var(--snow) 3.5px, transparent 4px) 23px 0 / 46px 7px repeat-x;
-  filter: var(--snow-shadow);
-  pointer-events: none;
+.sv-light:nth-of-type(2n) { animation-delay: -1s; }
+
+.sv-star {
+  animation: xmas-twinkle 4s ease-in-out infinite alternate;
 }
 
-/* 사이드바는 화면 맨 위에 붙어 있으므로 위로 넘치지 않게 */
-body.theme-christmas .sidebar::after {
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 12px;
-  border-radius: 0 0 10px 10px;
+@keyframes xmas-twinkle {
+  from { opacity: 0.6; }
+  to { opacity: 1; }
 }
 
-body.theme-christmas .sidebar::before {
-  top: 10px;
-  left: 6px;
-  right: 6px;
+/* 밤에는 별·전구가 은은하게 빛남 */
+html[data-theme="night"] body.theme-christmas .sv-light,
+html[data-theme="night"] body.theme-christmas .sv-star {
+  filter: url(#xmas-glow);
 }
 
 /* =========================================================
-   2) 작은 소품: 제목 옆 장식볼, 배지 앞 눈송이
+   2) 소개 히어로 카드: 메인 일러스트 + 윗모서리 쌓인 눈
    ========================================================= */
-body.theme-christmas .section-title::after {
+body.theme-christmas .hero-card {
+  margin-top: 56px;            /* 일러스트가 카드 위로 걸쳐 앉을 자리 */
+  padding-right: 240px;        /* 일러스트 아래로 글자가 들어가지 않게 */
+}
+
+body.theme-christmas .hero-art {
+  position: absolute;
+  top: -70px;
+  right: 28px;
+  z-index: 2;
+  width: 190px;
+  pointer-events: none;
+}
+
+.hero-art svg,
+.side-tree svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* 쌓인 눈 — 두툼하고 말랑하게 (::after = 볼록한 눈 더미, ::before = 아래로 흘러내린 방울) */
+body.theme-christmas .hero-card::after {
   content: "";
+  position: absolute;
+  top: -24px;
+  left: 16px;
+  right: 16px;
+  height: 42px;
+  /* 원의 중심이 아래 끝에 있으므로, 띠(14px)보다 반지름이 큰 만큼 위로 볼록 솟음 */
+  background:
+    radial-gradient(circle at 50% 100%, var(--snow) 28px, transparent 28.5px) 0 0 / 70px 42px repeat-x,
+    radial-gradient(circle at 50% 100%, var(--snow) 21px, transparent 21.5px) 35px 0 / 70px 42px repeat-x,
+    linear-gradient(var(--snow), var(--snow)) 0 100% / 100% 14px no-repeat;
+  border-radius: 0 0 14px 14px;
+  filter: var(--snow-shadow);
+  pointer-events: none;
+}
+
+body.theme-christmas .hero-card::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: 34px;
+  right: 34px;
+  height: 20px;
+  background:
+    radial-gradient(circle at 50% 0, var(--snow) 12px, transparent 12.5px) 0 0 / 110px 20px repeat-x,
+    radial-gradient(circle at 50% 0, var(--snow) 8px, transparent 8.5px) 55px 0 / 110px 14px repeat-x;
+  filter: var(--snow-shadow);
+  pointer-events: none;
+}
+
+/* =========================================================
+   3) 다른 화면: 제목 옆 작은 눈사람 (40px, 한 번만)
+   ========================================================= */
+body.theme-christmas .title-art {
   display: inline-block;
-  width: 13px;
-  height: 13px;
-  margin-left: 10px;
-  border-radius: 50%;
-  vertical-align: 2px;
-  background: var(--xmas-red);
-  box-shadow:
-    inset -2px -2px 0 rgba(0, 0, 0, 0.15),
-    inset 2px 2px 0 rgba(255, 255, 255, 0.45),
-    15px 0 0 -2px var(--xmas-green),   /* 옆에 작은 초록 장식볼 */
-    27px 0 0 -4px var(--xmas-gold);    /* 그 옆에 더 작은 금색 */
-}
-
-body.theme-christmas .chip::before {
-  content: "❄ ";
-  color: var(--xmas-green);
-}
-
-/* 리스: 사이드바 오른쪽 위 */
-body.theme-christmas .xmas-wreath {
-  position: absolute;
-  top: 22px;
-  right: 22px;
-  width: 38px;
-  height: 38px;
+  flex-shrink: 0;
+  width: 34px;
+  height: 40px;
 }
 
 /* =========================================================
-   3) 메뉴 오버 효과 (마우스·키보드 포커스·현재 메뉴)
-   - 글자 앞 눈송이가 톡, 연한 레드 배경, 레드·그린 사탕지팡이 밑줄
+   4) 사이드바: 작은 트리 + 메뉴 효과(둥근 연한 그린 배경 + 작은 눈송이 하나)
    ========================================================= */
-body.theme-christmas .side-nav a {
-  transition: background-color 0.2s ease, color 0.2s ease, padding-left 0.2s ease;
+body.theme-christmas .side-tree {
+  width: 56px;
+  margin: 28px 0 0 14px;
 }
 
 body.theme-christmas .side-nav a::before {
   content: "❄";
   position: absolute;
-  left: 10px;
+  left: 13px;
   top: 50%;
-  color: var(--xmas-green);
-  font-size: 0.85rem;
+  color: var(--berry);
+  font-size: 0.8rem;
   line-height: 1;
   opacity: 0;
-  transform: translateY(-50%) scale(0.3) rotate(-30deg);
+  transform: translateY(-50%) scale(0.4);
   transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-body.theme-christmas .side-nav a::after {
-  content: "";
-  position: absolute;
-  left: 30px;
-  right: 14px;
-  bottom: 4px;
-  height: 3px;
-  border-radius: 2px;
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--xmas-red) 0 4px,
-    transparent 4px 6px,
-    var(--xmas-green) 6px 10px,
-    transparent 10px 12px
-  );
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform 0.2s ease;
 }
 
 body.theme-christmas .side-nav a:hover,
 body.theme-christmas .side-nav a:focus-visible,
 body.theme-christmas .side-nav a[aria-current="page"] {
-  padding-left: 30px;
-  background: var(--xmas-tint);
-  color: var(--heading);
-  box-shadow: none;
-}
-
-body.theme-christmas .side-nav a[aria-current="page"] {
-  color: var(--accent);
+  padding-left: 32px;
 }
 
 body.theme-christmas .side-nav a:hover::before,
 body.theme-christmas .side-nav a:focus-visible::before,
 body.theme-christmas .side-nav a[aria-current="page"]::before {
   opacity: 1;
-  transform: translateY(-50%) scale(1) rotate(0deg);
+  transform: translateY(-50%) scale(1);
 }
 
 /* 마우스를 올렸을 때만 눈송이가 아주 살짝 흔들림 */
 body.theme-christmas .side-nav a:hover::before {
-  animation: xmas-wiggle 0.4s ease 0.2s 1;
-}
-
-body.theme-christmas .side-nav a:hover::after,
-body.theme-christmas .side-nav a:focus-visible::after,
-body.theme-christmas .side-nav a[aria-current="page"]::after {
-  transform: scaleX(1);
+  animation: xmas-wiggle 0.4s ease 0.15s 1;
 }
 
 @keyframes xmas-wiggle {
   0%, 100% { transform: translateY(-50%) rotate(0deg); }
-  35% { transform: translateY(-50%) rotate(-12deg); }
-  70% { transform: translateY(-50%) rotate(8deg); }
+  40% { transform: translateY(-50%) rotate(-12deg); }
+  75% { transform: translateY(-50%) rotate(8deg); }
 }
 
 /* =========================================================
-   4) 캐릭터: 산타(오른쪽 아래), 눈사람(왼쪽 아래), 트리(사이드바)
-   ========================================================= */
-.xmas-figure svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-/* SVG 색 (변수로 밤 모드에서도 자동 전환) */
-.sv-snow { fill: var(--snow); stroke: var(--snow-edge); stroke-width: 1.2; }
-.sv-red { fill: var(--xmas-red); }
-.sv-green { fill: var(--xmas-green); }
-.sv-gold { fill: var(--xmas-gold); }
-.sv-skin { fill: #f7d6bf; }
-.sv-cheek { fill: #f3a6a0; opacity: 0.8; }
-.sv-ink { fill: #2b2f3a; }
-.sv-carrot { fill: #f08a3c; }
-.sv-wood { fill: #8a5a3b; }
-.sv-wood-line { stroke: #8a5a3b; stroke-width: 3; stroke-linecap: round; fill: none; }
-.sv-blue { fill: #5b8def; }
-.sv-wreath { fill: none; stroke: var(--xmas-green); stroke-width: 7; }
-.sv-garland { fill: none; stroke: var(--snow); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1 5; }
-
-/* 산타: 기본은 푸터 오른쪽 위에 작게 빼꼼 (본문 글자를 가리지 않음) */
-body.theme-christmas .xmas-santa {
-  position: absolute;
-  right: 4px;
-  bottom: 100%;
-  width: 64px;
-  pointer-events: none;
-}
-
-/* 눈사람: 넓은 화면에서만 (본문 왼쪽 여백) */
-body.theme-christmas .xmas-snowman {
-  display: none;
-}
-
-/* 트리: 사이드바 아래쪽, 토글 버튼 위 */
-body.theme-christmas .xmas-tree {
-  width: 92px;
-  margin: 28px 0 0 12px;
-}
-
-/* 넓은 화면(1200px 이상): 본문 바깥 여백에 고정 → 글자와 겹치지 않음 */
-@media (min-width: 1200px) {
-  body.theme-christmas .xmas-santa {
-    position: fixed;
-    right: 18px;
-    bottom: 0;
-    width: 96px;
-    z-index: 15;
-  }
-
-  body.theme-christmas .xmas-snowman {
-    display: block;
-    position: fixed;
-    bottom: 6px;
-    left: calc(var(--sidebar-w) + 6px);   /* 사이드바와 본문 사이 여백 */
-    width: 46px;
-    z-index: 15;
-    pointer-events: none;
-    transition: left 0.2s ease;
-  }
-
-  body.theme-christmas.sidebar-collapsed .xmas-snowman {
-    left: 20px;
-  }
-}
-
-/* 산타가 푸터 위에 있을 때 본문과 붙지 않도록 여백 */
-@media (max-width: 1199px) {
-  body.theme-christmas .footer {
-    margin-top: 80px;
-  }
-}
-
-@media (max-width: 480px) {
-  body.theme-christmas .xmas-santa {
-    width: 52px;
-  }
-}
-
-/* 트리 장식볼·별: 아주 천천히 반짝 */
-.sv-light {
-  animation: xmas-twinkle 2.6s ease-in-out infinite alternate;
-}
-
-.sv-light:nth-of-type(2n) { animation-delay: -0.9s; }
-.sv-light:nth-of-type(3n) { animation-delay: -1.7s; }
-
-.sv-star {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: xmas-twinkle 3.6s ease-in-out infinite alternate;
-}
-
-@keyframes xmas-twinkle {
-  from { opacity: 0.55; }
-  to { opacity: 1; }
-}
-
-/* 밤에는 트리 전구·별이 은은하게 빛남 (SVG 안의 #xmas-glow 필터) */
-html[data-theme="night"] body.theme-christmas .sv-light,
-html[data-theme="night"] body.theme-christmas .sv-star {
-  filter: url(#xmas-glow);
-}
-
-/* 밤에는 캐릭터 전체에 은은한 빛 */
-html[data-theme="night"] body.theme-christmas .xmas-figure svg {
-  filter: drop-shadow(0 0 6px rgba(205, 222, 255, 0.25));
-}
-
-/* =========================================================
-   5) 눈 내리는 효과 (눈송이 14개, transform 애니메이션만 사용)
+   5) 눈 내리는 효과 (눈송이 8개, transform만 사용)
    ========================================================= */
 body.theme-christmas .xmas-snowfall {
   position: fixed;
@@ -333,7 +202,7 @@ body.theme-christmas .xmas-snowfall {
   height: var(--s, 6px);
   border-radius: 50%;
   background: var(--flake);
-  animation: xmas-fall var(--d, 16s) linear var(--delay, 0s) infinite;
+  animation: xmas-fall var(--d, 18s) linear var(--delay, 0s) infinite;
   will-change: transform;
 }
 
@@ -350,11 +219,11 @@ body.theme-christmas .xmas-snowfall {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin: 16px 12px 0;
+  margin: 14px 0 0 6px;
   padding: 6px 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: var(--surface);
+  background: var(--card);
   color: var(--text);
   font-size: 0.82rem;
   white-space: nowrap;   /* 좁은 사이드바에서도 한 줄로 */
@@ -376,16 +245,36 @@ body.theme-christmas .xmas-snowfall {
 }
 
 body.theme-christmas .theme-toggle-state {
-  background: var(--xmas-green);
-  color: #fff;
-}
-
-html[data-theme="night"] body.theme-christmas .theme-toggle-state {
-  color: #10241a;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 /* =========================================================
-   7) 움직임 줄이기: 눈 내림·반짝임·흔들림 모두 정지 (색 변화만 남김)
+   7) 모바일: 일러스트를 히어로 카드 위쪽 가운데로, 크기 줄이기
+   ========================================================= */
+@media (max-width: 860px) {
+  body.theme-christmas .hero-card {
+    margin-top: 84px;
+    padding-right: 28px;
+  }
+
+  body.theme-christmas .hero-art {
+    position: relative;
+    top: auto;
+    right: auto;
+    width: 132px;
+    margin: -126px auto 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  body.theme-christmas .hero-card {
+    padding-right: 20px;
+  }
+}
+
+/* =========================================================
+   8) 움직임 줄이기: 눈 내림·반짝임·흔들림 정지 (색 변화만 남김)
    ========================================================= */
 @media (prefers-reduced-motion: reduce) {
   body.theme-christmas .xmas-snowfall {

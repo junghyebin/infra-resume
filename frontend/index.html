@@ -28,6 +28,56 @@
     <!-- 방문자가 시즌 테마를 꺼 둔 경우, 화면이 그려지기 전에 바로 반영 (깜빡임 방지) -->
     <script>try { if (localStorage.getItem("season-theme") === "off") document.body.classList.remove("theme-christmas"); } catch (e) {}</script>
 
+    <!-- [XMAS] 그림 모음: 한 번만 정의하고 <use>로 재사용 (둥근 선·플랫한 면, 그린·베리·눈색 + 별에만 골드) -->
+    <svg class="svg-sprite" aria-hidden="true" focusable="false">
+        <defs>
+            <filter id="xmas-glow" x="-100%" y="-100%" width="300%" height="300%">
+                <feGaussianBlur stdDeviation="2" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <!-- 메인 장면: 눈사람 + 작은 트리 -->
+            <symbol id="xmas-scene" viewBox="0 0 200 170">
+                <ellipse class="sv-snow" cx="100" cy="157" rx="92" ry="11"/>
+                <rect class="sv-pine-dark" x="47" y="130" width="12" height="20" rx="3"/>
+                <path class="sv-pine" d="M53 30 C58 40 74 62 82 74 C85 79 82 82 77 82 L29 82 C24 82 21 79 24 74 C32 62 48 40 53 30 Z"/>
+                <path class="sv-pine" d="M53 58 C60 70 80 96 88 108 C91 113 88 116 83 116 L23 116 C18 116 15 113 18 108 C26 96 46 70 53 58 Z"/>
+                <path class="sv-pine" d="M53 88 C61 100 84 124 92 134 C95 139 92 142 87 142 L19 142 C14 142 11 139 14 134 C22 124 45 100 53 88 Z"/>
+                <circle class="sv-berry sv-light" cx="44" cy="70" r="4"/>
+                <circle class="sv-berry sv-light" cx="66" cy="104" r="4"/>
+                <circle class="sv-berry sv-light" cx="38" cy="130" r="4"/>
+                <path class="sv-gold sv-star" d="M53 12 L56.5 20 L65 20.6 L58.5 26 L60.6 34.4 L53 29.8 L45.4 34.4 L47.5 26 L41 20.6 L49.5 20 Z"/>
+                <circle class="sv-snow" cx="138" cy="121" r="34"/>
+                <circle class="sv-snow" cx="138" cy="70" r="24"/>
+                <path class="sv-line" d="M107 110 L88 98 M96 104 L91 94 M169 110 L187 97"/>
+                <path class="sv-pine" d="M115 64 C115 40 161 40 161 64 Z"/>
+                <rect class="sv-snow" x="112" y="59" width="52" height="10" rx="5"/>
+                <circle class="sv-berry" cx="138" cy="39" r="6.5"/>
+                <circle class="sv-ink" cx="130" cy="74" r="2.8"/>
+                <circle class="sv-ink" cx="146" cy="74" r="2.8"/>
+                <path class="sv-gold" d="M138 79 L151 82.5 L138 86 Z"/>
+                <circle class="sv-cheek" cx="124" cy="83" r="3.8"/>
+                <circle class="sv-cheek" cx="152" cy="83" r="3.8"/>
+                <path class="sv-line sv-line-thin" d="M132 89 Q138 93 144 89"/>
+                <rect class="sv-berry" x="114" y="92" width="48" height="10" rx="5"/>
+                <rect class="sv-berry" x="145" y="96" width="10" height="24" rx="4"/>
+                <circle class="sv-pine" cx="138" cy="116" r="3"/>
+                <circle class="sv-pine" cx="138" cy="130" r="3"/>
+            </symbol>
+            <!-- 작은 눈사람: 각 화면 제목 옆 -->
+            <symbol id="xmas-snowman" viewBox="0 0 60 70">
+                <circle class="sv-snow" cx="30" cy="50" r="17"/>
+                <circle class="sv-snow" cx="30" cy="25" r="12"/>
+                <path class="sv-pine" d="M18 22 C18 9 42 9 42 22 Z"/>
+                <rect class="sv-snow" x="16.5" y="19" width="27" height="5.5" rx="2.75"/>
+                <circle class="sv-berry" cx="30" cy="8" r="3.6"/>
+                <circle class="sv-ink" cx="26" cy="26.5" r="1.7"/>
+                <circle class="sv-ink" cx="34" cy="26.5" r="1.7"/>
+                <path class="sv-gold" d="M30 29.5 L37 31.2 L30 33 Z"/>
+                <rect class="sv-berry" x="18" y="35" width="24" height="6" rx="3"/>
+            </symbol>
+        </defs>
+    </svg>
+
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
 
     <!-- ===== 햄버거 버튼 (사이드바 열기/닫기) ===== -->
@@ -41,18 +91,6 @@
     <!-- ===== 왼쪽 사이드바 ===== -->
     <aside class="sidebar" id="sidebar" aria-label="사이트 메뉴">
         <div class="sidebar-inner">
-            <!-- [XMAS] 리스 (크리스마스 테마일 때만 보임) -->
-            <div class="xmas-only xmas-figure xmas-wreath" aria-hidden="true">
-                <svg viewBox="0 0 40 40" focusable="false">
-                    <circle class="sv-wreath" cx="20" cy="21" r="12"/>
-                    <circle class="sv-red" cx="11" cy="15" r="2.2"/>
-                    <circle class="sv-red" cx="29" cy="16" r="2.2"/>
-                    <circle class="sv-red" cx="13" cy="29" r="2.2"/>
-                    <circle class="sv-gold" cx="27" cy="29" r="2"/>
-                    <path class="sv-red" d="M20 9 L13 5 Q11 9 13 12 Z M20 9 L27 5 Q29 9 27 12 Z"/>
-                    <circle class="sv-red" cx="20" cy="9" r="2.6"/>
-                </svg>
-            </div>
             <nav aria-label="섹션 바로가기">
                 <ul class="side-nav">
                     <li><a href="#home">소개</a></li>
@@ -66,29 +104,16 @@
                     <li><a href="#blog">Blog</a></li>
                 </ul>
             </nav>
-            <!-- [XMAS] 트리 (장식볼·별이 천천히 반짝, 밤에는 은은하게 빛남) -->
-            <div class="xmas-only xmas-figure xmas-tree" aria-hidden="true">
-                <svg viewBox="0 0 100 120" focusable="false">
-                    <defs>
-                        <filter id="xmas-glow" x="-100%" y="-100%" width="300%" height="300%">
-                            <feGaussianBlur stdDeviation="2.2" result="blur"/>
-                            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-                        </filter>
-                    </defs>
-                    <rect class="sv-wood" x="43" y="96" width="14" height="18" rx="3"/>
-                    <path class="sv-green" d="M50 14 Q54 22 76 46 Q80 51 73 51 L27 51 Q20 51 24 46 Q46 22 50 14 Z"/>
-                    <path class="sv-green" d="M50 34 Q56 44 84 72 Q88 77 81 77 L19 77 Q12 77 16 72 Q44 44 50 34 Z"/>
-                    <path class="sv-green" d="M50 56 Q58 68 92 96 Q96 101 89 101 L11 101 Q4 101 8 96 Q42 68 50 56 Z"/>
-                    <path class="sv-garland" d="M30 46 Q50 56 70 44 M22 72 Q50 84 78 70 M14 96 Q50 108 86 94"/>
-                    <circle class="sv-red sv-light" cx="38" cy="40" r="3.6"/>
-                    <circle class="sv-gold sv-light" cx="60" cy="44" r="3.2"/>
-                    <circle class="sv-blue sv-light" cx="32" cy="66" r="3.4"/>
-                    <circle class="sv-red sv-light" cx="56" cy="70" r="3.6"/>
-                    <circle class="sv-gold sv-light" cx="72" cy="68" r="3"/>
-                    <circle class="sv-gold sv-light" cx="24" cy="92" r="3.2"/>
-                    <circle class="sv-red sv-light" cx="46" cy="94" r="3.6"/>
-                    <circle class="sv-blue sv-light" cx="70" cy="92" r="3.4"/>
-                    <path class="sv-gold sv-star" d="M50 2 L53.5 10 L62 10.5 L55.5 16 L57.5 24.5 L50 20 L42.5 24.5 L44.5 16 L38 10.5 L46.5 10 Z"/>
+            <!-- [XMAS] 사이드바 작은 트리 (별·전구가 천천히 반짝) -->
+            <div class="xmas-only side-tree" aria-hidden="true">
+                <svg viewBox="0 0 60 70" focusable="false">
+                    <rect class="sv-pine-dark" x="26" y="56" width="8" height="11" rx="2"/>
+                    <path class="sv-pine" d="M30 14 C34 21 44 34 48 40 C50 43 48 45 45 45 L15 45 C12 45 10 43 12 40 C16 34 26 21 30 14 Z"/>
+                    <path class="sv-pine" d="M30 30 C35 38 47 50 52 55 C54 58 52 60 49 60 L11 60 C8 60 6 58 8 55 C13 50 25 38 30 30 Z"/>
+                    <circle class="sv-berry sv-light" cx="24" cy="38" r="2.6"/>
+                    <circle class="sv-gold sv-light" cx="36" cy="50" r="2.4"/>
+                    <circle class="sv-berry sv-light" cx="21" cy="54" r="2.6"/>
+                    <path class="sv-gold sv-star" d="M30 3 L32.2 8 L37.5 8.4 L33.4 11.8 L34.7 17 L30 14.2 L25.3 17 L26.6 11.8 L22.5 8.4 L27.8 8 Z"/>
                 </svg>
             </div>
             <!-- 시즌 테마 켜기/끄기 (christmas.css가 연결돼 있을 때만 보임) -->
@@ -105,71 +130,79 @@
 
         <!-- ① 소개 (Hero / About) -->
         <section id="home" class="section hero" aria-labelledby="profile-name">
-            <p class="chip">KT Cloud Tech Up Bootcamp 수강 중</p>
-            <h1 id="profile-name">정혜빈 <span class="en-name">Jung Hyebin</span></h1>
-            <p class="role">IT Infrastructure &amp; Security Engineer</p>
-            <p class="summary">제조·물류 현장 시스템 운영 경험 기반의 안정적인 하이브리드 클라우드 &amp; 인프라 엔지니어</p>
-            <ul class="quick-links">
-                <!-- <li><a class="btn btn-primary" href="https://github.com/junghyebin" target="_blank" rel="noopener">GitHub ↗</a></li> -->
-                <!-- <li><a class="btn" href="https://bini94-tech.tistory.com" target="_blank" rel="noopener">Tistory ↗</a></li> -->
-                <li><a class="btn" href="mailto:bini_94@naver.com">bini_94@naver.com</a></li>
-            </ul>
+            <div class="hero-card">
+                <!-- [XMAS] 메인 일러스트: 카드 오른쪽 위 모서리에 걸쳐 앉음 -->
+                <div class="xmas-only hero-art" aria-hidden="true">
+                    <svg viewBox="0 0 200 170" focusable="false"><use href="#xmas-scene"/></svg>
+                </div>
+                <p class="chip">KT Cloud Tech Up Bootcamp 수강 중</p>
+                <h1 id="profile-name">정혜빈 <span class="en-name">Jung Hyebin</span></h1>
+                <p class="role">IT Infrastructure &amp; Security Engineer</p>
+                <p class="summary">제조·물류 현장 시스템 운영 경험 기반의 안정적인 하이브리드 클라우드 &amp; 인프라 엔지니어</p>
+                <ul class="quick-links">
+                    <!-- <li><a class="btn btn-primary" href="https://github.com/junghyebin" target="_blank" rel="noopener">GitHub ↗</a></li> -->
+                    <!-- <li><a class="btn" href="https://bini94-tech.tistory.com" target="_blank" rel="noopener">Tistory ↗</a></li> -->
+                    <li><a class="btn" href="mailto:bini_94@naver.com">bini_94@naver.com</a></li>
+                </ul>
 
-            <div class="about">
-                <h2 class="sub-heading">About</h2>
-                <p>WMS(창고관리시스템)와 MES(제조실행시스템)를 3년 10개월간 개발·운영하며, 장애가 생기면 추측보다 로그와 데이터로 원인을 좁혀가는 방식을 익혔습니다.</p>
-                <p class="muted">고객사의 랜섬웨어 사고를 겪으며 보안 사고가 업무 연속성에 주는 영향을 체감했고, IT 환경을 안전하게 지키고 운영하는 일로 전문성을 넓히고 있습니다.</p>
+                <div class="about">
+                    <h2 class="sub-heading">About</h2>
+                    <p>WMS(창고관리시스템)와 MES(제조실행시스템)를 3년 10개월간 개발·운영하며, 장애가 생기면 추측보다 로그와 데이터로 원인을 좁혀가는 방식을 익혔습니다.</p>
+                    <p class="muted">고객사의 랜섬웨어 사고를 겪으며 보안 사고가 업무 연속성에 주는 영향을 체감했고, IT 환경을 안전하게 지키고 운영하는 일로 전문성을 넓히고 있습니다.</p>
+                </div>
             </div>
         </section>
 
         <!-- ② Skills -->
         <section id="skills" class="section" aria-labelledby="skills-title">
-            <h2 id="skills-title" class="section-title">Core Skills</h2>
-            <div class="skill-groups">
-                <div>
-                    <h3>Cloud / Infra</h3>
-                    <ul class="badges">
-                        <li>AWS</li>
-                        <li>EKS</li>
-                        <li>RDS</li>
-                        <li>S3</li>
-                        <li>CloudFront</li>
-                        <li>IAM</li>
-                        <li>Docker</li>
-                        <li>Kubernetes</li>
-                        <li>VMware</li>
-                        <li>Tailscale</li>
-                    </ul>
-                </div>
-                <div>
-                    <h3>OS / Server</h3>
-                    <ul class="badges">
-                        <li>Linux</li>
-                        <li>Networking</li>
-                        <li>Prometheus</li>
-                        <li>Grafana</li>
-                        <li>k6</li>
-                    </ul>
-                </div>
-                <div>
-                    <h3>Dev / DB</h3>
-                    <ul class="badges">
-                        <li>C#</li>
-                        <li>React</li>
-                        <li>DevExtreme</li>
-                        <li>Kotlin</li>
-                        <li>MSSQL</li>
-                        <li>GitLab</li>
-                        <li>Jenkins</li>
-                        <li>GitHub</li>
-                    </ul>
+            <h2 id="skills-title" class="section-title"><span>Core Skills</span><svg class="xmas-only title-art" viewBox="0 0 60 70" aria-hidden="true" focusable="false"><use href="#xmas-snowman"/></svg></h2>
+            <div class="entry">
+                <div class="skill-groups">
+                    <div>
+                        <h3>Cloud / Infra</h3>
+                        <ul class="badges">
+                            <li>AWS</li>
+                            <li>EKS</li>
+                            <li>RDS</li>
+                            <li>S3</li>
+                            <li>CloudFront</li>
+                            <li>IAM</li>
+                            <li>Docker</li>
+                            <li>Kubernetes</li>
+                            <li>VMware</li>
+                            <li>Tailscale</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3>OS / Server</h3>
+                        <ul class="badges">
+                            <li>Linux</li>
+                            <li>Networking</li>
+                            <li>Prometheus</li>
+                            <li>Grafana</li>
+                            <li>k6</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3>Dev / DB</h3>
+                        <ul class="badges">
+                            <li>C#</li>
+                            <li>React</li>
+                            <li>DevExtreme</li>
+                            <li>Kotlin</li>
+                            <li>MSSQL</li>
+                            <li>GitLab</li>
+                            <li>Jenkins</li>
+                            <li>GitHub</li>
+                        </ul>
+                    </div>
                 </div>
             </div>
         </section>
 
         <!-- ③ Experience -->
         <section id="experience" class="section" aria-labelledby="experience-title">
-            <h2 id="experience-title" class="section-title">Experience</h2>
+            <h2 id="experience-title" class="section-title"><span>Experience</span><svg class="xmas-only title-art" viewBox="0 0 60 70" aria-hidden="true" focusable="false"><use href="#xmas-snowman"/></svg></h2>
 
             <article class="entry">
                 <div class="entry-head">
@@ -208,7 +241,7 @@
 
         <!-- ④ Projects -->
         <section id="projects" class="section" aria-labelledby="projects-title">
-            <h2 id="projects-title" class="section-title">Projects</h2>
+            <h2 id="projects-title" class="section-title"><span>Projects</span><svg class="xmas-only title-art" viewBox="0 0 60 70" aria-hidden="true" focusable="false"><use href="#xmas-snowman"/></svg></h2>
 
             <!-- [Beever 숨김] 다시 보이려면 이 주석을 해제하세요 (주석 안에는 주석을 넣을 수 없어 TODO는 일반 텍스트)
             <article class="entry">
@@ -309,7 +342,7 @@
 
         <!-- ⑤ Blog : 글 목록은 posts.json, 그리는 코드는 script.js -->
         <section id="blog" class="section" aria-labelledby="blog-title">
-            <h2 id="blog-title" class="section-title">Blog</h2>
+            <h2 id="blog-title" class="section-title"><span>Blog</span><svg class="xmas-only title-art" viewBox="0 0 60 70" aria-hidden="true" focusable="false"><use href="#xmas-snowman"/></svg></h2>
             <div id="blog-list" class="post-list" aria-live="polite">
                 <p class="muted">글을 불러오는 중…</p>
             </div>
@@ -317,7 +350,7 @@
 
         <!-- ⑥ Education -->
         <section id="education" class="section" aria-labelledby="education-title">
-            <h2 id="education-title" class="section-title">Education</h2>
+            <h2 id="education-title" class="section-title"><span>Education</span><svg class="xmas-only title-art" viewBox="0 0 60 70" aria-hidden="true" focusable="false"><use href="#xmas-snowman"/></svg></h2>
 
             <article class="entry">
                 <div class="entry-head">
@@ -352,7 +385,7 @@
 
         <!-- ⑦ Certification -->
         <section id="certification" class="section" aria-labelledby="certification-title">
-            <h2 id="certification-title" class="section-title">Certification</h2>
+            <h2 id="certification-title" class="section-title"><span>Certification</span><svg class="xmas-only title-art" viewBox="0 0 60 70" aria-hidden="true" focusable="false"><use href="#xmas-snowman"/></svg></h2>
             <article class="entry">
                 <div class="entry-head">
                     <p class="label">Certification</p>
@@ -364,74 +397,29 @@
 
         <!-- ⑧ Contact -->
         <section id="contact" class="section" aria-labelledby="contact-title">
-            <h2 id="contact-title" class="section-title">Contact</h2>
-            <p><a class="text-link" href="mailto:bini_94@naver.com">bini_94@naver.com</a></p>
+            <h2 id="contact-title" class="section-title"><span>Contact</span><svg class="xmas-only title-art" viewBox="0 0 60 70" aria-hidden="true" focusable="false"><use href="#xmas-snowman"/></svg></h2>
+            <div class="entry">
+                <p><a class="text-link" href="mailto:bini_94@naver.com">bini_94@naver.com</a></p>
+            </div>
         </section>
 
         <footer class="footer">
             <p>© 2026 Jung Hyebin</p>
             <p>방문자 수 <span id="visitor-count">-</span></p>
 
-            <!-- [XMAS] 산타: 좁은 화면에서는 푸터 위에 작게, 넓은 화면에서는 오른쪽 아래 구석에 빼꼼 -->
-            <div class="xmas-only xmas-figure xmas-santa" aria-hidden="true">
-                <svg viewBox="0 0 120 110" focusable="false">
-                    <path class="sv-red" d="M16 110 Q18 80 60 77 Q102 80 104 110 Z"/>
-                    <rect class="sv-snow" x="53" y="84" width="14" height="26" rx="6"/>
-                    <circle class="sv-red" cx="106" cy="80" r="9"/>
-                    <rect class="sv-snow" x="96" y="86" width="20" height="7" rx="3.5"/>
-                    <circle class="sv-skin" cx="60" cy="56" r="22"/>
-                    <path class="sv-snow" d="M37 58 Q39 88 60 92 Q81 88 83 58 Q75 71 60 71 Q45 71 37 58 Z"/>
-                    <circle class="sv-cheek" cx="45" cy="60" r="4.2"/>
-                    <circle class="sv-cheek" cx="75" cy="60" r="4.2"/>
-                    <circle class="sv-ink" cx="51" cy="53" r="2.8"/>
-                    <circle class="sv-ink" cx="69" cy="53" r="2.8"/>
-                    <path class="sv-snow" d="M46 66 Q53 60 60 65 Q67 60 74 66 Q67 72 60 68 Q53 72 46 66 Z"/>
-                    <circle class="sv-red" cx="60" cy="62" r="3.6"/>
-                    <path class="sv-red" d="M36 44 Q40 14 70 10 Q95 8 101 31 Q90 22 81 27 Q85 36 85 44 Z"/>
-                    <rect class="sv-snow" x="33" y="38" width="55" height="12" rx="6"/>
-                    <circle class="sv-snow" cx="101" cy="33" r="7.5"/>
-                </svg>
-            </div>
-
-            <!-- [XMAS] 눈사람: 넓은 화면에서만 본문 왼쪽 아래 여백에 -->
-            <div class="xmas-only xmas-figure xmas-snowman" aria-hidden="true">
-                <svg viewBox="0 0 80 112" focusable="false">
-                    <path class="sv-wood-line" d="M18 66 L4 56 M10 61 L6 52 M62 66 L76 56 M70 61 L74 52"/>
-                    <circle class="sv-snow" cx="40" cy="84" r="25"/>
-                    <circle class="sv-snow" cx="40" cy="44" r="17"/>
-                    <path class="sv-green" d="M24 34 Q26 18 40 17 Q54 18 56 34 Z"/>
-                    <rect class="sv-snow" x="22" y="31" width="36" height="7" rx="3.5"/>
-                    <circle class="sv-snow" cx="40" cy="15" r="4.5"/>
-                    <circle class="sv-ink" cx="34" cy="43" r="2.3"/>
-                    <circle class="sv-ink" cx="46" cy="43" r="2.3"/>
-                    <path class="sv-carrot" d="M40 47 L51 50 L40 52 Z"/>
-                    <circle class="sv-cheek" cx="29" cy="50" r="3"/>
-                    <circle class="sv-cheek" cx="51" cy="50" r="3"/>
-                    <rect class="sv-red" x="24" y="57" width="32" height="7" rx="3.5"/>
-                    <rect class="sv-red" x="44" y="60" width="7" height="16" rx="3"/>
-                    <circle class="sv-ink" cx="40" cy="78" r="2.2"/>
-                    <circle class="sv-ink" cx="40" cy="90" r="2.2"/>
-                </svg>
-            </div>
         </footer>
     </main>
 
-    <!-- [XMAS] 눈 내리는 효과 (눈송이 14개, 움직임 줄이기 설정이면 표시 안 함) -->
+    <!-- [XMAS] 눈 내리는 효과 (눈송이 8개, 움직임 줄이기 설정이면 표시 안 함) -->
     <div class="xmas-only xmas-snowfall" aria-hidden="true">
-        <span style="--x:4%;--s:6px;--d:17s;--delay:-2s;--drift:18px"></span>
-        <span style="--x:11%;--s:4px;--d:13s;--delay:-9s;--drift:-14px"></span>
-        <span style="--x:19%;--s:7px;--d:20s;--delay:-5s;--drift:22px"></span>
-        <span style="--x:27%;--s:5px;--d:15s;--delay:-12s;--drift:-18px"></span>
-        <span style="--x:35%;--s:4px;--d:18s;--delay:-3s;--drift:16px"></span>
-        <span style="--x:43%;--s:6px;--d:14s;--delay:-8s;--drift:-20px"></span>
-        <span style="--x:51%;--s:5px;--d:21s;--delay:-14s;--drift:14px"></span>
-        <span style="--x:59%;--s:7px;--d:16s;--delay:-6s;--drift:-16px"></span>
-        <span style="--x:66%;--s:4px;--d:19s;--delay:-11s;--drift:20px"></span>
-        <span style="--x:73%;--s:6px;--d:15s;--delay:-1s;--drift:-22px"></span>
-        <span style="--x:80%;--s:5px;--d:22s;--delay:-16s;--drift:18px"></span>
-        <span style="--x:86%;--s:4px;--d:14s;--delay:-7s;--drift:-12px"></span>
-        <span style="--x:92%;--s:6px;--d:18s;--delay:-10s;--drift:16px"></span>
-        <span style="--x:97%;--s:5px;--d:16s;--delay:-4s;--drift:-14px"></span>
+        <span style="--x:6%;--s:6px;--d:19s;--delay:-3s;--drift:18px"></span>
+        <span style="--x:18%;--s:4px;--d:15s;--delay:-10s;--drift:-14px"></span>
+        <span style="--x:31%;--s:7px;--d:22s;--delay:-6s;--drift:20px"></span>
+        <span style="--x:44%;--s:5px;--d:17s;--delay:-13s;--drift:-16px"></span>
+        <span style="--x:57%;--s:6px;--d:20s;--delay:-2s;--drift:16px"></span>
+        <span style="--x:70%;--s:4px;--d:16s;--delay:-8s;--drift:-18px"></span>
+        <span style="--x:83%;--s:7px;--d:23s;--delay:-15s;--drift:14px"></span>
+        <span style="--x:94%;--s:5px;--d:18s;--delay:-5s;--drift:-12px"></span>
     </div>
 
     <script src="script.js"></script>
