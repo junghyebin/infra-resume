@@ -641,7 +641,7 @@ const site = {
 // posts.json 형식: [{ "title": "...", "date": "YYYY-MM-DD", "summary": "...", "url": "https://...", "draft": true(선택) }]
 // "draft": true 인 글은 Blog 화면과 About Me 모두에서 제외, "example": true 인 글은 Blog 화면에만 표시
 // "content": ["문단", "## 소제목", ...] 이 있으면 카드를 눌렀을 때 팝업으로 내용 표시, 없으면 url을 새 탭으로
-// "tag": "제빵" | "카페" → 카드 위 칩 (태그별 색), "entries": [{ date, name, address?, photo, memo, example? }]
+// "tag": "제빵" | "카페" → 카드 위 칩 (태그별 색), "entries": [{ date, name, address?, photos?: ["/blog/img/a.jpg", ...] (첫 장이 대표), memo, example? }]
 //   → 팝업 안에 항목 카드로 쌓임 (photo가 비어 있으면 사진 자리만 표시). 항목 추가는 entries 배열에 넣기만 하면 됨
 // 소개 화면의 "최근 글" 카드(#latest-post)에는 가장 최신 글 1개를 표시
 (function () {
@@ -744,15 +744,17 @@ const site = {
       const li = document.createElement("li");
       li.className = "entry";
 
-      const photo = document.createElement("div");
+      // photos: 사진 여러 장(첫 장이 대표), photo: 한 장 (예전 형식)
+      const srcs = (Array.isArray(item.photos) ? item.photos : [item.photo]).filter(function (v) {
+        return typeof v === "string" && (/^https?:\/\//.test(v.trim()) || v.trim().charAt(0) === "/");
+      }).map(function (v) { return v.trim(); });
+      const photo = document.createElement(srcs.length ? "button" : "div");
       photo.className = "entry-photo";
-      const src = typeof item.photo === "string" ? item.photo.trim() : "";
-      if (src && (/^https?:\/\//.test(src) || src.charAt(0) === "/")) {
-        const img = document.createElement("img");
-        img.src = src;
-        img.alt = item.name;
-        img.loading = "lazy";
-        photo.appendChild(img);
+      if (srcs.length) {
+        photo.type = "button";
+        photo.setAttribute("aria-label", item.name + " 사진 크게 보기");
+        photo.appendChild(entryImg(srcs[0], item.name));
+        photo.addEventListener("click", function () { zoom(srcs[0], item.name); });
       } else {
         photo.classList.add("is-empty");
         photo.textContent = "사진 준비 중";
@@ -795,10 +797,39 @@ const site = {
         memo.textContent = item.memo;
         info.appendChild(memo);
       }
+      if (srcs.length > 1) {
+        const more = document.createElement("div");
+        more.className = "entry-thumbs";
+        srcs.slice(1).forEach(function (src, i) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "entry-thumb";
+          b.setAttribute("aria-label", item.name + " 사진 " + (i + 2) + " 크게 보기");
+          b.appendChild(entryImg(src, ""));
+          b.addEventListener("click", function () { zoom(src, item.name); });
+          more.appendChild(b);
+        });
+        info.appendChild(more);
+      }
       li.appendChild(info);
       list.appendChild(li);
     });
     return list;
+  }
+
+  function entryImg(src, alt) {
+    const img = document.createElement("img");
+    img.src = src;
+    img.alt = alt;
+    img.loading = "lazy";
+    img.decoding = "async";
+    return img;
+  }
+
+  // 사진 크게 보기: 프로젝트 팝업의 라이트박스(#img-lightbox)를 같이 씀
+  function zoom(src, alt) {
+    if (typeof window.openLightbox === "function") window.openLightbox(src, alt);
+    else window.open(src, "_blank", "noopener");
   }
 
   // 글 태그 → 칩 색 구분용 클래스
@@ -1704,6 +1735,7 @@ const site = {
     lb.showModal();
     lb.querySelector(".lightbox-close").focus();
   }
+  window.openLightbox = openLightbox;  // Blog 사진도 같은 라이트박스로
   if (lb) {
     lb.addEventListener("click", function (e) {
       if (e.target.tagName !== "IMG") lb.close();  // 사진 바깥·✕ 클릭
