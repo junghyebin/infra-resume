@@ -1258,3 +1258,10 @@ html[data-theme="night"] .journey .jr-cert { --kind: #a9b3bd; }
     padding: 22px 20px;
   }
 }
+
+/* 한 줄 자격증 카드 안의 작은 배지 (예: 자차 보유) */
+.journey .card-line .card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
