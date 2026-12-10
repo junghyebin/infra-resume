@@ -517,48 +517,35 @@ updateVisitorCount();
     .observe(root, { attributes: true, attributeFilter: ["data-theme"] });
 })();
 
-// ===== 프로젝트 일정표: data-start / data-end 기간의 칸을 채움 =====
-// - 기간은 "YYYY-MM", data-end="now" 이면 이번 달까지 (진행 중 표시)
-// - 이번 달 열은 살짝 강조
-(function () {
-  const table = document.querySelector(".gantt");
-  if (!table) return;
 
-  const months = Array.from(table.querySelectorAll("thead th[data-month]")).map(function (th) {
-    return th.getAttribute("data-month");
-  });
-  if (months.length === 0) return;
+// ===== 프로젝트 일정표(로드맵) 보조 =====
+// - 막대는 CSS(--start / --end)만으로 그려짐. 여기서는
+//   ① 진행 중(data-ongoing) 막대를 이번 달까지 늘리고 ② '오늘' 점선 위치를 표시
+(function () {
+  const roadmap = document.querySelector(".roadmap");
+  if (!roadmap) return;
+
+  const monthEls = Array.from(roadmap.querySelectorAll(".rm-axis [data-month]"));
+  if (monthEls.length === 0) return;
 
   const today = new Date();
   const thisMonth = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0");
-
-  // "YYYY-MM" 문자열은 그대로 크기 비교가 가능
-  const nowIndex = months.indexOf(thisMonth);
-  if (nowIndex !== -1) {
-    table.querySelectorAll("thead th[data-month]")[nowIndex].classList.add("now-month");
-  }
-
-  table.querySelectorAll("tbody tr[data-start]").forEach(function (row) {
-    const start = row.getAttribute("data-start");
-    const endAttr = row.getAttribute("data-end");
-    const ongoing = endAttr === "now";
-    const end = ongoing ? thisMonth : endAttr;
-    const cells = row.querySelectorAll("td");
-
-    let first = -1;
-    let last = -1;
-    months.forEach(function (month, i) {
-      if (i === nowIndex && cells[i]) cells[i].classList.add("now-month");
-      if (month >= start && month <= end && cells[i]) {
-        cells[i].classList.add("on");
-        if (first === -1) first = i;
-        last = i;
-      }
-    });
-
-    if (first !== -1) {
-      cells[first].classList.add("start");
-      cells[last].classList.add(ongoing ? "ongoing" : "end");
-    }
+  const index = monthEls.findIndex(function (el) {
+    return el.getAttribute("data-month") === thisMonth;
   });
+  if (index === -1) return;  // 오늘이 일정표 범위 밖이면 기본 값 그대로
+
+  monthEls[index].classList.add("now-month");
+
+  roadmap.querySelectorAll('.rm-row[data-ongoing="true"]').forEach(function (row) {
+    row.style.setProperty("--end", String(index + 1));
+  });
+
+  const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  const pos = (index + (today.getDate() - 0.5) / daysInMonth) / monthEls.length;
+  const marker = roadmap.querySelector(".rm-today");
+  if (marker) {
+    marker.style.setProperty("--pos", pos.toFixed(4));
+    marker.hidden = false;
+  }
 })();

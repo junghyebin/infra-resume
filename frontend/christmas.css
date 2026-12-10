@@ -510,6 +510,8 @@ body.theme-christmas .theme-toggle-state {
 }
 
 /* 프로젝트 일정표 막대: 크리스마스 포인트 색 */
-body.theme-christmas .gantt .bar-1 { --bar: var(--red); }
-body.theme-christmas .gantt .bar-2 { --bar: var(--accent); }
-body.theme-christmas .gantt .bar-3 { --bar: var(--gold); }
+body.theme-christmas .rm-1 { --bar: var(--red); }
+body.theme-christmas .rm-2 { --bar: var(--accent); }
+body.theme-christmas .rm-3 { --bar: var(--gold); }
+body.theme-christmas .rm-today { border-left-color: var(--red); }
+body.theme-christmas .rm-today span { background: var(--red); color: #fff; }

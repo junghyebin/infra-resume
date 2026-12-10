@@ -449,52 +449,33 @@
         <!-- ④ Projects: 2열 -->
         <section id="projects" class="section" aria-labelledby="projects-title">
             <h2 id="projects-title" class="section-title">Projects</h2>
-            <!-- 프로젝트 일정표 (월 단위). 칸 채우기는 script.js가 data-start / data-end 로 계산
-                 data-end="now" 이면 이번 달까지 자동으로 늘어남 (진행 중) -->
-            <div class="card gantt-card">
-                <table class="gantt">
-                    <caption>프로젝트 일정표</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col">프로젝트</th>
-                            <th scope="col" data-month="2026-09"><span class="y">2026.</span>09</th>
-                            <th scope="col" data-month="2026-10"><span class="y">2026.</span>10</th>
-                            <th scope="col" data-month="2026-11"><span class="y">2026.</span>11</th>
-                            <th scope="col" data-month="2026-12"><span class="y">2026.</span>12</th>
-                            <th scope="col" data-month="2027-01"><span class="y">2027.</span>01</th>
-                            <th scope="col" data-month="2027-02"><span class="y">2027.</span>02</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr class="bar-1" data-start="2026-10" data-end="now">
-                            <th scope="row">Cloud Resume Challenge<span>2026.10 – 진행 중</span></th>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                        </tr>
-                        <tr class="bar-2" data-start="2026-12" data-end="2026-12">
-                            <th scope="row">사내 IT 인프라 홈랩<span>2026.12</span></th>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                        </tr>
-                        <tr class="bar-3" data-start="2026-10" data-end="2026-10">
-                            <th scope="row">하이브리드 DR 인프라 구축<span>2026.10 완료</span></th>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                        </tr>
-                    </tbody>
-                </table>
+            <!-- 프로젝트 일정표 (월 단위 로드맵)
+                 --start / --end = 몇 번째 달 칸인지 (1 = 2026년 9월). 막대는 CSS만으로 그려지고,
+                 script.js는 진행 중 막대를 이번 달까지 늘리고 '오늘' 선만 표시 -->
+            <div class="roadmap" style="--months: 6;" aria-label="프로젝트 일정표">
+                <div class="rm-axis" aria-hidden="true">
+                    <span data-month="2026-09"><em>2026</em>9월</span>
+                    <span data-month="2026-10"><em></em>10월</span>
+                    <span data-month="2026-11"><em></em>11월</span>
+                    <span data-month="2026-12"><em></em>12월</span>
+                    <span data-month="2027-01"><em>2027</em>1월</span>
+                    <span data-month="2027-02"><em></em>2월</span>
+                </div>
+                <ol class="rm-rows">
+                    <li class="rm-row rm-1 ongoing" data-ongoing="true" style="--start: 2; --end: 4;">
+                        <p class="rm-label"><strong>Cloud Resume Challenge</strong><small>2026.10 – 진행 중</small></p>
+                        <span class="rm-bar" aria-hidden="true"></span>
+                    </li>
+                    <li class="rm-row rm-2" style="--start: 4; --end: 4;">
+                        <p class="rm-label"><strong>사내 IT 인프라 홈랩</strong><small>2026.12</small></p>
+                        <span class="rm-bar" aria-hidden="true"></span>
+                    </li>
+                    <li class="rm-row rm-3" style="--start: 2; --end: 2;">
+                        <p class="rm-label"><strong>하이브리드 DR 인프라 구축</strong><small>2026.10 완료</small></p>
+                        <span class="rm-bar" aria-hidden="true"></span>
+                    </li>
+                </ol>
+                <span class="rm-today" hidden><span>오늘</span></span>
             </div>
 
             <!-- 프로젝트 카드: 한 줄에 하나씩, 최신순 -->
@@ -581,7 +562,7 @@
                     </div>
                 </article>
 
-                <!-- TODO: 해커톤 프로젝트 — 상세 내용(이름·기간·역할·결과)이 정해지면 위 카드 형식으로 추가하고, 일정표에도 한 줄(tr) 추가 -->
+                <!-- TODO: 해커톤 프로젝트 — 상세 내용(이름·기간·역할·결과)이 정해지면 위 카드 형식으로 추가하고, 일정표에도 rm-row 한 줄 추가 -->
             </div>
         </section>
 
