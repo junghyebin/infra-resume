@@ -60,4 +60,5 @@
 - 순수 HTML/CSS/JS (외부 CSS·JS 프레임워크 금지, 외부 폰트는 Google Fonts의 Noto Sans KR·IBM Plex Sans KR만)
 - 모바일 375px 폭에서 가로 스크롤 없이 표시
 - `script.js`의 방문자 수 카운터(`API_URL`, fetch 로직)는 다른 코드와 독립적으로 유지하고, 페이지를 처음 열 때 **한 번만** 호출 (화면 전환 때 호출 금지)
+- CSS·JS를 고치면 `index.html`의 `?v=날짜` 버전을 올릴 것 (브라우저가 예전 파일을 캐시해 새 기능이 안 보이는 문제 방지)
 - 배포: `main`에 push하면 GitHub Actions(`.github/workflows/frontend.yml`)가 `frontend/`를 S3에 sync하고 CloudFront 캐시를 무효화. 새 파일은 반드시 `frontend/` 안에
