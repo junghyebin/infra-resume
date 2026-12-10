@@ -51,7 +51,7 @@
 ## 3. Menu (화면) 순서
 1. About Me (`#home`, 메뉴 이름은 영어로 통일): 정혜빈 (Jung Hyebin) | IT Infrastructure & Security Engineer (이메일·LinkedIn·GitHub는 히어로 카드에)
 2. **Journey** → Skills & Projects (`#projects`, 별도 Skills·Contact 메뉴·화면 없음, 예전 `#skills`는 `#projects`로)
-3. `Personal` 묶음 아래 Blog: `data/posts.json`의 `{title, date, tag?, summary?, content?, entries?, url?, draft?, example?}` 목록(draft 제외)을 최신순 카드로. `tag`("제빵"·"카페")는 색이 다른 칩(`post-tag-bake`·`post-tag-cafe`), `entries`는 `{date, name, photo, memo, rating(1~5), example?}` 항목 카드(사진 없으면 "사진 준비 중")로 팝업에 표시, 추가는 JSON만 수정. `content`(문단 배열, "## "는 소제목)나 `entries`가 있으면 카드를 눌러 `#post-popup` 팝업으로 읽고, 없으면 `url`을 새 탭으로. `example` 글은 "예시" 표시, About Me Latest Post에서 제외. 못 불러오면 "아직 작성된 글이 없어요. 곧 첫 글로 찾아올게요!"
+3. `Personal` 묶음 아래 Blog: `data/posts.json`의 `{title, date, tag?, summary?, content?, entries?, url?, draft?, example?}` 목록(draft 제외)을 최신순 카드로. `tag`("제빵"·"카페")는 색이 다른 칩(`post-tag-bake`·`post-tag-cafe`), `entries`는 `{date, name, address?, photo, memo, example?}`(별점 없음, 날짜 최신순) 항목 카드(사진 없으면 "사진 준비 중")로 팝업에 표시, 추가는 JSON만 수정. `content`(문단 배열, "## "는 소제목)나 `entries`가 있으면 카드를 눌러 `#post-popup` 팝업으로 읽고, 없으면 `url`을 새 탭으로. `example` 글은 "예시" 표시, About Me Latest Post에서 제외. 못 불러오면 "아직 작성된 글이 없어요. 곧 첫 글로 찾아올게요!"
 - **Journey (`#journey`):** 경력·교육·자격증을 하나의 세로 타임라인(시작 시점 최신순)으로. 예전 주소 `#experience`·`#education`·`#certification`은 `#journey`로 연결
   - 필터 버튼 전체 / 경력 / 교육 / 자격증 (`aria-pressed`, 기본 "전체")
   - 경력 = 큰 카드(포메이션랩스 가장 강조), 교육 = 작은 카드(KT Cloud는 "수강 중"), 자격증 = 한 줄 카드. 종류별 점 색·라벨로 구분

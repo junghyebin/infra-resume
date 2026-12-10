@@ -641,7 +641,7 @@ const site = {
 // posts.json 형식: [{ "title": "...", "date": "YYYY-MM-DD", "summary": "...", "url": "https://...", "draft": true(선택) }]
 // "draft": true 인 글은 Blog 화면과 About Me 모두에서 제외, "example": true 인 글은 Blog 화면에만 표시
 // "content": ["문단", "## 소제목", ...] 이 있으면 카드를 눌렀을 때 팝업으로 내용 표시, 없으면 url을 새 탭으로
-// "tag": "제빵" | "카페" → 카드 위 칩 (태그별 색), "entries": [{ date, name, photo, memo, rating(0~5), example? }]
+// "tag": "제빵" | "카페" → 카드 위 칩 (태그별 색), "entries": [{ date, name, address?, photo, memo, example? }]
 //   → 팝업 안에 항목 카드로 쌓임 (photo가 비어 있으면 사진 자리만 표시). 항목 추가는 entries 배열에 넣기만 하면 됨
 // 소개 화면의 "최근 글" 카드(#latest-post)에는 가장 최신 글 1개를 표시
 (function () {
@@ -736,7 +736,10 @@ const site = {
   function renderEntries(entries) {
     const list = document.createElement("ul");
     list.className = "entry-list";
-    entries.forEach(function (item) {
+    // 최신 날짜가 위로 (같은 날짜는 적은 순서 유지)
+    entries.slice().sort(function (a, b) {
+      return String((b && b.date) || "").localeCompare(String((a && a.date) || ""));
+    }).forEach(function (item) {
       if (!item || !item.name) return;
       const li = document.createElement("li");
       li.className = "entry";
@@ -779,16 +782,12 @@ const site = {
       name.textContent = item.name;
       info.appendChild(name);
 
-      const score = Math.max(0, Math.min(5, Math.round(Number(item.rating) || 0)));
-      const stars = document.createElement("p");
-      stars.className = "entry-stars";
-      stars.setAttribute("aria-label", "만족도 5점 중 " + score + "점");
-      stars.textContent = "★★★★★".slice(0, score);
-      const rest = document.createElement("span");
-      rest.setAttribute("aria-hidden", "true");
-      rest.textContent = "★★★★★".slice(score);
-      stars.appendChild(rest);
-      info.appendChild(stars);
+      if (item.address) {
+        const addr = document.createElement("p");
+        addr.className = "entry-address";
+        addr.textContent = item.address;
+        info.appendChild(addr);
+      }
 
       if (item.memo) {
         const memo = document.createElement("p");
