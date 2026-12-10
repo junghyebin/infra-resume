@@ -41,16 +41,17 @@
 
 ## 3. Menu (화면) 순서
 1. 소개 (`#home`): 정혜빈 (Jung Hyebin) | IT Infrastructure & Security Engineer (이메일·LinkedIn·GitHub는 히어로 카드에)
-2. **Journey** → Projects (Skills·Contact 메뉴·화면 없음, 예전 `#skills`는 `#projects`로)
+2. **Journey** → Skills & Projects (`#projects`, 별도 Skills·Contact 메뉴·화면 없음, 예전 `#skills`는 `#projects`로)
 3. `Personal` 묶음 아래 Blog: `posts.json`의 `{title, date, summary, url}` 목록을 최신순 카드로, 링크는 새 탭. 못 불러오면 "아직 작성된 글이 없어요. 곧 첫 글로 찾아올게요!"
 - **Journey (`#journey`):** 경력·교육·자격증을 하나의 세로 타임라인(시작 시점 최신순)으로. 예전 주소 `#experience`·`#education`·`#certification`은 `#journey`로 연결
   - 필터 버튼 전체 / 경력 / 교육 / 자격증 (`aria-pressed`, 기본 "전체")
   - 경력 = 큰 카드(포메이션랩스 가장 강조), 교육 = 작은 카드(KT Cloud는 "수강 중"), 자격증 = 한 줄 카드. 종류별 점 색·라벨로 구분
   - 어학연수(Kaplan 영국·CG 필리핀)는 한 항목으로 묶음, 태권도 4단은 맨 아래 "기타"
-- **Projects (`#projects`):** ① 분야별 기술 필터(카드 하나, 분야 라벨 + 기술 칩) → ② 월 단위 로드맵(틀 없음) → ③ 프로젝트 카드(한 줄에 하나씩)
+- **Skills & Projects (`#projects`):** ① "보유 기술" 카드(분야 라벨 + 기술 칩, 범례 ● 실무 경력 ○ 개인 프로젝트) → ② 월 단위 로드맵(틀 없음) → ③ 프로젝트 카드(한 줄에 하나씩)
   - 칩을 누르면 `data-tech`가 맞는 프로젝트 카드만 표시, 로드맵은 해당 막대만 진하게. 다시 누르거나 "전체"로 해제 (`aria-pressed`)
   - 칩 목록은 실제로 쓴 기술만 (새로 추가 금지). 숙련도 %·별점 금지
-  - 프로젝트에 없는 기술: `data-note="work"` → "실무 경력에서 사용 — Journey에서 보기", `data-note="pending"` → "프로젝트 소개 준비 중"
+  - 칩 앞 점: 채운 원 = 실무 경력(Journey 경력 Tech 목록), 빈 원 = 프로젝트 카드 `data-tech`에 있음, 둘 다면 점 두 개. 근거 없는 기술은 점 없음(분류 지어내지 않기). 색만이 아니라 채움/빈 모양으로 구분
+  - 프로젝트에 없는 기술: `data-note="work"` → "실무 경력에서 사용 — Journey에서 보기", `data-note="pending"` → "프로젝트 소개 준비 중", `data-note="edu"` → "교육 과정에서 학습"(Java · Spring)
   - 새 프로젝트를 추가하면 카드와 로드맵 줄에 `data-tech="기술키 …"`를 넣어 칩과 연결
 - 푸터(모든 화면 공통): 방문자 수 `<span id="visitor-count">` (id 변경 금지)
 

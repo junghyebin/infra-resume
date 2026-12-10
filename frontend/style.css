@@ -1352,6 +1352,70 @@ html[data-theme="night"] .journey .jr-cert { --kind: #a9b3bd; }
   color: var(--on-accent);
 }
 
+/* 제목 아래 안내 + 범례 */
+.tf-hint {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.tf-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.tf-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 어디서 쓴 기술인지: ● 실무 경력(채운 원) ○ 개인 프로젝트(빈 원) — 색이 아니라 모양으로 구분 */
+.tf-dots {
+  display: inline-flex;
+  gap: 3px;
+  margin-right: 6px;
+  vertical-align: 0.05em;
+}
+
+.tf-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+.tf-dot-work {
+  background: var(--accent);
+}
+
+/* 선택된 칩 안에서는 글자색과 같은 색으로 */
+.tf-chip[aria-pressed="true"] .tf-dot {
+  border-color: currentColor;
+}
+
+.tf-chip[aria-pressed="true"] .tf-dot-work {
+  background: currentColor;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* 프로젝트가 없는 기술 안내 */
 .tf-note {
   margin: 12px 0 0;

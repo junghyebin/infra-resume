@@ -596,6 +596,12 @@ updateVisitorCount();
       a.href = "#journey";
       a.textContent = "Journey에서 보기 →";
       note.appendChild(a);
+    } else if (kind === "edu") {
+      note.append("교육 과정에서 학습 — ");
+      const a = document.createElement("a");
+      a.href = "#journey";
+      a.textContent = "Journey에서 보기 →";
+      note.appendChild(a);
     } else if (kind === "pending") {
       note.textContent = "이 기술을 쓴 프로젝트 소개를 준비 중입니다.";
     }

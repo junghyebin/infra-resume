@@ -52,7 +52,7 @@
                 <ul class="side-nav">
                     <li><a href="#home">소개</a></li>
                     <li><a href="#journey">Journey</a></li>
-                    <li><a href="#projects">Projects</a></li>
+                    <li><a href="#projects">Skills &amp; Projects</a></li>
                     <li class="side-group">Personal</li>
                     <li><a href="#blog">Blog</a></li>
                 </ul>
@@ -450,81 +450,89 @@
 
         <!-- ④ Projects: ① 기술 필터 → ② 로드맵 → ③ 프로젝트 카드 -->
         <section id="projects" class="section" aria-labelledby="projects-title">
-            <h2 id="projects-title" class="section-title">Projects</h2>
+            <h2 id="projects-title" class="section-title">Skills &amp; Projects</h2>
             <!-- ① 분야별 기술 필터: 칩을 누르면 그 기술(data-tech)이 들어간 프로젝트만 표시, 로드맵도 해당 막대만 진하게
                  data-note="work" = 실무 경력에서만 사용 (Journey 안내), "pending" = 프로젝트 소개 준비 중
                  프로젝트를 추가하면 카드와 로드맵 줄에 data-tech="기술키 …"를 넣어 연결 -->
             <div class="card tf-card" role="group" aria-labelledby="tf-title">
                 <div class="tf-head">
-                    <h3 id="tf-title" class="card-title">기술로 프로젝트 찾기</h3>
+                    <div>
+                        <h3 id="tf-title" class="card-title">보유 기술</h3>
+                        <p class="tf-hint">기술을 누르면 그 기술로 만든 프로젝트만 보여요</p>
+                    </div>
                     <button type="button" class="tf-all" aria-pressed="true">전체</button>
                 </div>
+                <!-- 점 = 어디서 썼는지: ● 실무 경력(Journey 경력 Tech) ○ 개인 프로젝트(프로젝트 카드 data-tech) -->
+                <p class="tf-legend">
+                    <span><span class="tf-dot tf-dot-work" aria-hidden="true"></span>실무 경력</span>
+                    <span><span class="tf-dot tf-dot-proj" aria-hidden="true"></span>개인 프로젝트</span>
+                </p>
                 <div class="tf-rows">
                     <div class="tf-row">
                         <p class="label tf-label">Cloud</p>
                         <div class="tf-chips">
-                            <button type="button" class="tf-chip" data-tech="s3" aria-pressed="false">S3</button>
-                            <button type="button" class="tf-chip" data-tech="cloudfront" aria-pressed="false">CloudFront</button>
-                            <button type="button" class="tf-chip" data-tech="route53" aria-pressed="false">Route 53</button>
-                            <button type="button" class="tf-chip" data-tech="acm" aria-pressed="false">ACM</button>
-                            <button type="button" class="tf-chip" data-tech="lambda" aria-pressed="false">Lambda</button>
-                            <button type="button" class="tf-chip" data-tech="apigw" aria-pressed="false">API Gateway</button>
-                            <button type="button" class="tf-chip" data-tech="dynamodb" aria-pressed="false">DynamoDB</button>
-                            <button type="button" class="tf-chip" data-tech="iam" aria-pressed="false">IAM</button>
+                            <button type="button" class="tf-chip" data-tech="s3" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>S3<span class="sr-only"> (개인 프로젝트)</span></button>
+                            <button type="button" class="tf-chip" data-tech="cloudfront" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>CloudFront<span class="sr-only"> (개인 프로젝트)</span></button>
+                            <button type="button" class="tf-chip" data-tech="route53" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>Route 53<span class="sr-only"> (개인 프로젝트)</span></button>
+                            <button type="button" class="tf-chip" data-tech="acm" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>ACM<span class="sr-only"> (개인 프로젝트)</span></button>
+                            <button type="button" class="tf-chip" data-tech="lambda" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>Lambda<span class="sr-only"> (개인 프로젝트)</span></button>
+                            <button type="button" class="tf-chip" data-tech="apigw" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>API Gateway<span class="sr-only"> (개인 프로젝트)</span></button>
+                            <button type="button" class="tf-chip" data-tech="dynamodb" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>DynamoDB<span class="sr-only"> (개인 프로젝트)</span></button>
+                            <button type="button" class="tf-chip" data-tech="iam" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>IAM<span class="sr-only"> (개인 프로젝트)</span></button>
                         </div>
                     </div>
                     <div class="tf-row">
                         <p class="label tf-label">Infra &amp; Network</p>
                         <div class="tf-chips">
-                            <button type="button" class="tf-chip" data-tech="vmware" aria-pressed="false">VMware</button>
-                            <button type="button" class="tf-chip" data-tech="linux" aria-pressed="false">Linux</button>
-                            <button type="button" class="tf-chip" data-tech="dmz" aria-pressed="false">DMZ 망 분리</button>
-                            <button type="button" class="tf-chip" data-tech="nftables" aria-pressed="false">nftables</button>
+                            <button type="button" class="tf-chip" data-tech="vmware" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>VMware<span class="sr-only"> (개인 프로젝트)</span></button>
+                            <button type="button" class="tf-chip" data-tech="linux" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>Linux<span class="sr-only"> (개인 프로젝트)</span></button>
+                            <button type="button" class="tf-chip" data-tech="dmz" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>DMZ 망 분리<span class="sr-only"> (개인 프로젝트)</span></button>
+                            <button type="button" class="tf-chip" data-tech="nftables" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>nftables<span class="sr-only"> (개인 프로젝트)</span></button>
                         </div>
                     </div>
                     <div class="tf-row">
                         <p class="label tf-label">Security</p>
                         <div class="tf-chips">
-                            <button type="button" class="tf-chip" data-tech="fail2ban" aria-pressed="false">fail2ban</button>
-                            <button type="button" class="tf-chip" data-tech="spf" aria-pressed="false">SPF</button>
-                            <button type="button" class="tf-chip" data-tech="ssh-block" aria-pressed="false">SSH 접근 차단</button>
-                            <button type="button" class="tf-chip" data-tech="iam-least" aria-pressed="false">IAM 최소 권한</button>
-                            <button type="button" class="tf-chip" data-tech="oidc" aria-pressed="false">OIDC</button>
+                            <button type="button" class="tf-chip" data-tech="fail2ban" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>fail2ban<span class="sr-only"> (개인 프로젝트)</span></button>
+                            <button type="button" class="tf-chip" data-tech="spf" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>SPF<span class="sr-only"> (개인 프로젝트)</span></button>
+                            <button type="button" class="tf-chip" data-tech="ssh-block" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>SSH 접근 차단<span class="sr-only"> (개인 프로젝트)</span></button>
+                            <button type="button" class="tf-chip" data-tech="iam-least" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>IAM 최소 권한<span class="sr-only"> (개인 프로젝트)</span></button>
+                            <button type="button" class="tf-chip" data-tech="oidc" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>OIDC<span class="sr-only"> (개인 프로젝트)</span></button>
                         </div>
                     </div>
                     <div class="tf-row">
                         <p class="label tf-label">Monitoring</p>
                         <div class="tf-chips">
-                            <button type="button" class="tf-chip" data-tech="prometheus" aria-pressed="false">Prometheus</button>
-                            <button type="button" class="tf-chip" data-tech="grafana" aria-pressed="false">Grafana</button>
+                            <button type="button" class="tf-chip" data-tech="prometheus" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>Prometheus<span class="sr-only"> (개인 프로젝트)</span></button>
+                            <button type="button" class="tf-chip" data-tech="grafana" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>Grafana<span class="sr-only"> (개인 프로젝트)</span></button>
                             <button type="button" class="tf-chip" data-tech="cloudwatch" data-note="pending" aria-pressed="false">CloudWatch</button>
                         </div>
                     </div>
                     <div class="tf-row">
                         <p class="label tf-label">Automation &amp; CI/CD</p>
                         <div class="tf-chips">
-                            <button type="button" class="tf-chip" data-tech="terraform" aria-pressed="false">Terraform</button>
-                            <button type="button" class="tf-chip" data-tech="gha" aria-pressed="false">GitHub Actions</button>
-                            <button type="button" class="tf-chip" data-tech="jenkins" data-note="work" aria-pressed="false">Jenkins</button>
-                            <button type="button" class="tf-chip" data-tech="gitlab" data-note="work" aria-pressed="false">GitLab</button>
+                            <button type="button" class="tf-chip" data-tech="terraform" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>Terraform<span class="sr-only"> (개인 프로젝트)</span></button>
+                            <button type="button" class="tf-chip" data-tech="gha" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>GitHub Actions<span class="sr-only"> (개인 프로젝트)</span></button>
+                            <button type="button" class="tf-chip" data-tech="jenkins" data-note="work" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-work" aria-hidden="true"></span></span>Jenkins<span class="sr-only"> (실무 경력)</span></button>
+                            <button type="button" class="tf-chip" data-tech="gitlab" data-note="work" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-work" aria-hidden="true"></span></span>GitLab<span class="sr-only"> (실무 경력)</span></button>
                         </div>
                     </div>
                     <div class="tf-row">
                         <p class="label tf-label">Data</p>
                         <div class="tf-chips">
-                            <button type="button" class="tf-chip" data-tech="mssql" data-note="work" aria-pressed="false">MSSQL</button>
-                            <button type="button" class="tf-chip" data-tech="dynamodb" aria-pressed="false">DynamoDB</button>
-                            <button type="button" class="tf-chip" data-tech="mysql-rds" aria-pressed="false">MySQL (Amazon RDS)</button>
+                            <button type="button" class="tf-chip" data-tech="mssql" data-note="work" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-work" aria-hidden="true"></span></span>MSSQL<span class="sr-only"> (실무 경력)</span></button>
+                            <button type="button" class="tf-chip" data-tech="dynamodb" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>DynamoDB<span class="sr-only"> (개인 프로젝트)</span></button>
+                            <button type="button" class="tf-chip" data-tech="mysql-rds" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>MySQL (Amazon RDS)<span class="sr-only"> (개인 프로젝트)</span></button>
                         </div>
                     </div>
                     <div class="tf-row">
                         <p class="label tf-label">Dev</p>
                         <div class="tf-chips">
-                            <button type="button" class="tf-chip" data-tech="csharp" data-note="work" aria-pressed="false">C#</button>
-                            <button type="button" class="tf-chip" data-tech="react" data-note="work" aria-pressed="false">React</button>
-                            <button type="button" class="tf-chip" data-tech="kotlin-android" data-note="work" aria-pressed="false">Kotlin · Android</button>
-                            <button type="button" class="tf-chip" data-tech="java-spring" data-note="work" aria-pressed="false">Java · Spring</button>
-                            <button type="button" class="tf-chip" data-tech="flask" aria-pressed="false">Flask</button>
+                            <button type="button" class="tf-chip" data-tech="csharp" data-note="work" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-work" aria-hidden="true"></span></span>C#<span class="sr-only"> (실무 경력)</span></button>
+                            <button type="button" class="tf-chip" data-tech="react" data-note="work" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-work" aria-hidden="true"></span></span>React<span class="sr-only"> (실무 경력)</span></button>
+                            <button type="button" class="tf-chip" data-tech="kotlin-android" data-note="work" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-work" aria-hidden="true"></span></span>Kotlin · Android<span class="sr-only"> (실무 경력)</span></button>
+                            <button type="button" class="tf-chip" data-tech="java-spring" data-note="edu" aria-pressed="false">Java · Spring</button>
+                            <button type="button" class="tf-chip" data-tech="flask" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>Flask<span class="sr-only"> (개인 프로젝트)</span></button>
                         </div>
                     </div>
                 </div>
