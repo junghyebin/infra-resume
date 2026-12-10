@@ -16,9 +16,9 @@
   - 태블릿(1100px 이하) 2열, 모바일(640px 이하) 1열, 375px에서 가로 스크롤 없음
 - **소개(Home) 벤토 그리드 (6칸):** 히어로(4칸·2줄) | At a glance · Now (각 2칸) / Tech Stack · 대표 프로젝트 · 최근 블로그 글 (각 2칸)
   - 모든 카드 내용은 페이지에 이미 있는 사실만 (경력 3년 10개월, 공개 프로젝트 2, 자격증 1). 근거 없는 숫자 금지
-  - 미리보기 카드는 눌렀을 때 `#skills`·`#projects`·`#blog`로 이동, 최근 글은 `posts.json`의 최신 1개
+  - 미리보기 카드는 눌렀을 때 `#projects`(Tech Stack·대표 프로젝트)·`#blog`로 이동, 최근 글은 `posts.json`의 최신 1개
   - 모바일 순서: 히어로 → Now → 나머지
-- **다른 화면:** Skills 3열 카드, Journey 통합 타임라인(왼쪽 기간·오른쪽 카드), Projects 로드맵 + 카드 목록, Blog 2~3열
+- **다른 화면:** Journey 통합 타임라인(왼쪽 기간·오른쪽 카드), Projects 기술 필터 + 로드맵 + 카드 목록, Blog 2~3열
 - **기본 테마(크리스마스 OFF):** 흰 바탕 `#ffffff`, 흰 카드, 중립 회색 테두리 `#e6e8eb`, 포인트 소나무 그린 `#1f5f46` 하나 (누런 웜톤 금지)
 - **타이포:** 단정하고 각진 글꼴만 (귀여운·손글씨 글꼴 금지). 본문 Noto Sans KR(400·500·700), 이름·섹션 제목·숫자 IBM Plex Sans KR(600·700), "MERRY CHRISTMAS"는 자간 넓은 대문자. 모두 Google Fonts, 실패 시 시스템 글꼴
 - **밤 자동 다크 모드:** 방문자 기기 시간 19시~7시면 `<html data-theme="night">`
@@ -41,13 +41,17 @@
 
 ## 3. Menu (화면) 순서
 1. 소개 (`#home`): 정혜빈 (Jung Hyebin) | IT Infrastructure & Security Engineer (이메일·LinkedIn·GitHub는 히어로 카드에)
-2. Skills → **Journey** → Projects (Contact 메뉴·화면 없음)
+2. **Journey** → Projects (Skills·Contact 메뉴·화면 없음, 예전 `#skills`는 `#projects`로)
 3. `Personal` 묶음 아래 Blog: `posts.json`의 `{title, date, summary, url}` 목록을 최신순 카드로, 링크는 새 탭. 못 불러오면 "아직 작성된 글이 없어요. 곧 첫 글로 찾아올게요!"
 - **Journey (`#journey`):** 경력·교육·자격증을 하나의 세로 타임라인(시작 시점 최신순)으로. 예전 주소 `#experience`·`#education`·`#certification`은 `#journey`로 연결
   - 필터 버튼 전체 / 경력 / 교육 / 자격증 (`aria-pressed`, 기본 "전체")
   - 경력 = 큰 카드(포메이션랩스 가장 강조), 교육 = 작은 카드(KT Cloud는 "수강 중"), 자격증 = 한 줄 카드. 종류별 점 색·라벨로 구분
   - 어학연수(Kaplan 영국·CG 필리핀)는 한 항목으로 묶음, 태권도 4단은 맨 아래 "기타"
-- Projects: 맨 위 월 단위 로드맵(틀 없음) + 아래 카드 한 줄에 하나씩(최신순)
+- **Projects (`#projects`):** ① 분야별 기술 필터(카드 하나, 분야 라벨 + 기술 칩) → ② 월 단위 로드맵(틀 없음) → ③ 프로젝트 카드(한 줄에 하나씩)
+  - 칩을 누르면 `data-tech`가 맞는 프로젝트 카드만 표시, 로드맵은 해당 막대만 진하게. 다시 누르거나 "전체"로 해제 (`aria-pressed`)
+  - 칩 목록은 실제로 쓴 기술만 (새로 추가 금지). 숙련도 %·별점 금지
+  - 프로젝트에 없는 기술: `data-note="work"` → "실무 경력에서 사용 — Journey에서 보기", `data-note="pending"` → "프로젝트 소개 준비 중"
+  - 새 프로젝트를 추가하면 카드와 로드맵 줄에 `data-tech="기술키 …"`를 넣어 칩과 연결
 - 푸터(모든 화면 공통): 방문자 수 `<span id="visitor-count">` (id 변경 금지)
 
 ## 4. Technical Requirements

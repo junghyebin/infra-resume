@@ -51,7 +51,6 @@
             <nav aria-label="섹션 바로가기">
                 <ul class="side-nav">
                     <li><a href="#home">소개</a></li>
-                    <li><a href="#skills">Skills</a></li>
                     <li><a href="#journey">Journey</a></li>
                     <li><a href="#projects">Projects</a></li>
                     <li class="side-group">Personal</li>
@@ -245,8 +244,8 @@
                     </ul>
                 </article>
 
-                <!-- 대표 기술 스택 → Skills -->
-                <a class="card bento-link bento-stack" href="#skills">
+                <!-- 대표 기술 스택 → Projects(기술 필터) -->
+                <a class="card bento-link bento-stack" href="#projects">
                     <h2 class="card-title">Tech Stack</h2>
                     <ul class="badges">
                         <li>AWS</li>
@@ -277,66 +276,6 @@
                     </div>
                     <span class="card-more">블로그 보기 →</span>
                 </a>
-            </div>
-        </section>
-
-        <!-- ② Skills -->
-        <section id="skills" class="section" aria-labelledby="skills-title">
-            <h2 id="skills-title" class="section-title">Core Skills</h2>
-            <div class="grid grid-3">
-                <article class="card">
-                    <h3 class="card-title">Cloud &amp; IaC</h3>
-                    <p class="label skill-sub">AWS</p>
-                    <ul class="badges">
-                        <li>S3</li>
-                        <li>CloudFront</li>
-                        <li>Route 53</li>
-                        <li>ACM</li>
-                        <li>Lambda</li>
-                        <li>API Gateway</li>
-                        <li>DynamoDB</li>
-                        <li>IAM</li>
-                    </ul>
-                    <p class="label skill-sub">IaC</p>
-                    <ul class="badges">
-                        <li>Terraform</li>
-                    </ul>
-                </article>
-                <article class="card">
-                    <h3 class="card-title">CI/CD &amp; 형상 관리</h3>
-                    <ul class="badges">
-                        <li>GitHub Actions (OIDC)</li>
-                        <li>GitLab</li>
-                        <li>Jenkins</li>
-                    </ul>
-                </article>
-                <article class="card">
-                    <h3 class="card-title">Database</h3>
-                    <ul class="badges">
-                        <li>MSSQL</li>
-                        <li>DynamoDB</li>
-                        <li>MySQL (Amazon RDS)</li>
-                    </ul>
-                </article>
-                <article class="card">
-                    <h3 class="card-title">Development</h3>
-                    <ul class="badges">
-                        <li>C#</li>
-                        <li>React</li>
-                        <li>Kotlin</li>
-                        <li>Android</li>
-                        <li>Java</li>
-                        <li>Spring Framework</li>
-                    </ul>
-                </article>
-                <article class="card">
-                    <h3 class="card-title">Operations &amp; Docs</h3>
-                    <ul class="badges">
-                        <li>장애 대응</li>
-                        <li>DB 기반 원인 분석</li>
-                        <li>기술 문서화 (Obsidian)</li>
-                    </ul>
-                </article>
             </div>
         </section>
 
@@ -509,9 +448,89 @@
             </ol>
         </section>
 
-        <!-- ④ Projects: 2열 -->
+        <!-- ④ Projects: ① 기술 필터 → ② 로드맵 → ③ 프로젝트 카드 -->
         <section id="projects" class="section" aria-labelledby="projects-title">
             <h2 id="projects-title" class="section-title">Projects</h2>
+            <!-- ① 분야별 기술 필터: 칩을 누르면 그 기술(data-tech)이 들어간 프로젝트만 표시, 로드맵도 해당 막대만 진하게
+                 data-note="work" = 실무 경력에서만 사용 (Journey 안내), "pending" = 프로젝트 소개 준비 중
+                 프로젝트를 추가하면 카드와 로드맵 줄에 data-tech="기술키 …"를 넣어 연결 -->
+            <div class="card tf-card" role="group" aria-labelledby="tf-title">
+                <div class="tf-head">
+                    <h3 id="tf-title" class="card-title">기술로 프로젝트 찾기</h3>
+                    <button type="button" class="tf-all" aria-pressed="true">전체</button>
+                </div>
+                <div class="tf-rows">
+                    <div class="tf-row">
+                        <p class="label tf-label">Cloud</p>
+                        <div class="tf-chips">
+                            <button type="button" class="tf-chip" data-tech="s3" aria-pressed="false">S3</button>
+                            <button type="button" class="tf-chip" data-tech="cloudfront" aria-pressed="false">CloudFront</button>
+                            <button type="button" class="tf-chip" data-tech="route53" aria-pressed="false">Route 53</button>
+                            <button type="button" class="tf-chip" data-tech="acm" aria-pressed="false">ACM</button>
+                            <button type="button" class="tf-chip" data-tech="lambda" aria-pressed="false">Lambda</button>
+                            <button type="button" class="tf-chip" data-tech="apigw" aria-pressed="false">API Gateway</button>
+                            <button type="button" class="tf-chip" data-tech="dynamodb" aria-pressed="false">DynamoDB</button>
+                            <button type="button" class="tf-chip" data-tech="iam" aria-pressed="false">IAM</button>
+                        </div>
+                    </div>
+                    <div class="tf-row">
+                        <p class="label tf-label">Infra &amp; Network</p>
+                        <div class="tf-chips">
+                            <button type="button" class="tf-chip" data-tech="vmware" aria-pressed="false">VMware</button>
+                            <button type="button" class="tf-chip" data-tech="linux" aria-pressed="false">Linux</button>
+                            <button type="button" class="tf-chip" data-tech="dmz" aria-pressed="false">DMZ 망 분리</button>
+                            <button type="button" class="tf-chip" data-tech="nftables" aria-pressed="false">nftables</button>
+                        </div>
+                    </div>
+                    <div class="tf-row">
+                        <p class="label tf-label">Security</p>
+                        <div class="tf-chips">
+                            <button type="button" class="tf-chip" data-tech="fail2ban" aria-pressed="false">fail2ban</button>
+                            <button type="button" class="tf-chip" data-tech="spf" aria-pressed="false">SPF</button>
+                            <button type="button" class="tf-chip" data-tech="ssh-block" aria-pressed="false">SSH 접근 차단</button>
+                            <button type="button" class="tf-chip" data-tech="iam-least" aria-pressed="false">IAM 최소 권한</button>
+                            <button type="button" class="tf-chip" data-tech="oidc" aria-pressed="false">OIDC</button>
+                        </div>
+                    </div>
+                    <div class="tf-row">
+                        <p class="label tf-label">Monitoring</p>
+                        <div class="tf-chips">
+                            <button type="button" class="tf-chip" data-tech="prometheus" aria-pressed="false">Prometheus</button>
+                            <button type="button" class="tf-chip" data-tech="grafana" aria-pressed="false">Grafana</button>
+                            <button type="button" class="tf-chip" data-tech="cloudwatch" data-note="pending" aria-pressed="false">CloudWatch</button>
+                        </div>
+                    </div>
+                    <div class="tf-row">
+                        <p class="label tf-label">Automation &amp; CI/CD</p>
+                        <div class="tf-chips">
+                            <button type="button" class="tf-chip" data-tech="terraform" aria-pressed="false">Terraform</button>
+                            <button type="button" class="tf-chip" data-tech="gha" aria-pressed="false">GitHub Actions</button>
+                            <button type="button" class="tf-chip" data-tech="jenkins" data-note="work" aria-pressed="false">Jenkins</button>
+                            <button type="button" class="tf-chip" data-tech="gitlab" data-note="work" aria-pressed="false">GitLab</button>
+                        </div>
+                    </div>
+                    <div class="tf-row">
+                        <p class="label tf-label">Data</p>
+                        <div class="tf-chips">
+                            <button type="button" class="tf-chip" data-tech="mssql" data-note="work" aria-pressed="false">MSSQL</button>
+                            <button type="button" class="tf-chip" data-tech="dynamodb" aria-pressed="false">DynamoDB</button>
+                            <button type="button" class="tf-chip" data-tech="mysql-rds" aria-pressed="false">MySQL (Amazon RDS)</button>
+                        </div>
+                    </div>
+                    <div class="tf-row">
+                        <p class="label tf-label">Dev</p>
+                        <div class="tf-chips">
+                            <button type="button" class="tf-chip" data-tech="csharp" data-note="work" aria-pressed="false">C#</button>
+                            <button type="button" class="tf-chip" data-tech="react" data-note="work" aria-pressed="false">React</button>
+                            <button type="button" class="tf-chip" data-tech="kotlin-android" data-note="work" aria-pressed="false">Kotlin · Android</button>
+                            <button type="button" class="tf-chip" data-tech="java-spring" data-note="work" aria-pressed="false">Java · Spring</button>
+                            <button type="button" class="tf-chip" data-tech="flask" aria-pressed="false">Flask</button>
+                        </div>
+                    </div>
+                </div>
+                <p class="tf-note" aria-live="polite" hidden></p>
+            </div>
+
             <!-- 프로젝트 일정표 (월 단위 로드맵)
                  --start / --end = 몇 번째 달 칸인지 (1 = 2026년 9월). 막대는 CSS만으로 그려지고,
                  script.js는 진행 중 막대를 이번 달까지 늘리고 '오늘' 선만 표시 -->
@@ -525,15 +544,15 @@
                     <span data-month="2027-02"><em></em>2월</span>
                 </div>
                 <ol class="rm-rows">
-                    <li class="rm-row rm-1 ongoing" data-ongoing="true" style="--start: 2; --end: 4;">
+                    <li class="rm-row rm-1 ongoing" data-ongoing="true" style="--start: 2; --end: 4;" data-tech="s3 cloudfront route53 acm lambda apigw dynamodb iam iam-least oidc terraform gha">
                         <p class="rm-label"><strong>Cloud Resume Challenge</strong><small>2026.10 – 진행 중</small></p>
                         <span class="rm-bar" aria-hidden="true"></span>
                     </li>
-                    <li class="rm-row rm-2" style="--start: 4; --end: 4;">
+                    <li class="rm-row rm-2" style="--start: 4; --end: 4;" data-tech="s3 vmware linux dmz nftables fail2ban spf ssh-block prometheus grafana flask">
                         <p class="rm-label"><strong>사내 IT 인프라 홈랩</strong><small>2026.12</small></p>
                         <span class="rm-bar" aria-hidden="true"></span>
                     </li>
-                    <li class="rm-row rm-3" style="--start: 2; --end: 2;">
+                    <li class="rm-row rm-3" style="--start: 2; --end: 2;" data-tech="mysql-rds">
                         <p class="rm-label"><strong>하이브리드 DR 인프라 구축</strong><small>2026.10 완료</small></p>
                         <span class="rm-bar" aria-hidden="true"></span>
                     </li>
@@ -543,7 +562,7 @@
 
             <!-- 프로젝트 카드: 한 줄에 하나씩, 최신순 -->
             <div class="project-list">
-                <article class="card">
+                <article class="card" data-tech="s3 vmware linux dmz nftables fail2ban spf ssh-block prometheus grafana flask">
                     <div class="card-head">
                         <p class="label">Project · Personal</p>
                         <span class="meta">2026.12 – 진행 중</span>
@@ -563,7 +582,7 @@
                     <p class="card-more"><a href="/lab/index.html">자세히 보기 →</a></p>
                 </article>
 
-                <article class="card">
+                <article class="card" data-tech="s3 cloudfront route53 acm lambda apigw dynamodb iam iam-least oidc terraform gha">
                     <div class="card-head">
                         <p class="label">Project · Personal</p>
                         <span class="meta">2026.10 – 진행 중</span>
@@ -601,7 +620,7 @@
                     <p class="card-more"><a href="https://github.com/junghyebin/infra-resume" target="_blank" rel="noopener">GitHub 저장소 ↗</a></p>
                 </article>
                 
-                <article class="card">
+                <article class="card" data-tech="mysql-rds">
                     <div class="card-head">
                         <p class="label">Project · KT Cloud 기본 프로젝트 (팀)</p>
                         <span class="meta">2026.10 완료</span>

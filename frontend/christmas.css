@@ -520,3 +520,19 @@ html[data-theme="night"] body.theme-christmas .journey .jr-edu { --kind: var(--g
 body.theme-christmas .journey .jr-item::after { border-color: var(--kind); }
 body.theme-christmas .journey .card { border-top: 1px solid var(--line); }
 body.theme-christmas .journey .jr-featured { border-top: 1px solid var(--line); border-left: 3px solid var(--kind); }
+
+/* Projects 기술 필터 칩: 크리스마스 뱃지 색과 통일 */
+body.theme-christmas .tf-chip {
+  background: var(--badge);
+  color: var(--badge-text);
+}
+body.theme-christmas .tf-chip[aria-pressed="true"],
+body.theme-christmas .tf-all[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+html[data-theme="night"] body.theme-christmas .tf-chip[aria-pressed="true"],
+html[data-theme="night"] body.theme-christmas .tf-all[aria-pressed="true"] {
+  color: var(--bg);
+}

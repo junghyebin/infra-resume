@@ -1265,3 +1265,127 @@ html[data-theme="night"] .journey .jr-cert { --kind: #a9b3bd; }
   align-items: center;
   gap: 8px;
 }
+
+/* ===== Projects ① 분야별 기술 필터 (카드 하나 안에 조밀하게) ===== */
+.tf-card {
+  margin-bottom: 28px;
+  padding: 20px 24px;
+}
+
+.tf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.tf-head .card-title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.tf-rows {
+  display: grid;
+  gap: 8px;
+}
+
+/* 분야 한 줄: 왼쪽 작은 라벨 + 오른쪽 칩 */
+.tf-row {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: start;
+  gap: 4px 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.tf-row:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.tf-label {
+  margin: 3px 0 0;
+}
+
+.tf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* 칩: 기존 뱃지 모양 그대로, 버튼으로 */
+.tf-chip,
+.tf-all {
+  padding: 1px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--badge);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  line-height: 1.75;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.tf-chip:hover,
+.tf-all:hover {
+  border-color: var(--line-strong);
+}
+
+.tf-all {
+  padding: 3px 14px;
+  border-color: var(--line);
+  background: var(--card);
+  font-family: var(--font);
+  font-weight: 600;
+}
+
+/* 선택된 칩·전체 버튼 */
+.tf-chip[aria-pressed="true"],
+.tf-all[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* 프로젝트가 없는 기술 안내 */
+.tf-note {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-tint);
+  color: var(--text);
+  font-size: 0.88rem;
+}
+
+.tf-note a {
+  font-weight: 600;
+}
+
+/* 로드맵: 선택한 기술과 관계없는 막대는 흐리게 */
+.rm-row {
+  transition: opacity 0.2s ease;
+}
+
+.rm-row.is-dim {
+  opacity: 0.22;
+}
+
+@media (max-width: 640px) {
+  .tf-card {
+    padding: 16px 14px;
+  }
+
+  /* 모바일: 분야 라벨이 칩 위로 */
+  .tf-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tf-label {
+    margin: 0;
+  }
+}

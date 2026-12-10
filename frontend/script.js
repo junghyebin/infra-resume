@@ -58,7 +58,7 @@ updateVisitorCount();
   const ids = sections.map(function (s) { return s.id; });
   const DEFAULT_ID = "home";
   // 예전 주소로 들어와도 맞는 화면으로 (경력·교육·자격증은 Journey 하나로 합쳐짐)
-  const ALIASES = { about: "home", experience: "journey", education: "journey", certification: "journey" };
+  const ALIASES = { about: "home", experience: "journey", education: "journey", certification: "journey", skills: "projects" };
   const baseTitle = document.title;
   const navLinks = Array.from(document.querySelectorAll('.side-nav a[href^="#"]'));
 
@@ -571,4 +571,75 @@ updateVisitorCount();
     b.addEventListener("click", function () { apply(b.getAttribute("data-filter")); });
   });
   apply("all");
+})();
+
+
+// ===== Projects 기술 필터: 칩 → 그 기술을 쓴 프로젝트 카드만, 로드맵은 해당 막대만 진하게 =====
+(function () {
+  const chips = Array.from(document.querySelectorAll(".tf-chip"));
+  const allBtn = document.querySelector(".tf-all");
+  const note = document.querySelector(".tf-note");
+  const cards = Array.from(document.querySelectorAll(".project-list > [data-tech]"));
+  const bars = Array.from(document.querySelectorAll(".rm-row[data-tech]"));
+  if (chips.length === 0) return;
+
+  function uses(el, tech) {
+    return (el.getAttribute("data-tech") || "").split(" ").indexOf(tech) !== -1;
+  }
+
+  function showNote(kind) {
+    if (!note) return;
+    note.replaceChildren();
+    if (kind === "work") {
+      note.append("실무 경력에서 사용 — ");
+      const a = document.createElement("a");
+      a.href = "#journey";
+      a.textContent = "Journey에서 보기 →";
+      note.appendChild(a);
+    } else if (kind === "pending") {
+      note.textContent = "이 기술을 쓴 프로젝트 소개를 준비 중입니다.";
+    }
+    note.hidden = !kind;
+  }
+
+  function apply(tech) {
+    // 같은 기술 칩(예: Cloud·Data의 DynamoDB)은 함께 선택 표시
+    chips.forEach(function (c) {
+      c.setAttribute("aria-pressed", String(!!tech && c.getAttribute("data-tech") === tech));
+    });
+    if (allBtn) allBtn.setAttribute("aria-pressed", String(!tech));
+
+    let matched = 0;
+    cards.forEach(function (card) {
+      const show = !tech || uses(card, tech);
+      card.hidden = !show;
+      if (show) matched += 1;
+    });
+    bars.forEach(function (row) {
+      row.classList.toggle("is-dim", !!tech && !uses(row, tech));
+    });
+
+    if (!tech || matched > 0) {
+      showNote(null);
+    } else {
+      const chip = chips.find(function (c) { return c.getAttribute("data-tech") === tech; });
+      showNote(chip ? chip.getAttribute("data-note") || "pending" : null);
+    }
+  }
+
+  let current = null;
+  chips.forEach(function (c) {
+    c.addEventListener("click", function () {
+      const tech = c.getAttribute("data-tech");
+      current = current === tech ? null : tech;  // 다시 누르면 해제
+      apply(current);
+    });
+  });
+  if (allBtn) {
+    allBtn.addEventListener("click", function () {
+      current = null;
+      apply(null);
+    });
+  }
+  apply(null);
 })();
