@@ -1453,3 +1453,92 @@ html[data-theme="night"] .journey .jr-cert { --kind: #a9b3bd; }
     margin: 0;
   }
 }
+
+/* ===== 홈랩 상세 팝업 (dialog + iframe) ===== */
+.popup {
+  width: min(1100px, calc(100vw - 32px));
+  height: min(88vh, 1000px);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.popup[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.popup::backdrop {
+  background: var(--backdrop);
+}
+
+.popup-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.popup-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--heading);
+  font-family: var(--display);
+  font-size: 1rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.popup-newtab {
+  flex: none;
+  font-size: 0.85rem;
+}
+
+.popup-close {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--text);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.popup-close:hover {
+  border-color: var(--line-strong);
+}
+
+.popup-frame {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: #fff;
+}
+
+body.popup-lock {
+  overflow: hidden;
+}
+
+@media (max-width: 640px) {
+  .popup {
+    width: 100vw;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .popup-head {
+    padding-left: 14px;
+  }
+}

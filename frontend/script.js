@@ -649,3 +649,59 @@ updateVisitorCount();
   }
   apply(null);
 })();
+
+// ===== 홈랩 "자세히 보기" 팝업 =====
+// data-popup 링크를 누르면 다른 화면으로 가지 않고 dialog 안 iframe에 lab 페이지를 띄움.
+// Ctrl/⌘·가운데 클릭은 원래대로 새 탭, dialog 미지원 브라우저는 링크로 이동.
+(function () {
+  const dlg = document.getElementById("lab-popup");
+  if (!dlg || typeof dlg.showModal !== "function") return;
+  const frame = dlg.querySelector(".popup-frame");
+  let opener = null;
+
+  function close() {
+    if (dlg.open) dlg.close();
+  }
+
+  dlg.addEventListener("close", function () {
+    document.body.classList.remove("popup-lock");
+    if (opener) opener.focus();
+  });
+
+  // 바깥(어두운 배경) 클릭 시 닫기
+  dlg.addEventListener("click", function (e) {
+    if (e.target === dlg) close();
+  });
+  dlg.querySelector(".popup-close").addEventListener("click", close);
+
+  // lab 페이지의 "← 포트폴리오" 링크는 팝업 안에서 홈을 여는 대신 팝업을 닫음
+  frame.addEventListener("load", function () {
+    try {
+      const doc = frame.contentDocument;
+      doc.querySelectorAll('a[href="/"]').forEach(function (a) {
+        a.addEventListener("click", function (e) {
+          e.preventDefault();
+          close();
+        });
+      });
+      // lab 안 사진 확대(.lb)가 열려 있으면 Esc는 그것만 닫고, 아니면 팝업을 닫음 (lab 스크립트보다 먼저 확인)
+      frame.contentWindow.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && !doc.querySelector(".lb.open")) close();
+      }, true);
+      // 팝업 안에서는 ✕ 버튼이 있으니 lab 상단의 "← 포트폴리오" 링크는 숨김
+      doc.querySelectorAll(".top .back").forEach(function (a) { a.hidden = true; });
+    } catch (err) { /* 다른 출처면 무시 */ }
+  });
+
+  document.querySelectorAll("a[data-popup]").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      opener = a;
+      if (frame.getAttribute("src") !== a.getAttribute("href")) frame.src = a.getAttribute("href");
+      document.body.classList.add("popup-lock");
+      dlg.showModal();
+      dlg.querySelector(".popup-close").focus();
+    });
+  });
+})();

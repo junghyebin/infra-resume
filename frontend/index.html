@@ -575,7 +575,7 @@
                         <p class="label">Project · Personal</p>
                         <span class="meta">2026.12 – 진행 중</span>
                     </div>
-                    <h3 class="card-title"><a href="/lab/index.html">사내 IT 인프라 홈랩 (DMZ 메일·보안·백업·모니터링)</a></h3>
+                    <h3 class="card-title"><a href="/lab/index.html" data-popup="lab">사내 IT 인프라 홈랩 (DMZ 메일·보안·백업·모니터링)</a></h3>
                     <p class="muted">VMware 2대로 DMZ와 내부망을 나누고, 메일(SPF)·SSH 차단·방화벽·백업·모니터링·사내 포털을 구축하고 적용 전후를 측정</p>
                     <ul class="badges">
                         <li>VMware</li>
@@ -587,7 +587,7 @@
                         <li>S3</li>
                         <li>Flask</li>
                     </ul>
-                    <p class="card-more"><a href="/lab/index.html">자세히 보기 →</a></p>
+                    <p class="card-more"><a href="/lab/index.html" data-popup="lab">자세히 보기 →</a></p>
                 </article>
 
                 <article class="card" data-tech="s3 cloudfront route53 acm lambda apigw dynamodb iam iam-least oidc terraform gha">
@@ -669,6 +669,16 @@
             <p>방문자 수 <span id="visitor-count">-</span></p>
         </footer>
     </main>
+
+    <!-- 홈랩 "자세히 보기" 팝업: 같은 화면 위에 lab 페이지를 띄움 (JS가 꺼져 있으면 링크로 이동) -->
+    <dialog id="lab-popup" class="popup" aria-labelledby="lab-popup-title">
+        <div class="popup-head">
+            <h2 id="lab-popup-title" class="popup-title">사내 IT 인프라 홈랩</h2>
+            <a class="popup-newtab" href="/lab/index.html" target="_blank" rel="noopener">새 탭으로 열기 ↗</a>
+            <button type="button" class="popup-close" aria-label="닫기">✕</button>
+        </div>
+        <iframe class="popup-frame" title="사내 IT 인프라 홈랩 상세" loading="lazy"></iframe>
+    </dialog>
 
     <script src="script.js"></script>
 

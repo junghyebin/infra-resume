@@ -6,7 +6,7 @@
 - `frontend/christmas.css` (크리스마스 시즌 테마, 분리)
 - `frontend/script.js` (방문자 수 카운터 + 화면 전환 + 사이드바 + Blog)
 - `frontend/posts.json` (Blog 글 목록)
-- `frontend/lab/` (홈랩 포트폴리오 페이지, 자체 디자인)
+- `frontend/lab/` (홈랩 상세 페이지: 본 사이트와 같은 팔레트·글꼴·밤 다크, 단독 CSS)
 
 ## 2. Design Concept & Layout Strategy
 - **대상:** 인프라·보안 엔지니어 지원자의 이력서 사이트. 내용이 잘 읽히는 것이 최우선, 채용 담당자가 봐도 단정하고 신뢰감 있게
@@ -53,6 +53,7 @@
   - 칩 앞 점: 채운 원 = 실무 경력(Journey 경력 Tech 목록), 빈 원 = 프로젝트 카드 `data-tech`에 있음, 둘 다면 점 두 개. 근거 없는 기술은 점 없음(분류 지어내지 않기). 색만이 아니라 채움/빈 모양으로 구분
   - 프로젝트에 없는 기술: `data-note="work"` → "실무 경력에서 사용 — Journey에서 보기", `data-note="pending"` → "프로젝트 소개 준비 중", `data-note="edu"` → "교육 과정에서 학습"(Java · Spring)
   - 새 프로젝트를 추가하면 카드와 로드맵 줄에 `data-tech="기술키 …"`를 넣어 칩과 연결
+  - 홈랩 카드의 제목·"자세히 보기"(`data-popup`)는 다른 화면으로 가지 않고 `<dialog id="lab-popup">` 안 iframe으로 `/lab/index.html`을 띄움 (✕·Esc·바깥 클릭으로 닫기, Ctrl/⌘ 클릭·JS 꺼짐이면 원래 링크)
 - 푸터(모든 화면 공통): 방문자 수 `<span id="visitor-count">` (id 변경 금지)
 
 ## 4. Technical Requirements
