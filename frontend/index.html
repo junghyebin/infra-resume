@@ -22,9 +22,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@600;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap">
-    <link rel="stylesheet" href="style.css?v=20261210c">
+    <link rel="stylesheet" href="style.css?v=20261210d">
     <!-- 크리스마스 시즌 테마: 끄려면 아래 줄과 body의 theme-christmas 클래스를 지우세요 -->
-    <link rel="stylesheet" href="christmas.css?v=20261210c">
+    <link rel="stylesheet" href="christmas.css?v=20261210d">
     <title>정혜빈 | IT Infrastructure &amp; Security Engineer</title>
 </head>
 
@@ -729,7 +729,20 @@
         <iframe class="popup-frame" title="사내 IT 인프라 홈랩 상세" loading="lazy"></iframe>
     </dialog>
 
-    <script src="script.js?v=20261210c"></script>
+    <!-- Blog 글 팝업: 카드를 누르면 posts.json의 content를 여기에 표시 -->
+    <dialog id="post-popup" class="popup popup-post" aria-labelledby="post-popup-title">
+        <div class="popup-head">
+            <h2 id="post-popup-title" class="popup-title"></h2>
+            <button type="button" class="popup-close" aria-label="닫기">✕</button>
+        </div>
+        <div class="popup-body">
+            <time class="post-popup-date"></time>
+            <div class="post-popup-content"></div>
+            <p class="post-popup-more" hidden><a target="_blank" rel="noopener noreferrer">원문 보기 ↗</a></p>
+        </div>
+    </dialog>
+
+    <script src="script.js?v=20261210d"></script>
 
 </body>
 

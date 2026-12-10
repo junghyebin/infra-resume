@@ -227,7 +227,8 @@ updateVisitorCount();
 
 // ===== Blog: posts.json 을 읽어 카드로 표시 =====
 // posts.json 형식: [{ "title": "...", "date": "YYYY-MM-DD", "summary": "...", "url": "https://...", "draft": true(선택) }]
-// "draft": true 인 글은 Blog 화면과 About Me 모두에서 제외
+// "draft": true 인 글은 Blog 화면과 About Me 모두에서 제외, "example": true 인 글은 Blog 화면에만 표시
+// "content": ["문단", "## 소제목", ...] 이 있으면 카드를 눌렀을 때 팝업으로 내용 표시, 없으면 url을 새 탭으로
 // 소개 화면의 "최근 글" 카드(#latest-post)에는 가장 최신 글 1개를 표시
 (function () {
   const listEl = document.getElementById("blog-list");
@@ -276,6 +277,46 @@ updateVisitorCount();
     if (bento) bento.classList.remove("no-post");
   }
 
+  // ----- 글 팝업 -----
+  const postDlg = document.getElementById("post-popup");
+  let postOpener = null;
+  if (postDlg) {
+    postDlg.querySelector(".popup-close").addEventListener("click", function () { postDlg.close(); });
+    postDlg.addEventListener("click", function (e) { if (e.target === postDlg) postDlg.close(); });
+    postDlg.addEventListener("close", function () {
+      document.body.classList.remove("popup-lock");
+      if (postOpener) postOpener.focus();
+    });
+  }
+
+  function openPost(post, opener) {
+    if (!postDlg || typeof postDlg.showModal !== "function") {
+      if (post.url) window.open(post.url, "_blank", "noopener");
+      return;
+    }
+    postOpener = opener;
+    postDlg.querySelector(".popup-title").textContent = post.title;
+    const time = postDlg.querySelector(".post-popup-date");
+    time.textContent = post.date ? formatDate(post.date) : "";
+    time.dateTime = post.date || "";
+    const body = postDlg.querySelector(".post-popup-content");
+    body.replaceChildren();
+    post.content.forEach(function (line) {
+      const text = String(line);
+      const el = document.createElement(text.indexOf("## ") === 0 ? "h3" : "p");
+      el.textContent = text.indexOf("## ") === 0 ? text.slice(3) : text;
+      body.appendChild(el);
+    });
+    const more = postDlg.querySelector(".post-popup-more");
+    const okUrl = typeof post.url === "string" && /^https?:\/\//.test(post.url);
+    more.hidden = !okUrl;
+    if (okUrl) more.querySelector("a").href = post.url;
+    document.body.classList.add("popup-lock");
+    postDlg.showModal();
+    postDlg.querySelector(".popup-body").scrollTop = 0;
+    postDlg.querySelector(".popup-close").focus();
+  }
+
   // "2026-12-01" → "2026.12.01"
   function formatDate(value) {
     return String(value).replace(/-/g, ".");
@@ -296,13 +337,31 @@ updateVisitorCount();
         article.appendChild(time);
       }
 
+      if (post.example) {
+        const tag = document.createElement("span");
+        tag.className = "post-tag";
+        tag.textContent = "예시";
+        article.insertBefore(tag, article.firstChild);
+      }
+
       const h3 = document.createElement("h3");
-      const a = document.createElement("a");
-      a.href = post.url;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-      a.textContent = post.title;
-      h3.appendChild(a);
+      if (Array.isArray(post.content) && post.content.length) {
+        // 내용이 있는 글: 카드를 누르면 팝업
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "post-open";
+        btn.textContent = post.title;
+        btn.setAttribute("aria-haspopup", "dialog");
+        btn.addEventListener("click", function () { openPost(post, btn); });
+        h3.appendChild(btn);
+      } else {
+        const a = document.createElement("a");
+        a.href = post.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = post.title;
+        h3.appendChild(a);
+      }
       article.appendChild(h3);
 
       if (post.summary) {
@@ -326,7 +385,9 @@ updateVisitorCount();
       // 제목과 http(s) 링크가 있고 draft가 아닌 글만 사용, 최신 날짜가 위로
       const posts = (Array.isArray(data) ? data : [])
         .filter(function (p) {
-          return p && !p.draft && p.title && typeof p.url === "string" && /^https?:\/\//.test(p.url);
+          const hasUrl = typeof p.url === "string" && /^https?:\/\//.test(p.url);
+          const hasContent = Array.isArray(p.content) && p.content.length > 0;
+          return p && !p.draft && p.title && (hasUrl || hasContent);
         })
         .sort(function (a, b) {
           return (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0);
@@ -337,8 +398,12 @@ updateVisitorCount();
         return;
       }
       renderPosts(posts);
-      renderLatest(posts[0]);
-      showLatestCard();
+      // About Me의 Latest Post에는 예시 글을 쓰지 않음
+      const real = posts.filter(function (p) { return !p.example; });
+      if (real.length) {
+        renderLatest(real[0]);
+        showLatestCard();
+      }
     } catch (error) {
       console.error("블로그 글 목록을 불러오지 못했습니다:", error);
       showMessage(EMPTY_TEXT);

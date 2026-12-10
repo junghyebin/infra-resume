@@ -1714,3 +1714,93 @@ body.popup-lock {
     padding-left: 14px;
   }
 }
+
+/* ===== Blog 글 팝업 ===== */
+.popup-post {
+  width: min(760px, calc(100vw - 32px));
+  height: fit-content;   /* 내용 길이만큼 (auto면 화면 높이로 늘어남) */
+  max-height: min(86vh, 900px);
+}
+
+.popup-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px 28px 28px;
+}
+
+.post-popup-date {
+  display: block;
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.post-popup-content p {
+  margin: 0 0 14px;
+  line-height: 1.8;
+}
+
+.post-popup-content h3 {
+  margin: 22px 0 8px;
+  color: var(--heading);
+  font-family: var(--display);
+  font-size: 1.05rem;
+}
+
+.post-popup-more {
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+/* 카드 전체를 누를 수 있게: 제목 버튼이 카드 전체를 덮음 */
+.post-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--heading);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.post-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+}
+
+.post:has(.post-open):hover {
+  transform: translateY(-2px);
+}
+
+.post:has(.post-open) {
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.post:hover .post-open {
+  color: var(--accent);
+}
+
+.post-tag {
+  align-self: flex-start;
+  margin-bottom: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--badge);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .popup-post {
+    max-height: none;
+  }
+
+  .popup-body {
+    padding: 18px 18px 24px;
+  }
+}
