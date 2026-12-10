@@ -1,21 +1,21 @@
 /* =========================================================
-   기본 테마 (크리스마스 OFF): 흰 바탕 + 웜화이트 카드, 포인트는 소나무 그린 하나
+   기본 테마 (크리스마스 OFF): 흰 바탕 + 흰 카드, 포인트는 소나무 그린 하나
    - 모든 색은 변수 → 밤(다크) 모드·크리스마스 테마는 변수 값만 바꿔 전환
    - 밤 판정: index.html <html data-night-start / data-night-end> + <head>의 짧은 스크립트
    ========================================================= */
 :root {
   --bg: #ffffff;
-  --card: #fdfbf7;
-  --sidebar: #f8f6f2;
-  --line: #ece7df;
-  --line-strong: #ddd5c9;
+  --card: #ffffff;
+  --sidebar: #f7f8f9;
+  --line: #e6e8eb;
+  --line-strong: #cfd4da;
   --heading: #15181d;
   --text: #2b2f36;
   --muted: #616a76;
   --accent: #1f5f46;            /* 포인트: 소나무 그린 */
   --accent-tint: #e9f3ee;
   --on-accent: #ffffff;
-  --badge: #f3efe8;
+  --badge: #f1f3f5;
   --backdrop: rgba(21, 24, 29, 0.35);
   --shadow: 0 12px 32px -14px rgba(30, 40, 50, 0.14), 0 2px 6px -2px rgba(30, 40, 50, 0.04);
   --radius: 16px;               /* 모서리 둥글기 전체 통일 */
@@ -492,9 +492,11 @@ html:not(.js-routing) .section + .section {
   font-size: 0.95rem;
 }
 
-/* At a glance */
+/* At a glance: 카드 높이가 늘어나면 항목을 고르게 배치 */
 .glance {
+  flex: 1;
   display: grid;
+  align-content: space-between;
   gap: 14px;
   margin: 6px 0 0;
 }

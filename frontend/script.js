@@ -378,7 +378,7 @@ updateVisitorCount();
 
 
 // ===== 크리스마스 눈 (canvas 하나) =====
-// - 눈송이 36개(좁은 화면 18개): 크기·투명도·속도 제각각, 큰 눈송이는 흐리게(원근감), 좌우로 미세하게 흔들림
+// - 눈송이 28개(좁은 화면 14개): 크기·투명도·속도 제각각, 큰 눈송이는 흐리게(원근감), 좌우로 미세하게 흔들림
 // - 미리 그려 둔 눈송이 이미지 2장(선명/흐림)을 drawImage로만 그려서 가볍게
 // - 테마 OFF·탭이 안 보일 때는 멈춤, 움직임 줄이기 설정이면 정지된 한 장면만 그림
 (function () {
@@ -448,7 +448,7 @@ updateVisitorCount();
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const count = width < 640 ? 18 : 36;
+    const count = width < 640 ? 14 : 28;
     flakes = [];
     for (let i = 0; i < count; i++) flakes.push(makeFlake(true));
   }
