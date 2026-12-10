@@ -56,7 +56,8 @@
     "context": "KT Cloud 팀 프로젝트",
     "start": "2026-11",
     "end": "2026-11",
-    "summary": "온프레미스 민원 서비스를 장애 크기에 따라 3단계(L1·L2·L3)로 자동 복구하는 하이브리드 DR 플랫폼입니다. AWS·Delivery 파트를 맡아 AWS DR 환경을 코드화하고 CI/CD를 구축했습니다.",
+    "role": "AWS·Delivery (IaC·CI/CD)",
+    "summary": "온프레미스 민원 서비스를 장애 크기에 따라 3단계(L1·L2·L3)로 자동 복구하는 하이브리드 DR 플랫폼을 만든 5인 팀 프로젝트입니다.",
     "tags": ["terraform", "ansible", "wireguard", "gha", "argocd"],
     "badges": ["Terraform", "Ansible", "WireGuard", "GitHub Actions", "Argo CD", "GHCR · Trivy", "Cloudflare"],
     "details": [
@@ -82,6 +83,7 @@
     "context": "KT Cloud 해커톤",
     "start": "2026-11-02",
     "end": "2026-11-04",
+    "role": "DB 파트 + 모니터링 구성",
     "summary": "다른 팀의 AWS 하이브리드 인프라를 3일 안에 분석해 NAT를 AZ별로 이중화하고, AWS·온프렘 모니터링을 Prometheus·Grafana로 통합한 6인 팀 프로젝트입니다.",
     "tags": ["terraform", "lambda", "cloudwatch", "prometheus", "grafana"],
     "badges": ["VPC · NAT Instance", "Terraform", "Lambda", "EventBridge · SNS", "CloudWatch", "Prometheus", "Grafana", "Kiali"],
@@ -108,7 +110,8 @@
     "context": "KT Cloud 기본 프로젝트",
     "start": "2026-09",
     "end": "2026-09",
-    "summary": "EKS·RDS Multi-AZ 쇼핑몰에 파드·노드·AZ·DB 장애를 주입해 서비스 연속성과 주문 정합성을 검증한 팀 프로젝트입니다. 데이터베이스 파트를 메인으로 맡았습니다.",
+    "role": "데이터베이스 (메인) · 클라우드 아키텍처 (보조)",
+    "summary": "EKS·RDS Multi-AZ 쇼핑몰에 파드·노드·AZ·DB 장애를 주입해 서비스 연속성과 주문 정합성을 검증한 6인 팀 프로젝트입니다.",
     "tags": ["mysql-rds", "s3", "lambda", "cloudwatch"],
     "badges": ["Amazon RDS Multi-AZ", "MySQL 8.4", "Amazon EKS", "Kubernetes CronJob", "S3", "EventBridge · Lambda · SNS", "CloudWatch"],
     "details": [

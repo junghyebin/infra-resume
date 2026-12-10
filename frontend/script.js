@@ -595,6 +595,13 @@ const site = {
     head.appendChild(site.el("span", "meta", site.projectPeriod(p)));
     parts.head = head;
     parts.rest = [];
+    // 팀 프로젝트에서 맡은 역할 ("role")
+    if (p.role) {
+      const role = site.el("p", "project-role");
+      role.appendChild(site.el("span", "", "담당"));
+      role.append(p.role);
+      parts.rest.push(role);
+    }
     if (p.summary) parts.rest.push(site.el("p", "muted", p.summary));
     if (p.badges && p.badges.length) parts.rest.push(site.badges(p.badges));
     if (!card && Array.isArray(p.flow) && p.flow.length) {

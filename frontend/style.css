@@ -302,6 +302,25 @@ html:not(.js-routing) .section + .section {
   max-width: none;
 }
 
+/* 팀 프로젝트 담당 역할 */
+.project-role {
+  margin: 0;
+  color: var(--heading);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.project-role span {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+
 /* 모든 글: 마지막 줄에 단어 하나만 남지 않게 줄바꿈 균형 (지원 안 하는 브라우저는 무시) */
 p, li, dd, td, th, blockquote, figcaption {
   text-wrap: pretty;

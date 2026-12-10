@@ -6,7 +6,7 @@
 - `frontend/christmas.css` (크리스마스 시즌 테마, 분리)
 - `frontend/script.js` (방문자 수 카운터 + 화면 전환 + 사이드바 + 데이터 렌더링 + 프로젝트 팝업 + Blog)
 - `frontend/data/` (화면 내용의 단일 원본, 페이지당 한 번만 불러와 `window.siteData`로 공유)
-  - `projects.json`: 프로젝트 카드·로드맵·At a glance·Now·Featured (`id, title, short, type, start, end, summary, tags, badges, details, link, featured, detail?, color`). 배열 순서 = 카드·로드맵 순서, `end: null` = 진행 중
+  - `projects.json`: 프로젝트 카드·로드맵·At a glance·Now·Featured (`id, title, short, type, start, end, role?(팀 프로젝트 담당, 카드 제목 아래 "담당" 줄), summary, tags, badges, details, link, featured, detail?, color`). 배열 순서 = 카드·로드맵 순서, `end: null` = 진행 중
   - `journey.json`: Journey 타임라인·실무 경력·자격증 (`kind: work|education|certification|etc`, 경력은 `employment: full-time|intern`, `skills` = 실무 기술 키, `status: "준비 중"` 자격증은 Now·At a glance에 표시)
   - `skills.json`: 보유 기술 칩 (`highlight` 숫자 = Tech Stack 순서, `note: "edu"` 등)
   - `posts.json`: Blog 글 목록
