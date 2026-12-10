@@ -416,11 +416,12 @@ html:not(.js-routing) .section + .section {
   align-self: flex-start;
   margin-bottom: 18px;
   padding: 3px 12px;
-  border: 1px solid var(--line);
+  border: 1px solid #c2473f;      /* 눈에 띄는 웜 레드 (크리스마스 레드와 같은 색) */
   border-radius: 999px;
-  background: var(--bg);
-  color: var(--muted);
+  background: #c2473f;
+  color: #ffffff;
   font-size: 0.82rem;
+  font-weight: 600;
 }
 
 /* 글자 계층: 이름 > 직무 > 본문 > 보조 문구 */

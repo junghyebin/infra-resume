@@ -229,9 +229,10 @@ body.theme-christmas .hero-card .role {
 }
 
 body.theme-christmas .hero-card .chip {
-  border-color: var(--hero-line);
-  background: transparent;
-  color: var(--hero-muted);
+  border-color: #c2473f;
+  background: #c2473f;
+  color: #ffffff;
+  box-shadow: 0 4px 12px -4px rgba(194, 71, 63, 0.55);
 }
 
 body.theme-christmas .hero-card .btn {
