@@ -87,6 +87,7 @@
       "**복원:** 삭제한 orders 테이블을 S3 덤프로 2.3초 만에 복원, 체크섬 일치"
     ],
     "link": [
+      { "label": "GitHub", "href": "https://github.com/ktcloud-basic-team02/hybrid-cloud-dr", "icon": "github" },
       { "label": "시연 영상", "href": "https://youtu.be/9dFDZbt7a9o", "icon": "video" }
     ],
     "featured": false,
