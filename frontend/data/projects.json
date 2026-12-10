@@ -88,6 +88,7 @@
     ],
     "link": [
       { "label": "GitHub", "href": "https://github.com/ktcloud-basic-team02/hybrid-cloud-dr", "icon": "github" },
+      { "label": "결과보고서", "href": "/ha/ha-project-report.pdf", "icon": "pdf" },
       { "label": "시연 영상", "href": "https://youtu.be/9dFDZbt7a9o", "icon": "video" }
     ],
     "featured": false,
