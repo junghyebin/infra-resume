@@ -22,7 +22,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@600;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap">
-    <link rel="stylesheet" href="style.css?v=20261210d">
+    <link rel="stylesheet" href="style.css?v=20261210e">
     <!-- 크리스마스 시즌 테마: 끄려면 아래 줄과 body의 theme-christmas 클래스를 지우세요 -->
     <link rel="stylesheet" href="christmas.css?v=20261210d">
     <title>정혜빈 | IT Infrastructure &amp; Security Engineer</title>
@@ -551,7 +551,7 @@
                         <div class="tf-chips">
                             <button type="button" class="tf-chip" data-tech="prometheus" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>Prometheus<span class="sr-only"> (개인 프로젝트)</span></button>
                             <button type="button" class="tf-chip" data-tech="grafana" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>Grafana<span class="sr-only"> (개인 프로젝트)</span></button>
-                            <button type="button" class="tf-chip" data-tech="cloudwatch" data-note="pending" aria-pressed="false">CloudWatch</button>
+                            <button type="button" class="tf-chip" data-tech="cloudwatch" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>CloudWatch<span class="sr-only"> (프로젝트)</span></button>
                         </div>
                     </div>
                     <div class="tf-row">
@@ -604,6 +604,10 @@
                     </li>
                     <li class="rm-row rm-2" style="--start: 4; --end: 4;" data-tech="s3 vmware linux dmz nftables fail2ban spf ssh-block prometheus grafana flask">
                         <p class="rm-label"><strong>사내 IT 인프라 홈랩</strong><small>2026.12</small></p>
+                        <span class="rm-bar" aria-hidden="true"></span>
+                    </li>
+                    <li class="rm-row rm-4" style="--start: 3; --end: 3;" data-tech="terraform lambda cloudwatch prometheus grafana">
+                        <p class="rm-label"><strong>해커톤: NAT 이중화·통합 모니터링</strong><small>2026.11 완료</small></p>
                         <span class="rm-bar" aria-hidden="true"></span>
                     </li>
                     <li class="rm-row rm-3" style="--start: 2; --end: 2;" data-tech="mysql-rds">
@@ -674,6 +678,35 @@
                     <p class="card-more"><a href="https://github.com/junghyebin/infra-resume" target="_blank" rel="noopener">GitHub 저장소 ↗</a></p>
                 </article>
                 
+                <article class="card" data-tech="terraform lambda cloudwatch prometheus grafana">
+    <div class="card-head">
+        <p class="label">Project · KT Cloud 해커톤 (팀)</p>
+        <span class="meta">2026.11 완료</span>
+    </div>
+    <h3 class="card-title"><a href="/hackathon/index.html" target="_blank" rel="noopener">NAT 단일 장애점 제거와 통합 모니터링 체계 구축</a></h3>
+    <p class="muted">다른 팀의 AWS 하이브리드 인프라를 3일 안에 분석해 NAT를 AZ별로 이중화하고, AWS·온프렘 모니터링을 Prometheus·Grafana로 통합한 6인 팀 프로젝트입니다.</p>
+    <ul class="badges">
+        <li>VPC · NAT Instance</li>
+        <li>Terraform</li>
+        <li>Lambda</li>
+        <li>EventBridge · SNS</li>
+        <li>CloudWatch</li>
+        <li>Prometheus</li>
+        <li>Grafana</li>
+        <li>Kiali</li>
+    </ul>
+    <div class="detail">
+        <ul>
+            <li><strong>NAT 이중화:</strong> AZ별 NAT Instance 1대 + 프라이빗 라우팅 테이블 분리, 장애 시 약 0.3초 내 반대편 NAT로 자동 전환</li>
+            <li><strong>자동 Failover:</strong> EventBridge가 EC2 상태 변경을 감지하면 Lambda가 라우트를 교체하고 SNS·Discord로 알림</li>
+            <li><strong>모니터링 통합:</strong> 지표를 Prometheus로 일원화, Grafana 알림(에러율 5% 초과)과 Kiali 토폴로지 연동</li>
+            <li><strong>비용:</strong> NAT Gateway 2대($86+) 대비 NAT Instance 2대 약 $9.5/월</li>
+            <li><strong>IaC:</strong> VPC·NAT·ALB·Lambda·SNS·알람을 Terraform으로 관리</li>
+        </ul>
+    </div>
+    <p class="card-more"><a href="/hackathon/index.html" target="_blank" rel="noopener">자세히 보기 ↗</a></p>
+</article>
+
                 <article class="card" data-tech="mysql-rds">
                     <div class="card-head">
                         <p class="label">Project · KT Cloud 기본 프로젝트 (팀)</p>
@@ -697,8 +730,6 @@
                         </ul>
                     </div>
                 </article>
-
-                <!-- TODO: 해커톤 프로젝트 - 상세 내용(이름·기간·역할·결과)이 정해지면 위 카드 형식으로 추가하고, 일정표에도 rm-row 한 줄 추가 -->
             </div>
         </section>
 
