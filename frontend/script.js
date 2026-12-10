@@ -74,16 +74,19 @@ updateVisitorCount();
   // JS가 동작할 때만 '한 화면씩' 모드 (JS가 꺼져 있으면 모든 섹션이 세로로 보임)
   document.documentElement.classList.add("js-routing");
 
+  // #projects/lab 처럼 뒤에 붙은 부분(프로젝트 상세 팝업)은 화면 선택에 쓰지 않음 → 팝업은 아래 '프로젝트 상세 팝업'이 처리
   function currentId() {
     let id = "";
     try {
-      id = decodeURIComponent(location.hash.slice(1));
+      id = decodeURIComponent(location.hash.slice(1)).split("/")[0];
     } catch (e) {
       id = "";
     }
     id = ALIASES[id] || id;
     return ids.indexOf(id) !== -1 ? id : DEFAULT_ID;
   }
+
+  let shownId = null;
 
   function sectionHeading(section) {
     return section ? section.querySelector("h1, h2") : null;
@@ -98,6 +101,9 @@ updateVisitorCount();
 
   function render(moveFocus) {
     const id = currentId();
+    // 같은 화면 안에서 팝업만 열고 닫힌 경우(#projects ↔ #projects/lab, 뒤로 가기)는 스크롤·포커스를 건드리지 않음
+    if (id === shownId) return;
+    shownId = id;
     let active = null;
 
     sections.forEach(function (section) {
@@ -222,195 +228,6 @@ updateVisitorCount();
   });
 
   syncUi();
-})();
-
-
-// ===== Blog: posts.json 을 읽어 카드로 표시 =====
-// posts.json 형식: [{ "title": "...", "date": "YYYY-MM-DD", "summary": "...", "url": "https://...", "draft": true(선택) }]
-// "draft": true 인 글은 Blog 화면과 About Me 모두에서 제외, "example": true 인 글은 Blog 화면에만 표시
-// "content": ["문단", "## 소제목", ...] 이 있으면 카드를 눌렀을 때 팝업으로 내용 표시, 없으면 url을 새 탭으로
-// 소개 화면의 "최근 글" 카드(#latest-post)에는 가장 최신 글 1개를 표시
-(function () {
-  const listEl = document.getElementById("blog-list");
-  const latestEl = document.getElementById("latest-post");
-  if (!listEl && !latestEl) return;
-
-  const EMPTY_TEXT = "아직 작성된 글이 없어요. 곧 첫 글로 찾아올게요!";
-
-  function showMessage(text) {
-    [listEl, latestEl].forEach(function (el) {
-      if (!el) return;
-      el.replaceChildren();
-      const p = document.createElement("p");
-      p.className = "muted";
-      p.textContent = text;
-      el.appendChild(p);
-    });
-  }
-
-  // 최근 글 미리보기 (카드 전체가 #blog 링크이므로 안에는 링크를 넣지 않음)
-  function renderLatest(post) {
-    if (!latestEl) return;
-    latestEl.replaceChildren();
-    if (post.date) {
-      const time = document.createElement("time");
-      time.dateTime = post.date;
-      time.textContent = formatDate(post.date);
-      latestEl.appendChild(time);
-    }
-    const h3 = document.createElement("h3");
-    h3.textContent = post.title;
-    latestEl.appendChild(h3);
-    if (post.summary) {
-      const p = document.createElement("p");
-      p.textContent = post.summary;
-      latestEl.appendChild(p);
-    }
-  }
-
-  // 보여줄 글이 있을 때만 About Me의 최근 글 카드를 보이고, 3칸 배치를 2칸 배치로 되돌림
-  function showLatestCard() {
-    const card = latestEl && latestEl.closest(".bento-post");
-    if (!card) return;
-    card.hidden = false;
-    const bento = card.closest(".bento");
-    if (bento) bento.classList.remove("no-post");
-  }
-
-  // ----- 글 팝업 -----
-  const postDlg = document.getElementById("post-popup");
-  let postOpener = null;
-  if (postDlg) {
-    postDlg.querySelector(".popup-close").addEventListener("click", function () { postDlg.close(); });
-    postDlg.addEventListener("click", function (e) { if (e.target === postDlg) postDlg.close(); });
-    postDlg.addEventListener("close", function () {
-      document.body.classList.remove("popup-lock");
-      if (postOpener) postOpener.focus();
-    });
-  }
-
-  function openPost(post, opener) {
-    if (!postDlg || typeof postDlg.showModal !== "function") {
-      if (post.url) window.open(post.url, "_blank", "noopener");
-      return;
-    }
-    postOpener = opener;
-    postDlg.querySelector(".popup-title").textContent = post.title;
-    const time = postDlg.querySelector(".post-popup-date");
-    time.textContent = post.date ? formatDate(post.date) : "";
-    time.dateTime = post.date || "";
-    const body = postDlg.querySelector(".post-popup-content");
-    body.replaceChildren();
-    post.content.forEach(function (line) {
-      const text = String(line);
-      const el = document.createElement(text.indexOf("## ") === 0 ? "h3" : "p");
-      el.textContent = text.indexOf("## ") === 0 ? text.slice(3) : text;
-      body.appendChild(el);
-    });
-    const more = postDlg.querySelector(".post-popup-more");
-    const okUrl = typeof post.url === "string" && /^https?:\/\//.test(post.url);
-    more.hidden = !okUrl;
-    if (okUrl) more.querySelector("a").href = post.url;
-    document.body.classList.add("popup-lock");
-    postDlg.showModal();
-    postDlg.querySelector(".popup-body").scrollTop = 0;
-    postDlg.querySelector(".popup-close").focus();
-  }
-
-  // "2026-12-01" → "2026.12.01"
-  function formatDate(value) {
-    return String(value).replace(/-/g, ".");
-  }
-
-  function renderPosts(posts) {
-    if (!listEl) return;
-    const ul = document.createElement("ul");
-    posts.forEach(function (post) {
-      const li = document.createElement("li");
-      const article = document.createElement("article");
-      article.className = "post";
-
-      if (post.date) {
-        const time = document.createElement("time");
-        time.dateTime = post.date;
-        time.textContent = formatDate(post.date);
-        article.appendChild(time);
-      }
-
-      if (post.example) {
-        const tag = document.createElement("span");
-        tag.className = "post-tag";
-        tag.textContent = "예시";
-        article.insertBefore(tag, article.firstChild);
-      }
-
-      const h3 = document.createElement("h3");
-      if (Array.isArray(post.content) && post.content.length) {
-        // 내용이 있는 글: 카드를 누르면 팝업
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "post-open";
-        btn.textContent = post.title;
-        btn.setAttribute("aria-haspopup", "dialog");
-        btn.addEventListener("click", function () { openPost(post, btn); });
-        h3.appendChild(btn);
-      } else {
-        const a = document.createElement("a");
-        a.href = post.url;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-        a.textContent = post.title;
-        h3.appendChild(a);
-      }
-      article.appendChild(h3);
-
-      if (post.summary) {
-        const p = document.createElement("p");
-        p.textContent = post.summary;
-        article.appendChild(p);
-      }
-
-      li.appendChild(article);
-      ul.appendChild(li);
-    });
-    listEl.replaceChildren(ul);
-  }
-
-  async function loadPosts() {
-    try {
-      const response = await fetch("posts.json", { cache: "no-cache" });
-      if (!response.ok) throw new Error(`posts.json 응답 오류: ${response.status}`);
-      const data = await response.json();
-
-      // 제목과 http(s) 링크가 있고 draft가 아닌 글만 사용, 최신 날짜가 위로
-      const posts = (Array.isArray(data) ? data : [])
-        .filter(function (p) {
-          const hasUrl = typeof p.url === "string" && /^https?:\/\//.test(p.url);
-          const hasContent = Array.isArray(p.content) && p.content.length > 0;
-          return p && !p.draft && p.title && (hasUrl || hasContent);
-        })
-        .sort(function (a, b) {
-          return (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0);
-        });
-
-      if (posts.length === 0) {
-        showMessage(EMPTY_TEXT);
-        return;
-      }
-      renderPosts(posts);
-      // About Me의 Latest Post에는 예시 글을 쓰지 않음
-      const real = posts.filter(function (p) { return !p.example; });
-      if (real.length) {
-        renderLatest(real[0]);
-        showLatestCard();
-      }
-    } catch (error) {
-      console.error("블로그 글 목록을 불러오지 못했습니다:", error);
-      showMessage(EMPTY_TEXT);
-    }
-  }
-
-  loadPosts();
 })();
 
 
@@ -604,50 +421,486 @@ updateVisitorCount();
 })();
 
 
-// ===== 프로젝트 일정표(로드맵) 보조 =====
-// - 막대는 CSS(--start / --end)만으로 그려짐. 여기서는
-//   ① 진행 중(data-ongoing) 막대를 이번 달까지 늘리고 ② '오늘' 점선 위치를 표시
-(function () {
-  const roadmap = document.querySelector(".roadmap");
-  if (!roadmap) return;
 
-  const monthEls = Array.from(roadmap.querySelectorAll(".rm-axis [data-month]"));
-  if (monthEls.length === 0) return;
-
-  const today = new Date();
-  const thisMonth = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0");
-  const index = monthEls.findIndex(function (el) {
-    return el.getAttribute("data-month") === thisMonth;
-  });
-  if (index === -1) return;  // 오늘이 일정표 범위 밖이면 기본 값 그대로
-
-  monthEls[index].classList.add("now-month");
-
-  roadmap.querySelectorAll('.rm-row[data-ongoing="true"]').forEach(function (row) {
-    row.style.setProperty("--end", String(index + 1));
-  });
-
-  const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
-  const pos = (index + (today.getDate() - 0.5) / daysInMonth) / monthEls.length;
-  const marker = roadmap.querySelector(".rm-today");
-  if (marker) {
-    marker.style.setProperty("--pos", pos.toFixed(4));
-    marker.hidden = false;
-  }
+// =========================================================
+// 데이터 (frontend/data/*.json)
+// - 페이지를 처음 열 때 한 번씩만 불러오고, 모든 화면이 같은 결과(window.siteData)를 같이 씀
+// - 파일 하나를 못 불러와도 그 값만 null → 그 데이터를 쓰는 카드에만 안내 문구, 나머지는 정상 표시
+// =========================================================
+window.siteData = (function () {
+  const FILES = {
+    projects: "data/projects.json",
+    journey: "data/journey.json",
+    skills: "data/skills.json",
+    posts: "data/posts.json"
+  };
+  const data = {};
+  return Promise.all(Object.keys(FILES).map(function (key) {
+    return fetch(FILES[key], { cache: "no-cache" })
+      .then(function (response) {
+        if (!response.ok) throw new Error(FILES[key] + " 응답 오류: " + response.status);
+        return response.json();
+      })
+      .then(function (json) { data[key] = Array.isArray(json) ? json : null; })
+      .catch(function (error) {
+        console.error(FILES[key] + "을(를) 불러오지 못했습니다:", error);
+        data[key] = null;
+      });
+  })).then(function () { return data; });
 })();
 
 
-// ===== Journey 필터: 전체 / 경력 / 교육 / 자격증 =====
+// ===== 공통 도우미 =====
+const site = {
+  // 요소 만들기: el("p", "muted", "글자")
+  el: function (tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  },
+
+  // 카드 안에 다정한 안내 문구 하나만 표시
+  message: function (target, text) {
+    if (!target) return;
+    const tag = /^(UL|OL)$/.test(target.tagName) ? "li" : "p";
+    target.replaceChildren(site.el(tag, "muted load-msg", text));
+  },
+
+  // "2026-10-30" / "2026-10" → { y, m, d }
+  parse: function (value) {
+    const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(String(value || ""));
+    return m ? { y: Number(m[1]), m: Number(m[2]), d: m[3] ? Number(m[3]) : null } : null;
+  },
+
+  // 달 번호 (연*12 + 월-1): 두 날짜의 개월 차이 계산용
+  monthNo: function (value) {
+    const p = site.parse(value);
+    return p ? p.y * 12 + p.m - 1 : NaN;
+  },
+
+  thisMonthNo: function () {
+    const t = new Date();
+    return t.getFullYear() * 12 + t.getMonth();
+  },
+
+  // "2026-10-30" → "2026.10.30"
+  dot: function (value) {
+    return String(value || "").replace(/-/g, ".");
+  },
+
+  // 정렬용 키 ("2026-10" → "2026-10-00")
+  sortKey: function (value) {
+    const p = site.parse(value);
+    return p ? p.y + "-" + String(p.m).padStart(2, "0") + "-" + String(p.d || 0).padStart(2, "0") : "";
+  },
+
+  todayKey: function () {
+    const t = new Date();
+    return t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0");
+  },
+
+  // 진행 중: 이미 시작했고, end가 없거나 아직 지나지 않음 (월만 적힌 end는 그 달 말까지)
+  ongoing: function (item) {
+    const today = site.todayKey();
+    if (item.start && site.sortKey(item.start) > today) return false;
+    if (!item.end) return true;
+    const end = site.parse(item.end);
+    if (!end) return false;
+    return end.d ? site.sortKey(item.end) >= today : end.y * 12 + end.m - 1 >= site.thisMonthNo();
+  },
+
+  // 시작·종료월 포함 개월 수 (end가 없으면 이번 달까지)
+  months: function (item) {
+    const start = site.monthNo(item.start);
+    const end = item.end ? site.monthNo(item.end) : site.thisMonthNo();
+    return isNaN(start) || isNaN(end) ? 0 : Math.max(0, end - start + 1);
+  },
+
+  // 46 → "3년 10개월"
+  duration: function (months) {
+    const y = Math.floor(months / 12);
+    const m = months % 12;
+    return [y ? y + "년" : "", m ? m + "개월" : ""].filter(Boolean).join(" ") || "0개월";
+  },
+
+  // 프로젝트 기간: "2026.10.30 – 진행 중", "2026.11.02 – 11.04", "2026.09 – 10"
+  projectPeriod: function (p) {
+    const start = site.dot(p.start);
+    if (!p.end) return start + " – 진행 중";
+    let end = site.dot(p.end);
+    if (String(p.end).slice(0, 4) === String(p.start).slice(0, 4)) end = end.slice(5);
+    return start + " – " + end;
+  },
+
+  // 프로젝트 라벨: "Project · Personal" / "Project · KT Cloud 해커톤 (팀)"
+  projectLabel: function (p) {
+    if (p.type === "team") return "Project · " + (p.context ? p.context + " (팀)" : "Team");
+    return "Project · Personal";
+  },
+
+  // http(s) 주소나 사이트 안 경로(/…)만 링크로 사용
+  safeHref: function (href) {
+    return typeof href === "string" && (/^https?:\/\//.test(href) || /^\/(?!\/)/.test(href)) ? href : "";
+  },
+
+  badges: function (list) {
+    const ul = site.el("ul", "badges");
+    (list || []).forEach(function (text) { ul.appendChild(site.el("li", "", text)); });
+    return ul;
+  },
+
+  // "**굵게:** 나머지" → <strong>굵게:</strong> 나머지
+  richLine: function (li, text) {
+    const m = /^\*\*(.+?)\*\*\s*(.*)$/.exec(String(text));
+    if (m) {
+      li.appendChild(site.el("strong", "", m[1]));
+      li.append(" " + m[2]);
+    } else {
+      li.textContent = String(text);
+    }
+    return li;
+  },
+
+  ICONS: {
+    github: '<svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>',
+    pdf: '<svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" d="M3.5 1.5h6l3 3v10h-9z M9.5 1.5v3h3 M5.5 8h5 M5.5 10.5h5 M5.5 13h3"/></svg>',
+    video: '<svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="1" y="3" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path fill="currentColor" d="M6.7 5.9v4.2L10.4 8z"/></svg>'
+  },
+
+  // 프로젝트 하단 버튼 (GitHub · 발표자료 · 시연 영상)
+  actions: function (links) {
+    const valid = (links || []).filter(function (l) { return l && l.label && site.safeHref(l.href); });
+    if (!valid.length) return null;
+    const box = site.el("div", "card-actions");
+    valid.forEach(function (l) {
+      const a = site.el("a", "btn-link");
+      a.href = site.safeHref(l.href);
+      a.target = "_blank";
+      a.rel = "noopener";
+      if (site.ICONS[l.icon]) a.insertAdjacentHTML("beforeend", site.ICONS[l.icon]);
+      a.appendChild(site.el("span", "", l.label));
+      box.appendChild(a);
+    });
+    return box;
+  },
+
+  // 프로젝트 카드·간단 팝업이 같이 쓰는 본문 (제목 제외)
+  projectParts: function (p) {
+    const parts = {};
+    const head = site.el("div", "card-head");
+    head.appendChild(site.el("p", "label", site.projectLabel(p)));
+    head.appendChild(site.el("span", "meta", site.projectPeriod(p)));
+    parts.head = head;
+    parts.rest = [];
+    if (p.summary) parts.rest.push(site.el("p", "muted", p.summary));
+    if (p.badges && p.badges.length) parts.rest.push(site.badges(p.badges));
+    if (Array.isArray(p.flow) && p.flow.length) {
+      const ol = site.el("ol", "flow");
+      ol.setAttribute("aria-label", "아키텍처 개요");
+      p.flow.forEach(function (step) {
+        const li = site.el("li");
+        li.appendChild(site.el("span", "", step.small || ""));
+        li.append(" " + (step.text || ""));
+        ol.appendChild(li);
+      });
+      parts.rest.push(ol);
+    }
+    if (Array.isArray(p.details) && p.details.length) {
+      const box = site.el("div", "detail");
+      const ul = site.el("ul");
+      p.details.forEach(function (line) { ul.appendChild(site.richLine(site.el("li"), line)); });
+      box.appendChild(ul);
+      parts.rest.push(box);
+    }
+    const actions = site.actions(p.link);
+    if (actions) parts.rest.push(actions);
+    return parts;
+  }
+};
+
+
+// ===== Blog: data/posts.json 을 읽어 카드로 표시 =====
+// posts.json 형식: [{ "title": "...", "date": "YYYY-MM-DD", "summary": "...", "url": "https://...", "draft": true(선택) }]
+// "draft": true 인 글은 Blog 화면과 About Me 모두에서 제외, "example": true 인 글은 Blog 화면에만 표시
+// "content": ["문단", "## 소제목", ...] 이 있으면 카드를 눌렀을 때 팝업으로 내용 표시, 없으면 url을 새 탭으로
+// 소개 화면의 "최근 글" 카드(#latest-post)에는 가장 최신 글 1개를 표시
 (function () {
+  const listEl = document.getElementById("blog-list");
+  const latestEl = document.getElementById("latest-post");
+  if (!listEl && !latestEl) return;
+
+  const EMPTY_TEXT = "아직 작성된 글이 없어요. 곧 첫 글로 찾아올게요!";
+
+  function showMessage(text) {
+    [listEl, latestEl].forEach(function (el) {
+      if (!el) return;
+      el.replaceChildren();
+      const p = document.createElement("p");
+      p.className = "muted";
+      p.textContent = text;
+      el.appendChild(p);
+    });
+  }
+
+  // 최근 글 미리보기 (카드 전체가 #blog 링크이므로 안에는 링크를 넣지 않음)
+  function renderLatest(post) {
+    if (!latestEl) return;
+    latestEl.replaceChildren();
+    if (post.date) {
+      const time = document.createElement("time");
+      time.dateTime = post.date;
+      time.textContent = formatDate(post.date);
+      latestEl.appendChild(time);
+    }
+    const h3 = document.createElement("h3");
+    h3.textContent = post.title;
+    latestEl.appendChild(h3);
+    if (post.summary) {
+      const p = document.createElement("p");
+      p.textContent = post.summary;
+      latestEl.appendChild(p);
+    }
+  }
+
+  // 보여줄 글이 있을 때만 About Me의 최근 글 카드를 보이고, 3칸 배치를 2칸 배치로 되돌림
+  function showLatestCard() {
+    const card = latestEl && latestEl.closest(".bento-post");
+    if (!card) return;
+    card.hidden = false;
+    const bento = card.closest(".bento");
+    if (bento) bento.classList.remove("no-post");
+  }
+
+  // ----- 글 팝업 -----
+  const postDlg = document.getElementById("post-popup");
+  let postOpener = null;
+  if (postDlg) {
+    postDlg.querySelector(".popup-close").addEventListener("click", function () { postDlg.close(); });
+    postDlg.addEventListener("click", function (e) { if (e.target === postDlg) postDlg.close(); });
+    postDlg.addEventListener("close", function () {
+      document.body.classList.remove("popup-lock");
+      if (postOpener) postOpener.focus();
+    });
+  }
+
+  function openPost(post, opener) {
+    if (!postDlg || typeof postDlg.showModal !== "function") {
+      if (post.url) window.open(post.url, "_blank", "noopener");
+      return;
+    }
+    postOpener = opener;
+    postDlg.querySelector(".popup-title").textContent = post.title;
+    const time = postDlg.querySelector(".post-popup-date");
+    time.textContent = post.date ? formatDate(post.date) : "";
+    time.dateTime = post.date || "";
+    const body = postDlg.querySelector(".post-popup-content");
+    body.replaceChildren();
+    post.content.forEach(function (line) {
+      const text = String(line);
+      const el = document.createElement(text.indexOf("## ") === 0 ? "h3" : "p");
+      el.textContent = text.indexOf("## ") === 0 ? text.slice(3) : text;
+      body.appendChild(el);
+    });
+    const more = postDlg.querySelector(".post-popup-more");
+    const okUrl = typeof post.url === "string" && /^https?:\/\//.test(post.url);
+    more.hidden = !okUrl;
+    if (okUrl) more.querySelector("a").href = post.url;
+    document.body.classList.add("popup-lock");
+    postDlg.showModal();
+    postDlg.querySelector(".popup-body").scrollTop = 0;
+    postDlg.querySelector(".popup-close").focus();
+  }
+
+  // "2026-12-01" → "2026.12.01"
+  function formatDate(value) {
+    return String(value).replace(/-/g, ".");
+  }
+
+  function renderPosts(posts) {
+    if (!listEl) return;
+    const ul = document.createElement("ul");
+    posts.forEach(function (post) {
+      const li = document.createElement("li");
+      const article = document.createElement("article");
+      article.className = "post";
+
+      if (post.date) {
+        const time = document.createElement("time");
+        time.dateTime = post.date;
+        time.textContent = formatDate(post.date);
+        article.appendChild(time);
+      }
+
+      if (post.example) {
+        const tag = document.createElement("span");
+        tag.className = "post-tag";
+        tag.textContent = "예시";
+        article.insertBefore(tag, article.firstChild);
+      }
+
+      const h3 = document.createElement("h3");
+      if (Array.isArray(post.content) && post.content.length) {
+        // 내용이 있는 글: 카드를 누르면 팝업
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "post-open";
+        btn.textContent = post.title;
+        btn.setAttribute("aria-haspopup", "dialog");
+        btn.addEventListener("click", function () { openPost(post, btn); });
+        h3.appendChild(btn);
+      } else {
+        const a = document.createElement("a");
+        a.href = post.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = post.title;
+        h3.appendChild(a);
+      }
+      article.appendChild(h3);
+
+      if (post.summary) {
+        const p = document.createElement("p");
+        p.textContent = post.summary;
+        article.appendChild(p);
+      }
+
+      li.appendChild(article);
+      ul.appendChild(li);
+    });
+    listEl.replaceChildren(ul);
+  }
+
+  window.siteData.then(function (data) {
+    if (!data.posts) {
+      showMessage(EMPTY_TEXT);
+      return;
+    }
+    // 제목과 http(s) 링크(또는 본문)가 있고 draft가 아닌 글만 사용, 최신 날짜가 위로
+    const posts = data.posts
+      .filter(function (p) {
+        if (!p) return false;
+        const hasUrl = typeof p.url === "string" && /^https?:\/\//.test(p.url);
+        const hasContent = Array.isArray(p.content) && p.content.length > 0;
+        return !p.draft && p.title && (hasUrl || hasContent);
+      })
+      .sort(function (a, b) {
+        return (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0);
+      });
+
+    if (posts.length === 0) {
+      showMessage(EMPTY_TEXT);
+      return;
+    }
+    renderPosts(posts);
+    // About Me의 Latest Post에는 예시 글을 쓰지 않음 (없으면 카드는 숨김 그대로)
+    const real = posts.filter(function (p) { return !p.example; });
+    if (real.length) {
+      renderLatest(real[0]);
+      showLatestCard();
+    }
+  }).catch(function (error) {
+    console.error("블로그 글 목록을 그리지 못했습니다:", error);
+    showMessage(EMPTY_TEXT);
+  });
+})();
+
+
+// ===== Journey: data/journey.json → 타임라인 + 필터(전체 / 경력 / 교육 / 자격증) =====
+// kind: work(경력) · education(교육) · certification(자격증) · etc(맨 아래 '기타', 필터는 자격증에 포함)
+(function () {
+  const list = document.getElementById("journey-list");
   const buttons = Array.from(document.querySelectorAll(".jr-filter"));
-  const items = Array.from(document.querySelectorAll(".journey > li[data-kind]"));
-  if (buttons.length === 0 || items.length === 0) return;
+  if (!list) return;
+
+  const KINDS = {
+    work: { filter: "work", cls: "jr-work jr-lg", label: "경력" },
+    education: { filter: "edu", cls: "jr-edu jr-sm", label: "교육" },
+    certification: { filter: "cert", cls: "jr-cert jr-line", label: "자격증" },
+    etc: { filter: "cert", cls: "jr-cert jr-line jr-etc", label: "자격증 · 기타" }
+  };
+  const el = site.el;
+
+  function period(item) {
+    if (item.kind === "certification" || item.kind === "etc") return site.dot(item.start);
+    return site.dot(item.start) + " – " + (item.end ? site.dot(item.end) : "현재");
+  }
+
+  function titleWithBadge(text, badge) {
+    const h3 = el("h3", "card-title", text);
+    if (badge) {
+      h3.append(" ");
+      h3.appendChild(el("span", "jr-badge", badge));
+    }
+    return h3;
+  }
+
+  function details(list) {
+    if (!Array.isArray(list) || !list.length) return null;
+    // [{ heading, items }] → 소제목이 있는 격자, ["…"] → 목록 하나
+    if (typeof list[0] === "object") {
+      const grid = el("div", "detail-grid");
+      list.forEach(function (group) {
+        const box = el("div", "detail");
+        if (group.heading) box.appendChild(el("h4", "", group.heading));
+        const ul = el("ul");
+        (group.items || []).forEach(function (t) { ul.appendChild(el("li", "", t)); });
+        box.appendChild(ul);
+        grid.appendChild(box);
+      });
+      return grid;
+    }
+    const box = el("div", "detail");
+    const ul = el("ul");
+    list.forEach(function (t) { ul.appendChild(el("li", "", t)); });
+    box.appendChild(ul);
+    return box;
+  }
+
+  function item(entry) {
+    const kind = KINDS[entry.kind] || KINDS.etc;
+    const li = el("li", "tl-item jr-item " + kind.cls);
+    li.setAttribute("data-kind", kind.filter);
+
+    const date = el("div", "tl-date");
+    date.appendChild(el("span", "", period(entry)));
+    if (entry.kind === "work") {
+      date.appendChild(el("span", "muted", [site.duration(site.months(entry)), entry.location].filter(Boolean).join(" · ")));
+    } else if (entry.kind === "education" && entry.status) {
+      date.appendChild(el("span", "muted", entry.status));
+    }
+    li.appendChild(date);
+
+    let card;
+    if (entry.kind === "work") {
+      const intern = entry.employment === "intern";
+      card = el("article", entry.employment === "full-time" ? "card jr-featured" : "card");
+      card.appendChild(el("p", "label", intern ? "경력 · 인턴" : "경력"));
+      card.appendChild(titleWithBadge([entry.org, entry.title].filter(Boolean).join(" · "), entry.badge));
+      if (entry.summary) card.appendChild(el("p", "muted", entry.summary));
+      const d = details(entry.details);
+      if (d) card.appendChild(d);
+      if (entry.badges && entry.badges.length) card.appendChild(site.badges(entry.badges));
+    } else if (entry.kind === "education") {
+      card = el("article", "card card-sm");
+      card.appendChild(el("p", "label", kind.label));
+      card.appendChild(titleWithBadge(entry.title, entry.badge || entry.status));
+      if (entry.summary) card.appendChild(el("p", "muted", entry.summary));
+    } else {
+      card = el("article", "card card-line");
+      card.appendChild(el("p", "label", kind.label));
+      card.appendChild(titleWithBadge(entry.title, entry.badge || entry.status));
+      card.appendChild(el("span", "muted", [entry.start ? site.dot(entry.start) : "", entry.org].filter(Boolean).join(" · ")));
+    }
+    li.appendChild(card);
+    return li;
+  }
 
   function apply(filter) {
     buttons.forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-filter") === filter));
     });
-    items.forEach(function (li) {
+    list.querySelectorAll(":scope > li[data-kind]").forEach(function (li) {
       li.hidden = filter !== "all" && li.getAttribute("data-kind") !== filter;
     });
   }
@@ -655,37 +908,172 @@ updateVisitorCount();
   buttons.forEach(function (b) {
     b.addEventListener("click", function () { apply(b.getAttribute("data-filter")); });
   });
-  apply("all");
+
+  window.siteData.then(function (data) {
+    if (!data.journey) {
+      site.message(list, "경력·교육 정보를 불러오지 못했어요. 잠시 후 다시 들러 주세요.");
+      return;
+    }
+    const newest = function (a, b) { return site.sortKey(b.start) < site.sortKey(a.start) ? -1 : 1; };
+    const main = data.journey.filter(function (j) { return j && j.kind !== "etc"; }).sort(newest);
+    const etc = data.journey.filter(function (j) { return j && j.kind === "etc"; }).sort(newest);
+
+    const frag = document.createDocumentFragment();
+    main.forEach(function (j) { frag.appendChild(item(j)); });
+    if (etc.length) {
+      const divider = el("li", "jr-divider");
+      divider.setAttribute("data-kind", "cert");
+      divider.setAttribute("aria-hidden", "true");
+      divider.appendChild(el("span", "", "기타"));
+      frag.appendChild(divider);
+      etc.forEach(function (j) { frag.appendChild(item(j)); });
+    }
+    list.replaceChildren(frag);
+    apply("all");
+  }).catch(function (error) {
+    console.error("Journey를 그리지 못했습니다:", error);
+    site.message(list, "경력·교육 정보를 불러오지 못했어요. 잠시 후 다시 들러 주세요.");
+  });
 })();
 
 
-// ===== Projects 기술 필터: 칩 → 그 기술을 쓴 프로젝트 카드만, 로드맵은 해당 막대만 진하게 =====
+// ===== Skills & Projects: 보유 기술 칩 + 로드맵 + 프로젝트 카드 + 기술 필터 =====
+// - 칩: data/skills.json. 점 ● = journey.json 경력의 "skills", ○ = projects.json의 "tags"에 그 키가 있을 때 (지어내지 않고 데이터로만)
+// - 칩을 누르면 그 기술 키를 tags에 가진 프로젝트 카드만, 로드맵은 해당 막대만 진하게
 (function () {
-  const chips = Array.from(document.querySelectorAll(".tf-chip"));
+  const rowsEl = document.getElementById("skill-rows");
+  const roadmapEl = document.getElementById("roadmap");
+  const listEl = document.getElementById("project-list");
   const allBtn = document.querySelector(".tf-all");
   const note = document.querySelector(".tf-note");
-  const cards = Array.from(document.querySelectorAll(".project-list > [data-tech]"));
-  const bars = Array.from(document.querySelectorAll(".rm-row[data-tech]"));
-  if (chips.length === 0) return;
+  const el = site.el;
+  const FAIL = "프로젝트 정보를 불러오지 못했어요. 잠시 후 다시 들러 주세요.";
 
-  function uses(el, tech) {
-    return (el.getAttribute("data-tech") || "").split(" ").indexOf(tech) !== -1;
+  // ----- 보유 기술 칩 -----
+  function renderSkills(skills, workKeys, projKeys) {
+    const frag = document.createDocumentFragment();
+    skills.forEach(function (group) {
+      if (!group || !Array.isArray(group.skills)) return;
+      const row = el("div", "tf-row");
+      row.appendChild(el("p", "label tf-label", group.category || ""));
+      const chips = el("div", "tf-chips");
+      group.skills.forEach(function (s) {
+        const btn = el("button", "tf-chip");
+        btn.type = "button";
+        btn.setAttribute("data-tech", s.key);
+        btn.setAttribute("aria-pressed", "false");
+        const work = workKeys.has(s.key);
+        const proj = projKeys.has(s.key);
+        const noteKind = s.note || (work && !proj ? "work" : "");
+        if (noteKind) btn.setAttribute("data-note", noteKind);
+        if (work || proj) {
+          const dots = el("span", "tf-dots");
+          if (work) dots.appendChild(dot("work"));
+          if (proj) dots.appendChild(dot("proj"));
+          btn.appendChild(dots);
+        }
+        btn.append(s.label || s.key);
+        if (work || proj) {
+          const where = [work ? "실무 경력" : "", proj ? "개인 프로젝트" : ""].filter(Boolean).join(", ");
+          btn.appendChild(el("span", "sr-only", " (" + where + ")"));
+        }
+        chips.appendChild(btn);
+      });
+      row.appendChild(chips);
+      frag.appendChild(row);
+    });
+    rowsEl.replaceChildren(frag);
+  }
+
+  function dot(kind) {
+    const d = el("span", "tf-dot tf-dot-" + kind);
+    d.setAttribute("aria-hidden", "true");
+    return d;
+  }
+
+  // ----- 로드맵 (월 단위) -----
+  function renderRoadmap(projects) {
+    const dated = projects.filter(function (p) { return !isNaN(site.monthNo(p.start)); });
+    if (!roadmapEl || !dated.length) return;
+    const now = site.thisMonthNo();
+    const first = Math.min.apply(null, dated.map(function (p) { return site.monthNo(p.start); }));
+    const lastEnd = Math.max.apply(null, dated.map(function (p) {
+      return p.end ? site.monthNo(p.end) : site.monthNo(p.start);
+    }));
+    const last = Math.max(now, lastEnd) + 2;
+    const count = last - first + 1;
+
+    const axis = el("div", "rm-axis");
+    axis.setAttribute("aria-hidden", "true");
+    for (let n = first; n <= last; n++) {
+      const y = Math.floor(n / 12);
+      const m = (n % 12) + 1;
+      const span = el("span", n === now ? "now-month" : "");
+      span.setAttribute("data-month", y + "-" + String(m).padStart(2, "0"));
+      span.appendChild(el("em", "", n === first || m === 1 ? String(y) : ""));
+      span.append(m + "월");
+      axis.appendChild(span);
+    }
+
+    const rows = el("ol", "rm-rows");
+    dated.forEach(function (p) {
+      const start = site.monthNo(p.start) - first + 1;
+      const ongoing = !p.end;
+      const endNo = ongoing ? Math.max(now, site.monthNo(p.start)) : site.monthNo(p.end);
+      const li = el("li", "rm-row rm-" + (p.color || 1) + (ongoing ? " ongoing" : ""));
+      li.style.setProperty("--start", String(start));
+      li.style.setProperty("--end", String(Math.max(start, endNo - first + 1)));
+      li.setAttribute("data-tech", (p.tags || []).join(" "));
+      const label = el("p", "rm-label");
+      label.appendChild(el("strong", "", p.short || p.title));
+      label.appendChild(el("small", "", site.projectPeriod(p)));
+      li.appendChild(label);
+      const bar = el("span", "rm-bar");
+      bar.setAttribute("aria-hidden", "true");
+      li.appendChild(bar);
+      rows.appendChild(li);
+    });
+
+    roadmapEl.style.setProperty("--months", String(count));
+    roadmapEl.replaceChildren(axis, rows);
+    roadmapEl.hidden = false;
+  }
+
+  // ----- 프로젝트 카드 (projects.json 순서대로) -----
+  function renderCards(projects) {
+    const frag = document.createDocumentFragment();
+    projects.forEach(function (p) {
+      const card = el("article", "card project-card");
+      card.setAttribute("data-tech", (p.tags || []).join(" "));
+      card.setAttribute("data-project", p.id);
+      const parts = site.projectParts(p);
+      card.appendChild(parts.head);
+      const h3 = el("h3", "card-title");
+      const a = el("a", "project-open", p.title);
+      a.href = "#projects/" + encodeURIComponent(p.id);
+      a.setAttribute("aria-haspopup", "dialog");
+      h3.appendChild(a);
+      card.appendChild(h3);
+      parts.rest.forEach(function (node) { card.appendChild(node); });
+      frag.appendChild(card);
+    });
+    listEl.replaceChildren(frag);
+  }
+
+  // ----- 기술 필터 -----
+  let current = null;
+
+  function uses(node, tech) {
+    return (node.getAttribute("data-tech") || "").split(" ").indexOf(tech) !== -1;
   }
 
   function showNote(kind) {
     if (!note) return;
     note.replaceChildren();
-    if (kind === "work") {
-      note.append("실무 경력에서 사용 — ");
-      const a = document.createElement("a");
+    if (kind === "work" || kind === "edu") {
+      note.append(kind === "work" ? "실무 경력에서 사용 — " : "교육 과정에서 학습 — ");
+      const a = el("a", "", "Journey에서 보기 →");
       a.href = "#journey";
-      a.textContent = "Journey에서 보기 →";
-      note.appendChild(a);
-    } else if (kind === "edu") {
-      note.append("교육 과정에서 학습 — ");
-      const a = document.createElement("a");
-      a.href = "#journey";
-      a.textContent = "Journey에서 보기 →";
       note.appendChild(a);
     } else if (kind === "pending") {
       note.textContent = "이 기술을 쓴 프로젝트 소개를 준비 중입니다.";
@@ -694,6 +1082,7 @@ updateVisitorCount();
   }
 
   function apply(tech) {
+    const chips = Array.from(document.querySelectorAll(".tf-chip"));
     // 같은 기술 칩(예: Cloud·Data의 DynamoDB)은 함께 선택 표시
     chips.forEach(function (c) {
       c.setAttribute("aria-pressed", String(!!tech && c.getAttribute("data-tech") === tech));
@@ -701,12 +1090,12 @@ updateVisitorCount();
     if (allBtn) allBtn.setAttribute("aria-pressed", String(!tech));
 
     let matched = 0;
-    cards.forEach(function (card) {
+    document.querySelectorAll(".project-list > [data-tech]").forEach(function (card) {
       const show = !tech || uses(card, tech);
       card.hidden = !show;
       if (show) matched += 1;
     });
-    bars.forEach(function (row) {
+    document.querySelectorAll(".rm-row[data-tech]").forEach(function (row) {
       row.classList.toggle("is-dim", !!tech && !uses(row, tech));
     });
 
@@ -718,87 +1107,553 @@ updateVisitorCount();
     }
   }
 
-  let current = null;
-  chips.forEach(function (c) {
-    c.addEventListener("click", function () {
-      const tech = c.getAttribute("data-tech");
+  if (rowsEl) {
+    rowsEl.addEventListener("click", function (e) {
+      const chip = e.target.closest(".tf-chip");
+      if (!chip) return;
+      const tech = chip.getAttribute("data-tech");
       current = current === tech ? null : tech;  // 다시 누르면 해제
       apply(current);
     });
-  });
+  }
   if (allBtn) {
     allBtn.addEventListener("click", function () {
       current = null;
       apply(null);
     });
   }
-  apply(null);
+
+  window.siteData.then(function (data) {
+    const projects = (data.projects || []).filter(function (p) { return p && p.id && p.title; });
+    const workKeys = new Set();
+    (data.journey || []).forEach(function (j) {
+      if (j && j.kind === "work") (j.skills || []).forEach(function (k) { workKeys.add(k); });
+    });
+    const projKeys = new Set();
+    projects.forEach(function (p) { (p.tags || []).forEach(function (k) { projKeys.add(k); }); });
+
+    if (rowsEl) {
+      if (data.skills) renderSkills(data.skills, workKeys, projKeys);
+      else site.message(rowsEl, "기술 목록을 불러오지 못했어요. 잠시 후 다시 들러 주세요.");
+    }
+    if (!data.projects) {
+      if (listEl) site.message(listEl, FAIL);
+    } else {
+      renderRoadmap(projects);
+      if (listEl) renderCards(projects);
+    }
+    apply(null);
+  }).catch(function (error) {
+    console.error("Skills & Projects를 그리지 못했습니다:", error);
+    if (listEl) site.message(listEl, FAIL);
+  });
 })();
 
-// ===== 홈랩 "자세히 보기" 팝업 =====
-// data-popup 링크를 누르면 다른 화면으로 가지 않고 dialog 안 iframe에 lab 페이지를 띄움.
-// Ctrl/⌘·가운데 클릭은 원래대로 새 탭, dialog 미지원 브라우저는 링크로 이동.
+
+// ===== About Me 요약: 다른 화면과 같은 데이터에서 자동 계산 =====
+// - 실무 경력: journey.json kind "work" + employment "full-time" 기간 합 (시작·종료월 포함)
+// - 프로젝트: projects.json 전체 개수와 short 이름
+// - 자격증: kind "certification" (취득 + status "준비 중"), kind "etc"(태권도 등)는 제외
+// - Now: 진행 중인 교육·프로젝트(end가 없거나 아직 안 끝남) + "준비 중" 자격증
+// - Tech Stack: skills.json의 "highlight" 숫자 순서 / Featured: featured true 중 시작일이 가장 최근
 (function () {
-  const dlg = document.getElementById("lab-popup");
-  if (!dlg || typeof dlg.showModal !== "function") return;
-  const frame = dlg.querySelector(".popup-frame");
+  const el = site.el;
+  const workEl = document.getElementById("glance-work");
+  const projEl = document.getElementById("glance-projects");
+  const certEl = document.getElementById("glance-certs");
+  const nowEl = document.getElementById("now-list");
+  const stackEl = document.getElementById("stack-list");
+  const featuredEl = document.getElementById("featured-project");
+  const FAIL = "불러오지 못했어요";
+
+  function glance(target, strong, sub) {
+    if (!target) return;
+    target.replaceChildren();
+    if (strong != null) target.appendChild(el("strong", "", strong));
+    if (sub) target.appendChild(el("span", "", sub));
+  }
+
+  function renderGlance(journey, projects) {
+    if (journey) {
+      const works = journey.filter(function (j) { return j && j.kind === "work" && j.employment === "full-time"; });
+      const months = works.reduce(function (sum, j) { return sum + site.months(j); }, 0);
+      glance(workEl, works.length ? site.duration(months) : "-",
+        works.map(function (j) { return [j.org, j.area].filter(Boolean).join(" · "); }).join(", "));
+
+      const certs = journey
+        .filter(function (j) { return j && j.kind === "certification"; })
+        .sort(function (a, b) { return site.sortKey(b.start) < site.sortKey(a.start) ? -1 : 1; })
+        .map(function (j) { return j.status ? j.title + " (" + j.status + ")" : j.title; });
+      if (certEl) certEl.replaceChildren(el("span", "glance-text", certs.length ? certs.join(" · ") : "-"));
+    } else {
+      glance(workEl, "-", FAIL);
+      if (certEl) certEl.replaceChildren(el("span", "glance-text", "-"), el("span", "", FAIL));
+    }
+
+    if (projects) {
+      glance(projEl, String(projects.length),
+        projects.map(function (p) { return p.short || p.title; }).join(" · "));
+    } else {
+      glance(projEl, "-", FAIL);
+    }
+  }
+
+  function renderNow(journey, projects) {
+    if (!nowEl) return;
+    if (!journey && !projects) {
+      site.message(nowEl, "지금 하고 있는 일을 불러오지 못했어요. 잠시 후 다시 들러 주세요.");
+      return;
+    }
+    const items = [];
+    (journey || []).forEach(function (j) {
+      if (!j) return;
+      if (j.kind === "education" && site.ongoing(j)) {
+        items.push({ start: j.start, text: j.title + " " + (j.status || "수강 중"), when: site.dot(j.start) + " – " + (j.end ? site.dot(j.end) : "") });
+      } else if ((j.kind === "work") && site.ongoing(j)) {
+        items.push({ start: j.start, text: [j.org, j.title].filter(Boolean).join(" · "), when: site.dot(j.start) + " –" + (j.end ? " " + site.dot(j.end) : "") });
+      } else if (j.kind === "certification" && j.status === "준비 중") {
+        items.push({ start: j.start || "", text: j.title + " 준비 중", when: j.org || "" });
+      }
+    });
+    (projects || []).forEach(function (p) {
+      if (!site.ongoing(p)) return;
+      items.push({ start: p.start, text: p.nowText || (p.short || p.title) + " 진행 중", when: site.dot(p.start) + " –" + (p.end ? " " + site.dot(p.end) : "") });
+    });
+    items.sort(function (a, b) { return site.sortKey(a.start) < site.sortKey(b.start) ? -1 : 1; });
+
+    if (!items.length) {
+      site.message(nowEl, "지금 진행 중인 항목이 없어요.");
+      return;
+    }
+    nowEl.replaceChildren.apply(nowEl, items.map(function (it) {
+      const li = el("li");
+      li.appendChild(el("strong", "", it.text));
+      if (it.when) li.appendChild(el("span", "muted", it.when));
+      return li;
+    }));
+  }
+
+  function renderStack(skills) {
+    if (!stackEl) return;
+    if (!skills) {
+      site.message(stackEl, "기술 목록을 불러오지 못했어요.");
+      return;
+    }
+    const picked = [];
+    const seen = new Set();
+    skills.forEach(function (group) {
+      if (!group) return;
+      if (group.highlight) picked.push({ order: Number(group.highlight), label: group.highlightLabel || group.category });
+      (group.skills || []).forEach(function (s) {
+        if (s && s.highlight) picked.push({ order: Number(s.highlight), label: s.label });
+      });
+    });
+    picked.sort(function (a, b) { return (a.order || 999) - (b.order || 999); });
+    stackEl.replaceChildren.apply(stackEl, picked.filter(function (p) {
+      if (seen.has(p.label)) return false;
+      seen.add(p.label);
+      return true;
+    }).map(function (p) { return el("li", "", p.label); }));
+  }
+
+  function renderFeatured(projects) {
+    if (!featuredEl) return;
+    const titleEl = featuredEl.querySelector(".card-title");
+    const labelEl = featuredEl.querySelector(".label");
+    const old = featuredEl.querySelector(".muted");
+    if (old) old.remove();
+    if (!projects) {
+      titleEl.textContent = "Featured Project";
+      titleEl.after(el("p", "muted", "프로젝트 정보를 불러오지 못했어요. 잠시 후 다시 들러 주세요."));
+      return;
+    }
+    const featured = projects
+      .filter(function (p) { return p.featured; })
+      .sort(function (a, b) { return site.sortKey(b.start) < site.sortKey(a.start) ? -1 : 1; })[0];
+    const p = featured || projects[0];
+    if (!p) {
+      titleEl.textContent = "Featured Project";
+      return;
+    }
+    labelEl.textContent = "Featured Project · " + (p.type === "team" ? "팀" : "개인");
+    titleEl.textContent = p.title;
+    if (p.summary) titleEl.after(el("p", "muted", p.summary));
+    featuredEl.href = "#projects/" + encodeURIComponent(p.id);
+    featuredEl.setAttribute("aria-haspopup", "dialog");
+  }
+
+  window.siteData.then(function (data) {
+    const projects = data.projects ? data.projects.filter(function (p) { return p && p.id && p.title; }) : null;
+    [
+      function () { renderGlance(data.journey, projects); },
+      function () { renderNow(data.journey, projects); },
+      function () { renderStack(data.skills); },
+      function () { renderFeatured(projects); }
+    ].forEach(function (fn) {
+      try { fn(); } catch (error) { console.error("About Me 요약을 그리지 못했습니다:", error); }
+    });
+  });
+})();
+
+
+// ===== 프로젝트 상세 팝업 =====
+// - 주소 #projects/<id>: 그 주소로 바로 들어와도 열리고, 뒤로 가기를 누르면 닫힘
+// - detail 페이지가 있으면 fetch해서 <main>만 꺼내 Shadow DOM에 넣음 (상세 페이지 CSS가 본 사이트와 섞이지 않게)
+//   이미지·링크 상대 경로는 상세 페이지 위치 기준으로 보정, 탭·사진 확대는 여기서 다시 연결
+// - detail이 없으면 projects.json의 요약·기술·기간·링크로 간단히 구성
+// - 닫기: ✕ / 바깥 어두운 영역 / Esc, 열려 있는 동안 뒤 화면 스크롤 잠금, Tab은 팝업 안에서만, 닫으면 눌렀던 곳으로 포커스
+(function () {
+  const dlg = document.getElementById("project-popup");
+  const lb = document.getElementById("img-lightbox");
+  if (!dlg || typeof dlg.showModal !== "function") return;  // 미지원 브라우저: #projects/<id>는 그냥 Projects 화면
+
   const titleEl = dlg.querySelector(".popup-title");
+  const body = dlg.querySelector(".project-popup-body");
   const newtab = dlg.querySelector(".popup-newtab");
-  // 링크에 data-popup-title이 없으면 홈랩 기본값을 씀 (프로젝트마다 같은 팝업을 재사용)
-  const defaults = {
-    title: titleEl.textContent,
-    frameTitle: frame.getAttribute("title"),
-    newtab: newtab.getAttribute("href")
-  };
+  const closeBtn = dlg.querySelector(".popup-close");
+  const root = document.documentElement;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const el = site.el;
+  const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, summary, [tabindex]:not([tabindex="-1"])';
+
+  let projects = null;
+  let currentId = null;
   let opener = null;
+  let token = 0;
+  let host = null;
+  const pages = {};  // 상세 페이지 HTML (한 번 불러오면 다시 받지 않음)
+
+  function hashProjectId() {
+    let raw = "";
+    try { raw = decodeURIComponent(location.hash.slice(1)); } catch (e) { raw = ""; }
+    const m = /^projects\/(.+)$/.exec(raw);
+    return m ? m[1] : null;
+  }
+
+  // 지금 실제로 포커스가 있는 요소 (Shadow DOM 안까지)
+  function deepActive() {
+    let a = document.activeElement;
+    while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
+    return a;
+  }
+
+  function visible(node) {
+    return node.getClientRects().length > 0 && !node.closest("[hidden]");
+  }
+
+  function focusables() {
+    const out = [];
+    dlg.querySelectorAll(FOCUSABLE + ", .detail-host").forEach(function (node) {
+      if (node.classList.contains("detail-host")) {
+        if (node.shadowRoot) node.shadowRoot.querySelectorAll(FOCUSABLE).forEach(function (n) { if (visible(n)) out.push(n); });
+      } else if (visible(node)) {
+        out.push(node);
+      }
+    });
+    return out;
+  }
+
+  // ----- 열기 / 닫기 -----
+  function show(p) {
+    currentId = p.id;
+    titleEl.textContent = p.title;
+    const detailUrl = p.detail ? new URL(p.detail, document.baseURI) : null;
+    newtab.hidden = !detailUrl;
+    if (detailUrl) newtab.href = detailUrl.pathname;
+    dlg.classList.toggle("popup-simple", !detailUrl);
+
+    if (!dlg.open) {
+      document.body.classList.add("popup-lock");
+      dlg.showModal();
+    }
+    isShown = true;
+    closeBtn.focus();
+
+    if (detailUrl) loadDetail(p, detailUrl);
+    else renderSimple(p);
+    body.scrollTop = 0;
+  }
+
+  function renderSimple(p) {
+    token += 1;
+    host = null;
+    const wrap = el("div", "project-simple");
+    const parts = site.projectParts(p);
+    wrap.appendChild(parts.head);
+    parts.rest.forEach(function (node) { wrap.appendChild(node); });
+    body.replaceChildren(wrap);
+  }
+
+  function loadDetail(p, url) {
+    const my = ++token;
+    host = null;
+    const loading = el("p", "popup-loading muted", "불러오는 중…");
+    loading.setAttribute("role", "status");
+    body.replaceChildren(loading);
+
+    const key = url.pathname;
+    if (!pages[key]) {
+      pages[key] = fetch(url.pathname, { cache: "no-cache" }).then(function (response) {
+        if (!response.ok) throw new Error(url.pathname + " 응답 오류: " + response.status);
+        return response.text();
+      });
+      pages[key].catch(function () { delete pages[key]; });  // 실패하면 다음에 다시 시도
+    }
+    pages[key].then(function (html) {
+      if (my !== token) return;  // 그 사이 다른 프로젝트를 열었으면 버림
+      body.replaceChildren(buildDetail(html, url));
+      body.scrollTop = 0;
+    }).catch(function (error) {
+      if (my !== token) return;
+      console.error("상세 페이지를 불러오지 못했습니다:", error);
+      const box = el("div", "popup-error");
+      box.appendChild(el("p", "", "내용을 불러오지 못했어요"));
+      const a = el("a", "", "상세 페이지로 가기 →");
+      a.href = url.pathname;
+      const more = el("p");
+      more.appendChild(a);
+      box.appendChild(more);
+      body.replaceChildren(box);
+    });
+  }
+
+  // 상세 페이지의 CSS를 Shadow DOM용으로: :root/html → :host, body → .detail-root
+  function scopeCss(css) {
+    return css
+      .replace(/html\[data-theme=["']?night["']?\]/g, ":host([data-theme=night])")
+      .replace(/:root\b/g, ":host")
+      .replace(/(^|[{}\s,;])html(?=\s*[{,])/g, "$1:host")
+      .replace(/(^|[{}\s,;])body(?=\s*[{,])/g, "$1.detail-root");
+  }
+
+  // 본 사이트의 현재 테마(크리스마스·밤) 색을 상세 내용에도 적용 + 팝업에 맞게 여백 조정
+  const POPUP_CSS =
+    ":host{display:block;--accent:var(--site-accent)!important;--heading:var(--site-heading)!important;" +
+    "--text:var(--site-text)!important;--mute:var(--site-muted)!important;--line:var(--site-line)!important;" +
+    "--line-strong:var(--site-line-strong)!important;--bg:var(--site-card)!important;--panel:var(--site-card)!important}" +
+    ".detail-root{background:transparent}" +
+    ".detail-root main{max-width:none;padding:0 28px 32px}" +
+    ".detail-root .hero{padding-top:24px}" +
+    ".detail-root img{cursor:zoom-in}" +
+    "@media (max-width:640px){.detail-root main{padding:0 16px 24px}}";
+
+  function fixUrls(scope, base) {
+    scope.querySelectorAll("[src], [href], [poster]").forEach(function (node) {
+      ["src", "href", "poster"].forEach(function (attr) {
+        const v = node.getAttribute(attr);
+        if (v == null || v === "" || v.charAt(0) === "#") return;          // 페이지 안 이동은 그대로 (클릭 시 팝업 안에서 스크롤)
+        if (/^(data|mailto|tel|javascript):/i.test(v)) {
+          if (/^javascript:/i.test(v)) node.removeAttribute(attr);
+          return;
+        }
+        let u;
+        try { u = new URL(v, base); } catch (e) { return; }
+        node.setAttribute(attr, u.origin === location.origin ? u.pathname + u.search + u.hash : u.href);
+      });
+      // 팝업 밖으로 나가는 링크는 새 탭으로 (사진 링크는 아래에서 라이트박스로 처리)
+      if (node.tagName === "A" && node.getAttribute("href") && node.getAttribute("href").charAt(0) !== "#") {
+        node.target = "_blank";
+        node.rel = "noopener";
+      }
+    });
+    scope.querySelectorAll("[srcset]").forEach(function (node) {
+      node.setAttribute("srcset", node.getAttribute("srcset").split(",").map(function (part) {
+        const bits = part.trim().split(/\s+/);
+        try { bits[0] = new URL(bits[0], base).pathname; } catch (e) { /* 그대로 */ }
+        return bits.join(" ");
+      }).join(", "));
+    });
+    scope.querySelectorAll("img").forEach(function (img) {
+      img.setAttribute("loading", "lazy");
+      if (!img.hasAttribute("alt")) img.setAttribute("alt", "");
+    });
+    scope.querySelectorAll("script").forEach(function (s) { s.remove(); });
+  }
+
+  function buildDetail(html, url) {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const main = doc.querySelector("main");
+    if (!main) throw new Error("상세 페이지에 <main>이 없습니다");
+    const css = Array.from(doc.querySelectorAll("head style")).map(function (s) { return s.textContent; }).join("\n");
+    fixUrls(main, url.href);
+
+    host = el("div", "detail-host");
+    host.setAttribute("data-theme", root.getAttribute("data-theme") || "day");
+    const shadow = host.attachShadow({ mode: "open" });
+    const style = el("style");
+    style.textContent = scopeCss(css) + "\n" + POPUP_CSS;
+    const wrap = el("div", "detail-root");
+    wrap.appendChild(document.importNode(main, true));
+    shadow.append(style, wrap);
+    bindDetail(shadow);
+    return host;
+  }
+
+  function isImage(href) {
+    return /\.(webp|png|jpe?g|gif|svg|avif)(\?|#|$)/i.test(href || "");
+  }
+
+  // 상세 페이지의 탭, 페이지 안 이동, 사진 크게 보기
+  function bindDetail(shadow) {
+    shadow.addEventListener("click", function (e) {
+      const tab = e.target.closest(".tab");
+      if (tab && tab.closest(".tabgroup")) {
+        const group = tab.closest(".tabgroup");
+        group.querySelectorAll(".tab").forEach(function (t) { t.setAttribute("aria-selected", t === tab ? "true" : "false"); });
+        group.querySelectorAll(".panel").forEach(function (panel) { panel.hidden = panel.id !== tab.getAttribute("data-t"); });
+        return;
+      }
+      const a = e.target.closest("a");
+      if (a) {
+        const href = a.getAttribute("href") || "";
+        if (href.charAt(0) === "#") {
+          e.preventDefault();
+          const target = href.length > 1 ? shadow.getElementById(href.slice(1)) : null;
+          if (target) target.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "start" });
+          return;
+        }
+        if (isImage(href) && !(e.ctrlKey || e.metaKey || e.shiftKey)) {
+          e.preventDefault();
+          const img = a.querySelector("img");
+          openLightbox(href, img ? img.alt : "");
+        }
+        return;
+      }
+      const img = e.target.closest("img");
+      if (img) openLightbox(img.currentSrc || img.src, img.alt);
+    });
+  }
+
+  // 닫은 뒤 정리 (닫는 즉시 실행. close 이벤트는 늦게 올 수 있어 Esc로 닫힌 경우에만 이벤트에서 실행)
+  let isShown = false;
+  function finish() {
+    if (!isShown || dlg.open) return;  // 이미 정리했거나, 그 사이 다시 열렸으면 무시
+    isShown = false;
+    token += 1;
+    currentId = null;
+    host = null;
+    if (lb && lb.open) lb.close();
+    document.body.classList.remove("popup-lock");
+    // 주소가 아직 #projects/<id>면 정리: 우리가 추가한 기록이면 뒤로, 직접 들어온 주소면 #projects로 교체
+    if (hashProjectId() !== null) {
+      if (history.state && history.state.projectPopup) history.back();
+      else history.replaceState(history.state, "", "#projects");
+    }
+    const target = opener && opener.isConnected && visible(opener) ? opener : null;
+    opener = null;
+    if (target) target.focus();
+  }
 
   function close() {
     if (dlg.open) dlg.close();
+    finish();
   }
 
-  dlg.addEventListener("close", function () {
-    document.body.classList.remove("popup-lock");
-    if (opener) opener.focus();
-  });
+  dlg.addEventListener("close", finish);  // Esc
+  closeBtn.addEventListener("click", close);
+  dlg.addEventListener("click", function (e) { if (e.target === dlg) close(); });  // 바깥 어두운 영역
 
-  // 바깥(어두운 배경) 클릭 시 닫기
-  dlg.addEventListener("click", function (e) {
-    if (e.target === dlg) close();
-  });
-  dlg.querySelector(".popup-close").addEventListener("click", close);
-
-  // lab 페이지의 "← 포트폴리오" 링크는 팝업 안에서 홈을 여는 대신 팝업을 닫음
-  frame.addEventListener("load", function () {
-    try {
-      const doc = frame.contentDocument;
-      doc.querySelectorAll('a[href="/"]').forEach(function (a) {
-        a.addEventListener("click", function (e) {
-          e.preventDefault();
-          close();
-        });
-      });
-      // lab 안 사진 확대(.lb)가 열려 있으면 Esc는 그것만 닫고, 아니면 팝업을 닫음 (lab 스크립트보다 먼저 확인)
-      frame.contentWindow.addEventListener("keydown", function (e) {
-        if (e.key === "Escape" && !doc.querySelector(".lb.open")) close();
-      }, true);
-      // 팝업 안에서는 ✕ 버튼이 있으니 lab 상단의 "← 포트폴리오" 링크는 숨김
-      doc.querySelectorAll(".top .back").forEach(function (a) { a.hidden = true; });
-    } catch (err) { /* 다른 출처면 무시 */ }
-  });
-
-  document.querySelectorAll("a[data-popup]").forEach(function (a) {
-    a.addEventListener("click", function (e) {
-      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+  // Tab이 팝업 안에서만 돌게 (Shadow DOM 안 링크·버튼 포함)
+  dlg.addEventListener("keydown", function (e) {
+    if (e.key !== "Tab") return;
+    const list = focusables();
+    if (!list.length) return;
+    const i = list.indexOf(deepActive());
+    if (e.shiftKey && i <= 0) {
       e.preventDefault();
-      opener = a;
-      const custom = a.getAttribute("data-popup-title");
-      titleEl.textContent = custom || defaults.title;
-      frame.setAttribute("title", custom ? custom + " 상세" : defaults.frameTitle);
-      newtab.setAttribute("href", a.getAttribute("href") || defaults.newtab);
-      if (frame.getAttribute("src") !== a.getAttribute("href")) frame.src = a.getAttribute("href");
-      document.body.classList.add("popup-lock");
-      dlg.showModal();
-      dlg.querySelector(".popup-close").focus();
+      list[list.length - 1].focus();
+    } else if (!e.shiftKey && (i === -1 || i === list.length - 1)) {
+      e.preventDefault();
+      list[0].focus();
+    }
+  });
+
+  // 밤/낮이 바뀌면 상세 내용 색도 따라감
+  new MutationObserver(function () {
+    if (host) host.setAttribute("data-theme", root.getAttribute("data-theme") || "day");
+  }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+
+  // ----- 라이트박스 (사진 크게 보기) -----
+  let lbReturn = null;
+  function openLightbox(src, alt) {
+    if (!lb || typeof lb.showModal !== "function") {
+      window.open(src, "_blank", "noopener");
+      return;
+    }
+    lbReturn = deepActive();
+    const img = lb.querySelector("img");
+    img.src = src;
+    img.alt = alt || "";
+    lb.showModal();
+    lb.querySelector(".lightbox-close").focus();
+  }
+  if (lb) {
+    lb.addEventListener("click", function (e) {
+      if (e.target.tagName !== "IMG") lb.close();  // 사진 바깥·✕ 클릭
     });
+    lb.addEventListener("keydown", function (e) {
+      if (e.key === "Tab") {  // 버튼 하나뿐이라 포커스를 그대로 유지
+        e.preventDefault();
+        lb.querySelector(".lightbox-close").focus();
+      }
+    });
+    lb.addEventListener("close", function () {
+      lb.querySelector("img").removeAttribute("src");
+      if (lbReturn && lbReturn.isConnected) lbReturn.focus();
+      lbReturn = null;
+    });
+  }
+
+  // ----- 주소와 팝업 맞추기 -----
+  function sync() {
+    if (!projects) return;
+    const id = hashProjectId();
+    if (id === null) {
+      close();
+      return;
+    }
+    const p = projects.find(function (x) { return x.id === id; });
+    if (!p) {  // 없는 프로젝트 주소는 Projects 화면으로
+      history.replaceState(history.state, "", "#projects");
+      close();
+      return;
+    }
+    if (!opener) opener = document.querySelector('#project-list a[href="#projects/' + CSS.escape(encodeURIComponent(id)) + '"]');
+    if (currentId !== id || !dlg.open) show(p);
+  }
+
+  function openFromClick(id, from) {
+    opener = from;
+    if (hashProjectId() === id) {
+      sync();
+      return;
+    }
+    history.pushState({ projectPopup: true }, "", "#projects/" + encodeURIComponent(id));
+    sync();
+  }
+
+  // #projects/<id> 링크 (프로젝트 제목, About Me Featured Project): 새 페이지 대신 팝업
+  document.addEventListener("click", function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest('a[href^="#projects/"]');
+    if (a && projects) {
+      e.preventDefault();
+      let id = a.getAttribute("href").slice("#projects/".length);
+      try { id = decodeURIComponent(id); } catch (err) { /* 그대로 */ }
+      openFromClick(id, a);
+      return;
+    }
+    // 프로젝트 카드의 빈 곳을 눌러도 열림 (안쪽 링크·버튼·글자 선택은 제외)
+    const card = e.target.closest(".project-card");
+    if (card && projects && !e.target.closest("a, button") && !String(window.getSelection() || "")) {
+      openFromClick(card.getAttribute("data-project"), card.querySelector(".project-open"));
+    }
+  });
+
+  window.addEventListener("hashchange", sync);
+
+  window.siteData.then(function (data) {
+    projects = (data.projects || []).filter(function (p) { return p && p.id && p.title; });
+    sync();  // 처음부터 #projects/<id>로 들어온 경우
   });
 })();

@@ -1,0 +1,71 @@
+[
+  {
+    "category": "Cloud",
+    "highlight": 1,
+    "highlightLabel": "AWS",
+    "skills": [
+      { "key": "s3", "label": "S3" },
+      { "key": "cloudfront", "label": "CloudFront" },
+      { "key": "route53", "label": "Route 53" },
+      { "key": "acm", "label": "ACM" },
+      { "key": "lambda", "label": "Lambda" },
+      { "key": "apigw", "label": "API Gateway" },
+      { "key": "dynamodb", "label": "DynamoDB" },
+      { "key": "iam", "label": "IAM" }
+    ]
+  },
+  {
+    "category": "Infra & Network",
+    "skills": [
+      { "key": "vmware", "label": "VMware", "highlight": 5 },
+      { "key": "linux", "label": "Linux", "highlight": 4 },
+      { "key": "dmz", "label": "DMZ 망 분리" },
+      { "key": "nftables", "label": "nftables", "highlight": 6 }
+    ]
+  },
+  {
+    "category": "Security",
+    "skills": [
+      { "key": "fail2ban", "label": "fail2ban" },
+      { "key": "spf", "label": "SPF" },
+      { "key": "ssh-block", "label": "SSH 접근 차단" },
+      { "key": "iam-least", "label": "IAM 최소 권한" },
+      { "key": "oidc", "label": "OIDC" }
+    ]
+  },
+  {
+    "category": "Monitoring",
+    "skills": [
+      { "key": "prometheus", "label": "Prometheus", "highlight": 7 },
+      { "key": "grafana", "label": "Grafana", "highlight": 8 },
+      { "key": "cloudwatch", "label": "CloudWatch" }
+    ]
+  },
+  {
+    "category": "Automation & CI/CD",
+    "skills": [
+      { "key": "terraform", "label": "Terraform", "highlight": 2 },
+      { "key": "gha", "label": "GitHub Actions", "highlight": 3 },
+      { "key": "jenkins", "label": "Jenkins" },
+      { "key": "gitlab", "label": "GitLab" }
+    ]
+  },
+  {
+    "category": "Data",
+    "skills": [
+      { "key": "mssql", "label": "MSSQL" },
+      { "key": "dynamodb", "label": "DynamoDB" },
+      { "key": "mysql-rds", "label": "MySQL (Amazon RDS)" }
+    ]
+  },
+  {
+    "category": "Dev",
+    "skills": [
+      { "key": "csharp", "label": "C#" },
+      { "key": "react", "label": "React" },
+      { "key": "kotlin-android", "label": "Kotlin · Android" },
+      { "key": "java-spring", "label": "Java · Spring", "note": "edu" },
+      { "key": "flask", "label": "Flask" }
+    ]
+  }
+]

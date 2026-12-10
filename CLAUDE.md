@@ -4,9 +4,14 @@
 - `frontend/index.html`
 - `frontend/style.css` (기본 테마)
 - `frontend/christmas.css` (크리스마스 시즌 테마, 분리)
-- `frontend/script.js` (방문자 수 카운터 + 화면 전환 + 사이드바 + Blog)
-- `frontend/posts.json` (Blog 글 목록)
-- `frontend/lab/` (홈랩 상세 페이지: 본 사이트와 같은 팔레트·글꼴·밤 다크, 단독 CSS)
+- `frontend/script.js` (방문자 수 카운터 + 화면 전환 + 사이드바 + 데이터 렌더링 + 프로젝트 팝업 + Blog)
+- `frontend/data/` (화면 내용의 단일 원본, 페이지당 한 번만 불러와 `window.siteData`로 공유)
+  - `projects.json`: 프로젝트 카드·로드맵·At a glance·Now·Featured (`id, title, short, type, start, end, summary, tags, badges, details, link, featured, detail?, color`). 배열 순서 = 카드·로드맵 순서, `end: null` = 진행 중
+  - `journey.json`: Journey 타임라인·실무 경력·자격증 (`kind: work|education|certification|etc`, 경력은 `employment: full-time|intern`, `skills` = 실무 기술 키, `status: "준비 중"` 자격증은 Now·At a glance에 표시)
+  - `skills.json`: 보유 기술 칩 (`highlight` 숫자 = Tech Stack 순서, `note: "edu"` 등)
+  - `posts.json`: Blog 글 목록
+  - 못 불러오면 해당 카드에만 안내 문구, 나머지 화면은 정상
+- `frontend/lab/`, `frontend/hackathon/` (프로젝트 상세 페이지: 단독으로도 열리고, 팝업이 `main`을 가져와 보여줌. 삭제 금지)
 
 ## 2. Design Concept & Layout Strategy
 - **대상:** 인프라·보안 엔지니어 지원자의 이력서 사이트. 내용이 잘 읽히는 것이 최우선, 채용 담당자가 봐도 단정하고 신뢰감 있게
@@ -16,11 +21,11 @@
   - 태블릿(1100px 이하) 2열, 모바일(640px 이하) 1열, 375px에서 가로 스크롤 없음
 - **About Me(Home) 벤토 그리드 (6칸):** 히어로(4칸) | At a glance(2칸) / About(4칸) | Now(2칸) / "이 사이트는 이렇게 동작해요"(전체 폭) / Tech Stack · Featured Project · Latest Post(각 2칸)
   - 히어로: MERRY CHRISTMAS·이름·직무·한 줄 소개·Email/LinkedIn/GitHub + 장식만 (수강 중 배지·About 문단 없음)
-  - At a glance: 실무 경력 3년 10개월(가장 크게), 프로젝트 3, 자격증은 글("정보처리기사"). 근거 없는 숫자 금지
-  - Now: KT Cloud 과정(2026.08 – 2027.03), 홈랩 구축 중(2026.12 –)
+  - At a glance (데이터에서 자동 계산): 실무 경력 = 정규직 경력 개월 합(가장 크게), 프로젝트 수·이름, 자격증(취득 + "준비 중"). 근거 없는 숫자 금지
+  - Now (자동): `end`가 null인 교육·프로젝트 + "준비 중" 자격증
   - 사이트 구성도: HTML/CSS 흐름(페이지·방문자 수는 Terraform 점선 틀 안, 배포 줄) + 방문자 수. 방문자 수는 푸터 `#visitor-count` 값을 MutationObserver로 복사(API 추가 호출 금지)
-  - Tech Stack은 인프라·보안 대표 8개, 미리보기 카드는 `#projects`·`#blog`로 이동
-  - Latest Post: `posts.json`에서 `draft`·`example`이 아닌 최신 글 1개. 보여줄 글이 없으면 카드 숨김(`hidden`, `.bento.no-post`) → 앞 두 카드가 3칸씩
+  - Tech Stack은 `skills.json`의 `highlight` 순서대로, Featured는 `featured: true` 중 시작이 가장 최근인 프로젝트(누르면 팝업)
+  - Latest Post: `data/posts.json`에서 `draft`·`example`이 아닌 최신 글 1개. 보여줄 글이 없으면 카드 숨김(`hidden`, `.bento.no-post`) → 앞 두 카드가 3칸씩
   - 태블릿·모바일 순서: 히어로 → At a glance → Now → About → 사이트 구성도 → 나머지
 - **다른 화면:** Journey 통합 타임라인(왼쪽 기간·오른쪽 카드), Projects 기술 필터 + 로드맵 + 카드 목록, Blog 2~3열
 - **기본 테마(크리스마스 OFF):** 흰 바탕 `#ffffff`, 흰 카드, 중립 회색 테두리 `#e6e8eb`, 포인트 소나무 그린 `#1f5f46` 하나 (누런 웜톤 금지)
@@ -46,7 +51,7 @@
 ## 3. Menu (화면) 순서
 1. About Me (`#home`, 메뉴 이름은 영어로 통일): 정혜빈 (Jung Hyebin) | IT Infrastructure & Security Engineer (이메일·LinkedIn·GitHub는 히어로 카드에)
 2. **Journey** → Skills & Projects (`#projects`, 별도 Skills·Contact 메뉴·화면 없음, 예전 `#skills`는 `#projects`로)
-3. `Personal` 묶음 아래 Blog: `posts.json`의 `{title, date, summary, content?, url?, draft?, example?}` 목록(draft 제외)을 최신순 카드로. `content`(문단 배열, "## "는 소제목)가 있으면 카드를 눌러 `#post-popup` 팝업으로 읽고, 없으면 `url`을 새 탭으로. `example` 글은 "예시" 표시, About Me Latest Post에서 제외. 못 불러오면 "아직 작성된 글이 없어요. 곧 첫 글로 찾아올게요!"
+3. `Personal` 묶음 아래 Blog: `data/posts.json`의 `{title, date, summary, content?, url?, draft?, example?}` 목록(draft 제외)을 최신순 카드로. `content`(문단 배열, "## "는 소제목)가 있으면 카드를 눌러 `#post-popup` 팝업으로 읽고, 없으면 `url`을 새 탭으로. `example` 글은 "예시" 표시, About Me Latest Post에서 제외. 못 불러오면 "아직 작성된 글이 없어요. 곧 첫 글로 찾아올게요!"
 - **Journey (`#journey`):** 경력·교육·자격증을 하나의 세로 타임라인(시작 시점 최신순)으로. 예전 주소 `#experience`·`#education`·`#certification`은 `#journey`로 연결
   - 필터 버튼 전체 / 경력 / 교육 / 자격증 (`aria-pressed`, 기본 "전체")
   - 경력 = 큰 카드(포메이션랩스 가장 강조), 교육 = 작은 카드(KT Cloud는 "수강 중"), 자격증 = 한 줄 카드. 종류별 점 색·라벨로 구분
@@ -56,8 +61,11 @@
   - 칩 목록은 실제로 쓴 기술만 (새로 추가 금지). 숙련도 %·별점 금지
   - 칩 앞 점: 채운 원 = 실무 경력(Journey 경력 Tech 목록), 빈 원 = 프로젝트 카드 `data-tech`에 있음, 둘 다면 점 두 개. 근거 없는 기술은 점 없음(분류 지어내지 않기). 색만이 아니라 채움/빈 모양으로 구분
   - 프로젝트에 없는 기술: `data-note="work"` → "실무 경력에서 사용 — Journey에서 보기", `data-note="pending"` → "프로젝트 소개 준비 중", `data-note="edu"` → "교육 과정에서 학습"(Java · Spring)
-  - 새 프로젝트를 추가하면 카드와 로드맵 줄에 `data-tech="기술키 …"`를 넣어 칩과 연결
-  - 홈랩 카드의 제목·"자세히 보기"(`data-popup`)는 다른 화면으로 가지 않고 `<dialog id="lab-popup">` 안 iframe으로 `/lab/index.html`을 띄움 (✕·Esc·바깥 클릭으로 닫기, Ctrl/⌘ 클릭·JS 꺼짐이면 원래 링크)
+  - 새 프로젝트는 `data/projects.json`에 추가(`tags`는 `skills.json`의 기술 키만) → 카드·로드맵·칩·About Me에 자동 반영
+  - 프로젝트 팝업 `<dialog id="project-popup">`: 카드·"자세히 보기"·Featured에서 열림, 주소 `#projects/<id>`(직접 진입·뒤로 가기로 닫힘)
+    - `detail`이 있으면 상세 페이지를 fetch해 `main`만 Shadow DOM에 넣음(상대 경로 보정, 사이트 테마 색 적용), 없으면 summary·태그·기간·링크로 간단 팝업
+    - ✕·Esc·바깥 클릭으로 닫기, 스크롤 잠금, 포커스 가둠·복귀, 실패 시 "내용을 불러오지 못했어요" + 상세 페이지 링크
+    - 이미지는 `#img-lightbox`로 크게 보기. 데스크톱 최대 960px, 모바일 전체 화면, reduced-motion이면 애니메이션 없음
 - 푸터(모든 화면 공통): 방문자 수 `<span id="visitor-count">` (id 변경 금지)
 
 ## 4. Technical Requirements

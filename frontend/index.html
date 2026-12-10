@@ -22,7 +22,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@600;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap">
-    <link rel="stylesheet" href="style.css?v=20261210f">
+    <link rel="stylesheet" href="style.css?v=20261210g">
     <!-- 크리스마스 시즌 테마: 끄려면 아래 줄과 body의 theme-christmas 클래스를 지우세요 -->
     <link rel="stylesheet" href="christmas.css?v=20261210d">
     <title>정혜빈 | IT Infrastructure &amp; Security Engineer</title>
@@ -207,21 +207,23 @@
                     </div>
                 </article>
 
-                <!-- At a glance: 이력 내용 기준 숫자만 (새로 지어낸 숫자 없음), 실무 경력이 가장 크게 -->
+                <!-- At a glance: script.js가 data/journey.json·projects.json에서 자동 계산
+                     실무 경력 = employment "full-time" 경력 기간 합(시작·종료월 포함), 프로젝트 = 전체 개수,
+                     자격증 = kind "certification" (취득 + 준비 중) -->
                 <article class="card bento-glance" aria-labelledby="glance-title">
                     <h2 id="glance-title" class="card-title">At a glance</h2>
                     <dl class="glance">
                         <div class="glance-main">
                             <dt>실무 경력</dt>
-                            <dd><strong>3년 10개월</strong><span>포메이션랩스 · MES/WMS 개발·운영</span></dd>
+                            <dd id="glance-work"><strong>-</strong></dd>
                         </div>
                         <div>
                             <dt>프로젝트</dt>
-                            <dd><strong>3</strong><span>Cloud Resume Challenge · 하이브리드 DR · 사내 IT 인프라 홈랩</span></dd>
+                            <dd id="glance-projects"><strong>-</strong></dd>
                         </div>
                         <div>
                             <dt>자격증</dt>
-                            <dd><span class="glance-text">정보처리기사</span></dd>
+                            <dd id="glance-certs"><span class="glance-text">-</span></dd>
                         </div>
                     </dl>
                 </article>
@@ -233,18 +235,11 @@
                     <p class="muted">고객사의 랜섬웨어 사고를 겪으며 보안 사고가 업무 연속성에 주는 영향을 체감했고, 이후 시스템을 만드는 일에서 IT 환경을 안전하게 지키고 운영하는 일로 전문성을 넓히고 있습니다.</p>
                 </article>
 
-                <!-- 지금 하고 있는 것 -->
+                <!-- 지금 하고 있는 것: 진행 중인 교육·프로젝트(end가 없거나 아직 안 끝남) + "준비 중" 자격증 (script.js가 채움) -->
                 <article class="card bento-now" aria-labelledby="now-title">
                     <h2 id="now-title" class="card-title">Now</h2>
-                    <ul class="now-list">
-                        <li>
-                            <strong>KT Cloud 클라우드 인프라 과정 수강 중</strong>
-                            <span class="muted">2026.08 – 2027.03</span>
-                        </li>
-                        <li>
-                            <strong>사내 IT 인프라 홈랩 구축 중</strong>
-                            <span class="muted">2026.12 –</span>
-                        </li>
+                    <ul class="now-list" id="now-list">
+                        <li><span class="muted">불러오는 중…</span></li>
                     </ul>
                 </article>
 
@@ -292,31 +287,21 @@
                     <a class="card-more" href="#projects">자세히 보기 →</a>
                 </article>
 
-                <!-- 대표 기술 스택 → Projects(기술 필터) -->
+                <!-- 대표 기술 스택 (data/skills.json의 "highlight" 숫자 순서) → Projects(기술 필터) -->
                 <a class="card bento-link bento-stack" href="#projects">
                     <h2 class="card-title">Tech Stack</h2>
-                    <ul class="badges">
-                        <li>AWS</li>
-                        <li>Terraform</li>
-                        <li>GitHub Actions</li>
-                        <li>Linux</li>
-                        <li>VMware</li>
-                        <li>nftables</li>
-                        <li>Prometheus</li>
-                        <li>Grafana</li>
-                    </ul>
+                    <ul class="badges" id="stack-list"></ul>
                     <span class="card-more">전체 기술 보기 →</span>
                 </a>
 
-                <!-- 대표 프로젝트 → Projects -->
-                <a class="card bento-link bento-project" href="#projects">
-                    <p class="label">Featured Project · 개인</p>
-                    <h2 class="card-title">Cloud Resume Challenge - hyebinjung.com</h2>
-                    <p class="muted">지금 보고 있는 이 사이트를 AWS 위에 직접 구축하고, 인프라 전체를 코드로 관리하는 프로젝트입니다.</p>
+                <!-- 대표 프로젝트 (data/projects.json의 featured: true, 여러 개면 시작일이 가장 최근) → 상세 팝업 -->
+                <a class="card bento-link bento-project" id="featured-project" href="#projects">
+                    <p class="label">Featured Project</p>
+                    <h2 class="card-title">불러오는 중…</h2>
                     <span class="card-more">프로젝트 보기 →</span>
                 </a>
 
-                <!-- 최근 블로그 글 (posts.json의 가장 최신 글, draft 제외) → Blog
+                <!-- 최근 블로그 글 (data/posts.json의 가장 최신 글, draft 제외) → Blog
                      보여줄 글이 없으면 숨김 상태 그대로, .bento.no-post 이면 앞 두 카드가 3칸씩 -->
                 <a class="card bento-link bento-post" href="#blog" hidden>
                     <p class="label">Latest Post</p>
@@ -337,172 +322,17 @@
                 <button type="button" class="jr-filter" data-filter="edu" aria-pressed="false">교육</button>
                 <button type="button" class="jr-filter" data-filter="cert" aria-pressed="false">자격증</button>
             </div>
-            <ol class="timeline journey">
-                <li class="tl-item jr-item jr-edu jr-sm" data-kind="edu">
-                    <div class="tl-date">
-                        <span>2026.08 – 2027.03</span>
-                        <span class="muted">수강 중</span>
-                    </div>
-                    <article class="card card-sm">
-                        <p class="label">교육</p>
-                        <h3 class="card-title">KT Cloud 클라우드 인프라 과정 <span class="jr-badge">수강 중</span></h3>
-                    </article>
-                </li>
-                <li class="tl-item jr-item jr-work jr-lg" data-kind="work">
-                    <div class="tl-date">
-                        <span>2022.04 – 2026.01</span>
-                        <span class="muted">3년 10개월 · 경남 창원</span>
-                    </div>
-                    <article class="card jr-featured">
-                        <p class="label">경력</p>
-                        <h3 class="card-title">포메이션랩스 · R&amp;D팀 프로</h3>
-                        <p class="muted">제조 현장의 MES·WMS를 개발하고, 운영 환경에서 발생하는 장애와 데이터 이슈에 대응했습니다.</p>
-
-                        <div class="detail-grid">
-                            <div class="detail">
-                                <h4>시스템 운영 및 장애 대응</h4>
-                                <ul>
-                                    <li>현장 시스템 이슈 대응 및 입출고 데이터 점검</li>
-                                    <li>재고 실사 불일치 발생 시 DB History 테이블을 역추적해 입고·이동·출고 처리 과정을 분석하고 원인 규명</li>
-                                    <li>SPC(통계적 공정 관리) 시스템에 DB 메일 기반 실시간 장애 알림 환경 구축</li>
-                                </ul>
-                            </div>
-                            <div class="detail">
-                                <h4>배포 및 형상 관리</h4>
-                                <ul>
-                                    <li>GitLab 소스 관리, Jenkins 기반 운영 환경 배포 및 배포 후 정상 동작 확인</li>
-                                    <li>현장 PDA 단말용 Android APK 빌드·배포 (배포 전 교차 테스트 진행)</li>
-                                </ul>
-                            </div>
-                            <div class="detail">
-                                <h4>시스템 개발</h4>
-                                <ul>
-                                    <li>창고 관리 시스템(WMS) PDA·Web 화면 개발 및 유지보수 (2024.06 – 2026.01)</li>
-                                    <li>공구(TMS)·설비(EMS)·생산(POM) 관리 시스템 DB 초기 세팅 및 Web 화면 개발 (2022.04 – 2025.09)</li>
-                                    <li>생산 운영 관리 시스템 로그인·기준 정보 관리 기능 고도화</li>
-                                </ul>
-                            </div>
-                            <div class="detail">
-                                <h4>지식 공유</h4>
-                                <ul>
-                                    <li>Obsidian 기반 팀 기술 블로그 구축, 공통 UI 템플릿 표준화 및 문서화</li>
-                                </ul>
-                            </div>
-                        </div>
-                        <ul class="badges">
-                            <li>MSSQL</li>
-                            <li>C#</li>
-                            <li>React</li>
-                            <li>Kotlin</li>
-                            <li>Android</li>
-                            <li>GitLab</li>
-                            <li>Jenkins</li>
-                        </ul>
-                    </article>
-                </li>
-                <li class="tl-item jr-item jr-edu jr-sm" data-kind="edu">
-                    <div class="tl-date">
-                        <span>2021.06 – 2021.12</span>
-                    </div>
-                    <article class="card card-sm">
-                        <p class="label">교육</p>
-                        <h3 class="card-title">그린컴퓨터아카데미</h3>
-                        <p class="muted">자바 &amp; 스프링 프레임워크 디지털실무자 양성과정</p>
-                    </article>
-                </li>
-                <li class="tl-item jr-item jr-edu jr-sm" data-kind="edu">
-                    <div class="tl-date">
-                        <span>2018.04 – 2019.07</span>
-                    </div>
-                    <article class="card card-sm">
-                        <p class="label">교육</p>
-                        <h3 class="card-title">어학연수 · 영국/필리핀</h3>
-                        <p class="muted">Kaplan International Languages (영국) · CG 어학원 (필리핀)</p>
-                    </article>
-                </li>
-                <li class="tl-item jr-item jr-work jr-lg" data-kind="work">
-                    <div class="tl-date">
-                        <span>2017.09 – 2017.12</span>
-                        <span class="muted">4개월 · 경남 창원</span>
-                    </div>
-                    <article class="card">
-                        <p class="label">경력 · 인턴</p>
-                        <h3 class="card-title">대건테크 · 소프트웨어 개발 인턴</h3>
-                        <p class="muted">3D프린트개발팀에서 3D 프린터 장비 제어용 HMI 소프트웨어 개발에 참여했습니다.</p>
-                        <div class="detail">
-                            <ul>
-                                <li>C# 기반 HMI 로그 파일 기록 기능 개발</li>
-                                <li>장비 조작용 Keypad UI 개발</li>
-                                <li>3D ModelView 관련 코드 분석</li>
-                            </ul>
-                        </div>
-                    </article>
-                </li>
-                <li class="tl-item jr-item jr-cert jr-line" data-kind="cert">
-                    <div class="tl-date">
-                        <span>2016.07</span>
-                    </div>
-                    <article class="card card-line">
-                        <p class="label">자격증</p>
-                        <h3 class="card-title">정보처리기사</h3>
-                        <span class="muted">2016.07 · 한국산업인력공단</span>
-                    </article>
-                </li>
-                <li class="tl-item jr-item jr-work jr-lg" data-kind="work">
-                    <div class="tl-date">
-                        <span>2015.07 – 2015.08</span>
-                        <span class="muted">2개월 · 경남 창원</span>
-                    </div>
-                    <article class="card">
-                        <p class="label">경력 · 인턴</p>
-                        <h3 class="card-title">엠텍글로벌 · 연구개발 인턴</h3>
-                        <div class="detail">
-                            <ul>
-                                <li>연구개발팀에서 국책과제 사업계획서 작성 지원</li>
-                            </ul>
-                        </div>
-                    </article>
-                </li>
-                <li class="tl-item jr-item jr-cert jr-line" data-kind="cert">
-                    <div class="tl-date">
-                        <span>2014.07</span>
-                    </div>
-                    <article class="card card-line">
-                        <p class="label">자격증</p>
-                        <h3 class="card-title">2종 보통 운전면허 <span class="jr-badge">자차 보유</span></h3>
-                        <span class="muted">2014.07 · 경찰청(운전면허시험관리단)</span>
-                    </article>
-                </li>
-                <li class="tl-item jr-item jr-edu jr-sm" data-kind="edu">
-                    <div class="tl-date">
-                        <span>2013.03 – 2018.02</span>
-                    </div>
-                    <article class="card card-sm">
-                        <p class="label">교육</p>
-                        <h3 class="card-title">경남대학교</h3>
-                        <p class="muted">컴퓨터공학 학사 | 컴퓨터공학과</p>
-                    </article>
-                </li>
-                <li class="jr-divider" data-kind="cert" aria-hidden="true"><span>기타</span></li>
-                <li class="tl-item jr-item jr-cert jr-line jr-etc" data-kind="cert">
-                    <div class="tl-date">
-                        <span>2017.02</span>
-                    </div>
-                    <article class="card card-line">
-                        <p class="label">자격증 · 기타</p>
-                        <h3 class="card-title">태권도 4단</h3>
-                        <span class="muted">2017.02 · 대한태권도협회</span>
-                    </article>
-                </li>
+            <!-- 항목은 data/journey.json, 그리는 코드는 script.js (시작 시점 최신순, kind "etc"는 맨 아래 '기타') -->
+            <ol class="timeline journey" id="journey-list">
+                <li class="muted">불러오는 중…</li>
             </ol>
         </section>
 
         <!-- ④ Projects: ① 기술 필터 → ② 로드맵 → ③ 프로젝트 카드 -->
         <section id="projects" class="section" aria-labelledby="projects-title">
             <h2 id="projects-title" class="section-title">Skills &amp; Projects</h2>
-            <!-- ① 분야별 기술 필터: 칩을 누르면 그 기술(data-tech)이 들어간 프로젝트만 표시, 로드맵도 해당 막대만 진하게
-                 data-note="work" = 실무 경력에서만 사용 (Journey 안내), "pending" = 프로젝트 소개 준비 중
-                 프로젝트를 추가하면 카드와 로드맵 줄에 data-tech="기술키 …"를 넣어 연결 -->
+            <!-- ① 분야별 기술 필터: 칩을 누르면 그 기술 키가 projects.json "tags"에 있는 프로젝트만 표시, 로드맵도 해당 막대만 진하게
+                 맞는 프로젝트가 없으면 안내: 실무 경력에만 있으면 Journey 안내, note "edu" = 교육 과정, 그 외 = 프로젝트 소개 준비 중 -->
             <div class="card tf-card" role="group" aria-labelledby="tf-title">
                 <div class="tf-head">
                     <div>
@@ -516,232 +346,24 @@
                     <span><span class="tf-dot tf-dot-work" aria-hidden="true"></span>실무 경력</span>
                     <span><span class="tf-dot tf-dot-proj" aria-hidden="true"></span>개인 프로젝트</span>
                 </p>
-                <div class="tf-rows">
-                    <div class="tf-row">
-                        <p class="label tf-label">Cloud</p>
-                        <div class="tf-chips">
-                            <button type="button" class="tf-chip" data-tech="s3" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>S3<span class="sr-only"> (개인 프로젝트)</span></button>
-                            <button type="button" class="tf-chip" data-tech="cloudfront" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>CloudFront<span class="sr-only"> (개인 프로젝트)</span></button>
-                            <button type="button" class="tf-chip" data-tech="route53" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>Route 53<span class="sr-only"> (개인 프로젝트)</span></button>
-                            <button type="button" class="tf-chip" data-tech="acm" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>ACM<span class="sr-only"> (개인 프로젝트)</span></button>
-                            <button type="button" class="tf-chip" data-tech="lambda" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>Lambda<span class="sr-only"> (개인 프로젝트)</span></button>
-                            <button type="button" class="tf-chip" data-tech="apigw" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>API Gateway<span class="sr-only"> (개인 프로젝트)</span></button>
-                            <button type="button" class="tf-chip" data-tech="dynamodb" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>DynamoDB<span class="sr-only"> (개인 프로젝트)</span></button>
-                            <button type="button" class="tf-chip" data-tech="iam" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>IAM<span class="sr-only"> (개인 프로젝트)</span></button>
-                        </div>
-                    </div>
-                    <div class="tf-row">
-                        <p class="label tf-label">Infra &amp; Network</p>
-                        <div class="tf-chips">
-                            <button type="button" class="tf-chip" data-tech="vmware" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>VMware<span class="sr-only"> (개인 프로젝트)</span></button>
-                            <button type="button" class="tf-chip" data-tech="linux" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>Linux<span class="sr-only"> (개인 프로젝트)</span></button>
-                            <button type="button" class="tf-chip" data-tech="dmz" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>DMZ 망 분리<span class="sr-only"> (개인 프로젝트)</span></button>
-                            <button type="button" class="tf-chip" data-tech="nftables" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>nftables<span class="sr-only"> (개인 프로젝트)</span></button>
-                        </div>
-                    </div>
-                    <div class="tf-row">
-                        <p class="label tf-label">Security</p>
-                        <div class="tf-chips">
-                            <button type="button" class="tf-chip" data-tech="fail2ban" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>fail2ban<span class="sr-only"> (개인 프로젝트)</span></button>
-                            <button type="button" class="tf-chip" data-tech="spf" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>SPF<span class="sr-only"> (개인 프로젝트)</span></button>
-                            <button type="button" class="tf-chip" data-tech="ssh-block" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>SSH 접근 차단<span class="sr-only"> (개인 프로젝트)</span></button>
-                            <button type="button" class="tf-chip" data-tech="iam-least" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>IAM 최소 권한<span class="sr-only"> (개인 프로젝트)</span></button>
-                            <button type="button" class="tf-chip" data-tech="oidc" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>OIDC<span class="sr-only"> (개인 프로젝트)</span></button>
-                        </div>
-                    </div>
-                    <div class="tf-row">
-                        <p class="label tf-label">Monitoring</p>
-                        <div class="tf-chips">
-                            <button type="button" class="tf-chip" data-tech="prometheus" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>Prometheus<span class="sr-only"> (개인 프로젝트)</span></button>
-                            <button type="button" class="tf-chip" data-tech="grafana" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>Grafana<span class="sr-only"> (개인 프로젝트)</span></button>
-                            <button type="button" class="tf-chip" data-tech="cloudwatch" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>CloudWatch<span class="sr-only"> (프로젝트)</span></button>
-                        </div>
-                    </div>
-                    <div class="tf-row">
-                        <p class="label tf-label">Automation &amp; CI/CD</p>
-                        <div class="tf-chips">
-                            <button type="button" class="tf-chip" data-tech="terraform" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>Terraform<span class="sr-only"> (개인 프로젝트)</span></button>
-                            <button type="button" class="tf-chip" data-tech="gha" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>GitHub Actions<span class="sr-only"> (개인 프로젝트)</span></button>
-                            <button type="button" class="tf-chip" data-tech="jenkins" data-note="work" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-work" aria-hidden="true"></span></span>Jenkins<span class="sr-only"> (실무 경력)</span></button>
-                            <button type="button" class="tf-chip" data-tech="gitlab" data-note="work" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-work" aria-hidden="true"></span></span>GitLab<span class="sr-only"> (실무 경력)</span></button>
-                        </div>
-                    </div>
-                    <div class="tf-row">
-                        <p class="label tf-label">Data</p>
-                        <div class="tf-chips">
-                            <button type="button" class="tf-chip" data-tech="mssql" data-note="work" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-work" aria-hidden="true"></span></span>MSSQL<span class="sr-only"> (실무 경력)</span></button>
-                            <button type="button" class="tf-chip" data-tech="dynamodb" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>DynamoDB<span class="sr-only"> (개인 프로젝트)</span></button>
-                            <button type="button" class="tf-chip" data-tech="mysql-rds" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>MySQL (Amazon RDS)<span class="sr-only"> (개인 프로젝트)</span></button>
-                        </div>
-                    </div>
-                    <div class="tf-row">
-                        <p class="label tf-label">Dev</p>
-                        <div class="tf-chips">
-                            <button type="button" class="tf-chip" data-tech="csharp" data-note="work" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-work" aria-hidden="true"></span></span>C#<span class="sr-only"> (실무 경력)</span></button>
-                            <button type="button" class="tf-chip" data-tech="react" data-note="work" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-work" aria-hidden="true"></span></span>React<span class="sr-only"> (실무 경력)</span></button>
-                            <button type="button" class="tf-chip" data-tech="kotlin-android" data-note="work" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-work" aria-hidden="true"></span></span>Kotlin · Android<span class="sr-only"> (실무 경력)</span></button>
-                            <button type="button" class="tf-chip" data-tech="java-spring" data-note="edu" aria-pressed="false">Java · Spring</button>
-                            <button type="button" class="tf-chip" data-tech="flask" aria-pressed="false"><span class="tf-dots"><span class="tf-dot tf-dot-proj" aria-hidden="true"></span></span>Flask<span class="sr-only"> (개인 프로젝트)</span></button>
-                        </div>
-                    </div>
+                <!-- 분류·칩은 data/skills.json, 점(●○)은 journey.json 경력 "skills"·projects.json "tags"로 자동 -->
+                <div class="tf-rows" id="skill-rows">
+                    <p class="muted">불러오는 중…</p>
                 </div>
                 <p class="tf-note" aria-live="polite" hidden></p>
             </div>
 
-            <!-- 프로젝트 일정표 (월 단위 로드맵)
-                 --start / --end = 몇 번째 달 칸인지 (1 = 2026년 9월). 막대는 CSS만으로 그려지고,
-                 script.js는 진행 중 막대를 이번 달까지 늘리고 '오늘' 선만 표시 -->
-            <div class="roadmap" style="--months: 6;" aria-label="프로젝트 일정표">
-                <div class="rm-axis" aria-hidden="true">
-                    <span data-month="2026-09"><em>2026</em>9월</span>
-                    <span data-month="2026-10"><em></em>10월</span>
-                    <span data-month="2026-11"><em></em>11월</span>
-                    <span data-month="2026-12"><em></em>12월</span>
-                    <span data-month="2027-01"><em>2027</em>1월</span>
-                    <span data-month="2027-02"><em></em>2월</span>
-                </div>
-                <ol class="rm-rows">
-                    <li class="rm-row rm-1 ongoing" data-ongoing="true" style="--start: 2; --end: 4;" data-tech="s3 cloudfront route53 acm lambda apigw dynamodb iam iam-least oidc terraform gha">
-                        <p class="rm-label"><strong>Cloud Resume Challenge</strong><small>2026.10.30 – 진행 중</small></p>
-                        <span class="rm-bar" aria-hidden="true"></span>
-                    </li>
-                    <li class="rm-row rm-2" style="--start: 4; --end: 4;" data-tech="s3 vmware linux dmz nftables fail2ban spf ssh-block prometheus grafana flask">
-                        <p class="rm-label"><strong>사내 IT 인프라 홈랩</strong><small>2026.12</small></p>
-                        <span class="rm-bar" aria-hidden="true"></span>
-                    </li>
-                    <li class="rm-row rm-4" style="--start: 3; --end: 3;" data-tech="terraform lambda cloudwatch prometheus grafana">
-                        <p class="rm-label"><strong>해커톤: NAT 이중화·통합 모니터링</strong><small>2026.11.02 – 11.04</small></p>
-                        <span class="rm-bar" aria-hidden="true"></span>
-                    </li>
-                    <li class="rm-row rm-3" style="--start: 1; --end: 2;" data-tech="mysql-rds">
-                        <p class="rm-label"><strong>하이브리드 DR 인프라 구축</strong><small>2026.09 – 10</small></p>
-                        <span class="rm-bar" aria-hidden="true"></span>
-                    </li>
-                </ol>
-                <!-- <span class="rm-today" hidden><span>오늘</span></span> -->
-            </div>
+            <!-- 프로젝트 일정표 (월 단위 로드맵): data/projects.json의 start·end로 script.js가 그림
+                 축 = 가장 이른 시작 달 ~ (이번 달·가장 늦은 끝 달 중 늦은 쪽) + 2개월, 진행 중(end: null)은 이번 달까지 -->
+            <div class="roadmap" id="roadmap" aria-label="프로젝트 일정표" hidden></div>
 
-            <!-- 프로젝트 카드: 한 줄에 하나씩, 최신순 -->
-            <div class="project-list">
-                <article class="card" data-tech="s3 vmware linux dmz nftables fail2ban spf ssh-block prometheus grafana flask">
-                    <div class="card-head">
-                        <p class="label">Project · Personal</p>
-                        <span class="meta">2026.12 – 진행 중</span>
-                    </div>
-                    <h3 class="card-title"><a href="/lab/index.html" data-popup="lab">사내 IT 인프라 홈랩 (DMZ 메일·보안·백업·모니터링)</a></h3>
-                    <p class="muted">VMware 2대로 DMZ와 내부망을 나누고, 메일(SPF)·SSH 차단·방화벽·백업·모니터링·사내 포털을 구축하고 적용 전후를 측정</p>
-                    <ul class="badges">
-                        <li>VMware</li>
-                        <li>Postfix</li>
-                        <li>fail2ban</li>
-                        <li>nftables</li>
-                        <li>Prometheus</li>
-                        <li>Grafana</li>
-                        <li>S3</li>
-                        <li>Flask</li>
-                    </ul>
-                    <!-- <p class="card-more"><a href="/lab/index.html" data-popup="lab">자세히 보기 →</a></p> -->
-                </article>
-
-                <article class="card" data-tech="s3 cloudfront route53 acm lambda apigw dynamodb iam iam-least oidc terraform gha">
-                    <div class="card-head">
-                        <p class="label">Project · Personal</p>
-                        <span class="meta">2026.10.30 – 진행 중</span>
-                    </div>
-                    <h3 class="card-title">Cloud Resume Challenge - hyebinjung.com</h3>
-                    <p class="muted">지금 보고 있는 이 사이트를 AWS 위에 직접 구축하고, 인프라 전체를 코드로 관리하는 프로젝트입니다.</p>
-                    <ul class="badges">
-                        <li>S3</li>
-                        <li>CloudFront</li>
-                        <li>ACM</li>
-                        <li>Route 53</li>
-                        <li>API Gateway</li>
-                        <li>Lambda</li>
-                        <li>DynamoDB</li>
-                        <li>IAM</li>
-                        <li>Terraform</li>
-                        <li>GitHub Actions</li>
-                        <li>pytest</li>
-                    </ul>
-                    <ol class="flow" aria-label="아키텍처 개요">
-                        <li><span>User</span> Browser</li>
-                        <li><span>HTTPS · CDN</span> CloudFront</li>
-                        <li><span>Origin · Storage</span> S3</li>
-                    </ol>
-                    <div class="detail">
-                        <ul>
-                            <li><strong>정적 사이트:</strong> S3(비공개) + CloudFront(OAC) + ACM(HTTPS) + Route 53 도메인</li>
-                            <li><strong>방문자 수 API:</strong> API Gateway(HTTP API, 스로틀링) → Lambda(Python) → DynamoDB(원자적 ADD 연산)</li>
-                            <li><strong>최소 권한 IAM:</strong> Lambda는 테이블 하나의 UpdateItem만 허용</li>
-                            <li><strong>IaC:</strong> Terraform으로 전체 인프라 관리, state는 S3 원격 저장 + 잠금</li>
-                            <li><strong>테스트:</strong> pytest + moto 유닛 테스트, 배포된 API 스모크 테스트</li>
-                            <li><strong>CI/CD:</strong> GitHub Actions + OIDC(액세스 키 없음), 테스트 통과 시에만 배포</li>
-                        </ul>
-                    </div>
-                    <div class="card-actions">
-                        <a class="btn-link" href="https://github.com/junghyebin/infra-resume" target="_blank" rel="noopener"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
-                    </div>
-                </article>
-                
-                <article class="card" data-tech="terraform lambda cloudwatch prometheus grafana">
-    <div class="card-head">
-        <p class="label">Project · KT Cloud 해커톤 (팀)</p>
-        <span class="meta">2026.11.02 – 11.04</span>
-    </div>
-    <h3 class="card-title"><a href="/hackathon/index.html" data-popup="hackathon" data-popup-title="NAT 단일 장애점 제거와 통합 모니터링 (해커톤)">NAT 단일 장애점 제거와 통합 모니터링 체계 구축</a></h3>
-    <p class="muted">다른 팀의 AWS 하이브리드 인프라를 3일 안에 분석해 NAT를 AZ별로 이중화하고, AWS·온프렘 모니터링을 Prometheus·Grafana로 통합한 6인 팀 프로젝트입니다.</p>
-    <ul class="badges">
-        <li>VPC · NAT Instance</li>
-        <li>Terraform</li>
-        <li>Lambda</li>
-        <li>EventBridge · SNS</li>
-        <li>CloudWatch</li>
-        <li>Prometheus</li>
-        <li>Grafana</li>
-        <li>Kiali</li>
-    </ul>
-    <div class="detail">
-        <ul>
-            <li><strong>NAT 이중화:</strong> AZ별 NAT Instance 1대 + 프라이빗 라우팅 테이블 분리, 장애 시 약 0.3초 내 반대편 NAT로 자동 전환</li>
-            <li><strong>자동 Failover:</strong> EventBridge가 EC2 상태 변경을 감지하면 Lambda가 라우트를 교체하고 SNS·Discord로 알림</li>
-            <li><strong>모니터링 통합:</strong> 지표를 Prometheus로 일원화, Grafana 알림(에러율 5% 초과)과 Kiali 토폴로지 연동</li>
-            <li><strong>비용:</strong> NAT Gateway 2대($86+) 대비 NAT Instance 2대 약 $9.5/월</li>
-            <li><strong>IaC:</strong> VPC·NAT·ALB·Lambda·SNS·알람을 Terraform으로 관리</li>
-        </ul>
-    </div>
-    <div class="card-actions">
-        <a class="btn-link" href="/hackathon/beaver-works-hackathon-report.pdf" target="_blank" rel="noopener"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" d="M3.5 1.5h6l3 3v10h-9z M9.5 1.5v3h3 M5.5 8h5 M5.5 10.5h5 M5.5 13h3"/></svg><span>발표자료</span></a>
-        <a class="btn-link" href="https://youtu.be/CXpMm-mIyaY" target="_blank" rel="noopener"><svg class="btn-ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="1" y="3" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path fill="currentColor" d="M6.7 5.9v4.2L10.4 8z"/></svg><span>시연 영상</span></a>
-    </div>
-</article>
-
-                <article class="card" data-tech="mysql-rds">
-                    <div class="card-head">
-                        <p class="label">Project · KT Cloud 기본 프로젝트 (팀)</p>
-                        <span class="meta">2026.09 – 10</span>
-                    </div>
-                    <h3 class="card-title">하이브리드 DR 인프라 구축</h3>
-                    <p class="muted">AWS 기반 재해 복구(DR) 인프라를 구성하는 팀 프로젝트로, DB 파트를 담당했습니다.</p>
-                    <ul class="badges">
-                        <li>Amazon RDS</li>
-                        <li>k6</li>
-                        <li>Kubernetes CronJob</li>
-                        <li>Git</li>
-                        <li>Notion</li>
-                    </ul>
-                    <div class="detail">
-                        <ul>
-                            <li>Amazon RDS 구성, 복제 및 장애 복구 테스트</li>
-                            <li>k6를 활용한 DB 부하 테스트</li>
-                            <li>Kubernetes CronJob 기반 DB 백업 자동화와 백업 실패 알람 구성</li>
-                            <li>팀 Git 저장소 관리(브랜치·PR), Notion으로 진행 상황 공유</li>
-                        </ul>
-                    </div>
-                </article>
+            <!-- 프로젝트 카드: data/projects.json 순서대로 한 줄에 하나씩, 누르면 상세 팝업(#projects/프로젝트id) -->
+            <div class="project-list" id="project-list">
+                <p class="muted">불러오는 중…</p>
             </div>
         </section>
 
-        <!-- ⑤ Blog : 글 목록은 posts.json, 그리는 코드는 script.js (2~3열) -->
+        <!-- ⑤ Blog : 글 목록은 data/posts.json, 그리는 코드는 script.js (2~3열) -->
         <section id="blog" class="section" aria-labelledby="blog-title">
             <h2 id="blog-title" class="section-title">Blog</h2>
             <div id="blog-list" class="post-list" aria-live="polite">
@@ -755,17 +377,24 @@
         </footer>
     </main>
 
-    <!-- 홈랩 "자세히 보기" 팝업: 같은 화면 위에 lab 페이지를 띄움 (JS가 꺼져 있으면 링크로 이동) -->
-    <dialog id="lab-popup" class="popup" aria-labelledby="lab-popup-title">
+    <!-- 프로젝트 상세 팝업: 주소 #projects/<id>. detail 페이지가 있으면 그 페이지의 <main>을 불러와 표시,
+         없으면 projects.json의 요약·기술·기간·링크로 구성 -->
+    <dialog id="project-popup" class="popup popup-project" role="dialog" aria-modal="true" aria-labelledby="project-popup-title">
         <div class="popup-head">
-            <h2 id="lab-popup-title" class="popup-title">사내 IT 인프라 홈랩</h2>
-            <a class="popup-newtab" href="/lab/index.html" target="_blank" rel="noopener">새 탭으로 열기 ↗</a>
+            <h2 id="project-popup-title" class="popup-title"></h2>
+            <a class="popup-newtab" target="_blank" rel="noopener" hidden>새 탭으로 열기 ↗</a>
             <button type="button" class="popup-close" aria-label="닫기">✕</button>
         </div>
-        <iframe class="popup-frame" title="사내 IT 인프라 홈랩 상세" loading="lazy"></iframe>
+        <div class="popup-body project-popup-body"></div>
     </dialog>
 
-    <!-- Blog 글 팝업: 카드를 누르면 posts.json의 content를 여기에 표시 -->
+    <!-- 팝업 안 이미지 크게 보기 -->
+    <dialog id="img-lightbox" class="lightbox" aria-label="이미지 크게 보기">
+        <button type="button" class="popup-close lightbox-close" aria-label="닫기">✕</button>
+        <img alt="">
+    </dialog>
+
+    <!-- Blog 글 팝업: 카드를 누르면 data/posts.json의 content를 여기에 표시 -->
     <dialog id="post-popup" class="popup popup-post" aria-labelledby="post-popup-title">
         <div class="popup-head">
             <h2 id="post-popup-title" class="popup-title"></h2>
@@ -778,7 +407,7 @@
         </div>
     </dialog>
 
-    <script src="script.js?v=20261210e"></script>
+    <script src="script.js?v=20261210f"></script>
 
 </body>
 

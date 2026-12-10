@@ -1665,7 +1665,7 @@ html[data-theme="night"] .journey .jr-cert { --kind: #a9b3bd; }
   }
 }
 
-/* ===== 홈랩 상세 팝업 (dialog + iframe) ===== */
+/* ===== 팝업 공통 (프로젝트 상세 · Blog 글) ===== */
 .popup {
   width: min(1100px, calc(100vw - 32px));
   height: min(88vh, 1000px);
@@ -1728,13 +1728,6 @@ html[data-theme="night"] .journey .jr-cert { --kind: #a9b3bd; }
 
 .popup-close:hover {
   border-color: var(--line-strong);
-}
-
-.popup-frame {
-  flex: 1;
-  width: 100%;
-  border: 0;
-  background: #fff;
 }
 
 body.popup-lock {
@@ -1841,5 +1834,166 @@ body.popup-lock {
 
   .popup-body {
     padding: 18px 18px 24px;
+  }
+}
+
+/* ===== 프로젝트 카드: 카드 아무 곳이나 눌러 상세 팝업 ===== */
+.project-card {
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.project-card:hover {
+  border-color: var(--line-strong);
+  transform: translateY(-2px);
+}
+
+.project-card .card-actions {
+  cursor: auto;
+}
+
+/* JSON을 불러오는 중·실패 안내 */
+.load-msg {
+  margin: 0;
+  list-style: none;
+}
+
+.journey > .load-msg {
+  padding: 8px 0;
+}
+
+/* ===== 프로젝트 상세 팝업 (#projects/<id>) ===== */
+.popup-project {
+  width: min(960px, calc(100vw - 32px));
+  height: min(88vh, 1000px);
+}
+
+/* 상세 페이지가 없는 프로젝트: 내용 길이만큼 */
+.popup-project.popup-simple {
+  height: fit-content;
+  max-height: min(86vh, 900px);
+}
+
+/* 상세 페이지(Shadow DOM 안)에 지금 테마 색을 넘겨줌 (크리스마스 ON/OFF·밤 모두 따라감) */
+.project-popup-body {
+  padding: 0;
+  overscroll-behavior: contain;
+  --site-accent: var(--accent);
+  --site-heading: var(--heading);
+  --site-text: var(--text);
+  --site-muted: var(--muted);
+  --site-line: var(--line);
+  --site-line-strong: var(--line-strong);
+  --site-card: var(--card);
+}
+
+.project-simple {
+  padding: 22px 28px 28px;
+}
+
+.project-simple .badges,
+.project-simple .flow,
+.project-simple .detail {
+  margin-top: 14px;
+}
+
+.popup-loading,
+.popup-error {
+  margin: 0;
+  padding: 28px;
+}
+
+.popup-error p {
+  margin: 0 0 10px;
+}
+
+.popup-error p:first-child {
+  color: var(--heading);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .popup-project[open] {
+    animation: popup-in 0.2s ease-out;
+  }
+
+  .popup-project[open]::backdrop {
+    animation: popup-fade 0.2s ease-out;
+  }
+}
+
+@keyframes popup-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes popup-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 모바일: 거의 전체 화면, 제목줄(닫기 버튼)은 위에 고정되고 본문만 스크롤 */
+@media (max-width: 640px) {
+  .popup-project,
+  .popup-project.popup-simple {
+    width: 100vw;
+    height: 100dvh;
+    max-height: none;
+  }
+
+  .popup-project .popup-newtab {
+    display: none;
+  }
+
+  .project-simple,
+  .popup-loading,
+  .popup-error {
+    padding: 18px 18px 24px;
+  }
+}
+
+/* ===== 팝업 안 이미지 크게 보기 ===== */
+.lightbox {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 28px;
+  border: 0;
+  background: transparent;
+  cursor: zoom-out;
+}
+
+.lightbox[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lightbox::backdrop {
+  background: rgba(21, 24, 29, 0.88);
+}
+
+.lightbox img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  cursor: default;
+}
+
+.lightbox-close {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  width: 42px;
+  height: 42px;
+  font-size: 1.1rem;
+}
+
+@media (max-width: 640px) {
+  .lightbox {
+    padding: 64px 10px 16px;
   }
 }

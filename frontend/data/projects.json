@@ -1,0 +1,92 @@
+[
+  {
+    "id": "lab",
+    "title": "사내 IT 인프라 홈랩 (DMZ 메일·보안·백업·모니터링)",
+    "short": "사내 IT 인프라 홈랩",
+    "type": "personal",
+    "start": "2026-12",
+    "end": null,
+    "nowText": "사내 IT 인프라 홈랩 구축 중",
+    "summary": "VMware 2대로 DMZ와 내부망을 나누고, 메일(SPF)·SSH 차단·방화벽·백업·모니터링·사내 포털을 구축하고 적용 전후를 측정",
+    "tags": ["s3", "vmware", "linux", "dmz", "nftables", "fail2ban", "spf", "ssh-block", "prometheus", "grafana", "flask"],
+    "badges": ["VMware", "Postfix", "fail2ban", "nftables", "Prometheus", "Grafana", "S3", "Flask"],
+    "featured": false,
+    "detail": "lab/index.html",
+    "color": 2
+  },
+  {
+    "id": "crc",
+    "title": "Cloud Resume Challenge - hyebinjung.com",
+    "short": "Cloud Resume Challenge",
+    "type": "personal",
+    "start": "2026-10-30",
+    "end": null,
+    "summary": "지금 보고 있는 이 사이트를 AWS 위에 직접 구축하고, 인프라 전체를 코드로 관리하는 프로젝트입니다.",
+    "tags": ["s3", "cloudfront", "route53", "acm", "lambda", "apigw", "dynamodb", "iam", "iam-least", "oidc", "terraform", "gha"],
+    "badges": ["S3", "CloudFront", "ACM", "Route 53", "API Gateway", "Lambda", "DynamoDB", "IAM", "Terraform", "GitHub Actions", "pytest"],
+    "flow": [
+      { "small": "User", "text": "Browser" },
+      { "small": "HTTPS · CDN", "text": "CloudFront" },
+      { "small": "Origin · Storage", "text": "S3" }
+    ],
+    "details": [
+      "**정적 사이트:** S3(비공개) + CloudFront(OAC) + ACM(HTTPS) + Route 53 도메인",
+      "**방문자 수 API:** API Gateway(HTTP API, 스로틀링) → Lambda(Python) → DynamoDB(원자적 ADD 연산)",
+      "**최소 권한 IAM:** Lambda는 테이블 하나의 UpdateItem만 허용",
+      "**IaC:** Terraform으로 전체 인프라 관리, state는 S3 원격 저장 + 잠금",
+      "**테스트:** pytest + moto 유닛 테스트, 배포된 API 스모크 테스트",
+      "**CI/CD:** GitHub Actions + OIDC(액세스 키 없음), 테스트 통과 시에만 배포"
+    ],
+    "link": [
+      { "label": "GitHub", "href": "https://github.com/junghyebin/infra-resume", "icon": "github" }
+    ],
+    "featured": true,
+    "color": 1
+  },
+  {
+    "id": "hackathon",
+    "title": "NAT 단일 장애점 제거와 통합 모니터링 체계 구축",
+    "short": "해커톤: NAT 이중화·통합 모니터링",
+    "type": "team",
+    "context": "KT Cloud 해커톤",
+    "start": "2026-11-02",
+    "end": "2026-11-04",
+    "summary": "다른 팀의 AWS 하이브리드 인프라를 3일 안에 분석해 NAT를 AZ별로 이중화하고, AWS·온프렘 모니터링을 Prometheus·Grafana로 통합한 6인 팀 프로젝트입니다.",
+    "tags": ["terraform", "lambda", "cloudwatch", "prometheus", "grafana"],
+    "badges": ["VPC · NAT Instance", "Terraform", "Lambda", "EventBridge · SNS", "CloudWatch", "Prometheus", "Grafana", "Kiali"],
+    "details": [
+      "**NAT 이중화:** AZ별 NAT Instance 1대 + 프라이빗 라우팅 테이블 분리, 장애 시 약 0.3초 내 반대편 NAT로 자동 전환",
+      "**자동 Failover:** EventBridge가 EC2 상태 변경을 감지하면 Lambda가 라우트를 교체하고 SNS·Discord로 알림",
+      "**모니터링 통합:** 지표를 Prometheus로 일원화, Grafana 알림(에러율 5% 초과)과 Kiali 토폴로지 연동",
+      "**비용:** NAT Gateway 2대($86+) 대비 NAT Instance 2대 약 $9.5/월",
+      "**IaC:** VPC·NAT·ALB·Lambda·SNS·알람을 Terraform으로 관리"
+    ],
+    "link": [
+      { "label": "발표자료", "href": "/hackathon/beaver-works-hackathon-report.pdf", "icon": "pdf" },
+      { "label": "시연 영상", "href": "https://youtu.be/CXpMm-mIyaY", "icon": "video" }
+    ],
+    "featured": false,
+    "detail": "hackathon/index.html",
+    "color": 4
+  },
+  {
+    "id": "dr",
+    "title": "하이브리드 DR 인프라 구축",
+    "short": "하이브리드 DR 인프라 구축",
+    "type": "team",
+    "context": "KT Cloud 기본 프로젝트",
+    "start": "2026-09",
+    "end": "2026-10",
+    "summary": "AWS 기반 재해 복구(DR) 인프라를 구성하는 팀 프로젝트로, DB 파트를 담당했습니다.",
+    "tags": ["mysql-rds"],
+    "badges": ["Amazon RDS", "k6", "Kubernetes CronJob", "Git", "Notion"],
+    "details": [
+      "Amazon RDS 구성, 복제 및 장애 복구 테스트",
+      "k6를 활용한 DB 부하 테스트",
+      "Kubernetes CronJob 기반 DB 백업 자동화와 백업 실패 알람 구성",
+      "팀 Git 저장소 관리(브랜치·PR), Notion으로 진행 상황 공유"
+    ],
+    "featured": false,
+    "color": 3
+  }
+]

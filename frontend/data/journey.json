@@ -1,0 +1,141 @@
+[
+  {
+    "id": "ktcloud",
+    "kind": "education",
+    "title": "KT Cloud 클라우드 인프라 과정",
+    "org": "KT Cloud",
+    "start": "2026-08",
+    "end": "2027-03",
+    "status": "수강 중",
+    "details": []
+  },
+  {
+    "id": "formationlabs",
+    "kind": "work",
+    "employment": "full-time",
+    "title": "R&D팀 프로",
+    "org": "포메이션랩스",
+    "area": "MES/WMS 개발·운영",
+    "location": "경남 창원",
+    "start": "2022-04",
+    "end": "2026-01",
+    "summary": "제조 현장의 MES·WMS를 개발하고, 운영 환경에서 발생하는 장애와 데이터 이슈에 대응했습니다.",
+    "details": [
+      {
+        "heading": "시스템 운영 및 장애 대응",
+        "items": [
+          "현장 시스템 이슈 대응 및 입출고 데이터 점검",
+          "재고 실사 불일치 발생 시 DB History 테이블을 역추적해 입고·이동·출고 처리 과정을 분석하고 원인 규명",
+          "SPC(통계적 공정 관리) 시스템에 DB 메일 기반 실시간 장애 알림 환경 구축"
+        ]
+      },
+      {
+        "heading": "배포 및 형상 관리",
+        "items": [
+          "GitLab 소스 관리, Jenkins 기반 운영 환경 배포 및 배포 후 정상 동작 확인",
+          "현장 PDA 단말용 Android APK 빌드·배포 (배포 전 교차 테스트 진행)"
+        ]
+      },
+      {
+        "heading": "시스템 개발",
+        "items": [
+          "창고 관리 시스템(WMS) PDA·Web 화면 개발 및 유지보수 (2024.06 – 2026.01)",
+          "공구(TMS)·설비(EMS)·생산(POM) 관리 시스템 DB 초기 세팅 및 Web 화면 개발 (2022.04 – 2025.09)",
+          "생산 운영 관리 시스템 로그인·기준 정보 관리 기능 고도화"
+        ]
+      },
+      {
+        "heading": "지식 공유",
+        "items": [
+          "Obsidian 기반 팀 기술 블로그 구축, 공통 UI 템플릿 표준화 및 문서화"
+        ]
+      }
+    ],
+    "badges": ["MSSQL", "C#", "React", "Kotlin", "Android", "GitLab", "Jenkins"],
+    "skills": ["mssql", "csharp", "react", "kotlin-android", "gitlab", "jenkins"]
+  },
+  {
+    "id": "green",
+    "kind": "education",
+    "title": "그린컴퓨터아카데미",
+    "start": "2021-06",
+    "end": "2021-12",
+    "summary": "자바 & 스프링 프레임워크 디지털실무자 양성과정",
+    "details": []
+  },
+  {
+    "id": "language",
+    "kind": "education",
+    "title": "어학연수 · 영국/필리핀",
+    "start": "2018-04",
+    "end": "2019-07",
+    "summary": "Kaplan International Languages (영국) · CG 어학원 (필리핀)",
+    "details": []
+  },
+  {
+    "id": "daegun",
+    "kind": "work",
+    "employment": "intern",
+    "title": "소프트웨어 개발 인턴",
+    "org": "대건테크",
+    "location": "경남 창원",
+    "start": "2017-09",
+    "end": "2017-12",
+    "summary": "3D프린트개발팀에서 3D 프린터 장비 제어용 HMI 소프트웨어 개발에 참여했습니다.",
+    "details": [
+      "C# 기반 HMI 로그 파일 기록 기능 개발",
+      "장비 조작용 Keypad UI 개발",
+      "3D ModelView 관련 코드 분석"
+    ]
+  },
+  {
+    "id": "engineer-ip",
+    "kind": "certification",
+    "title": "정보처리기사",
+    "org": "한국산업인력공단",
+    "start": "2016-07",
+    "end": null,
+    "details": []
+  },
+  {
+    "id": "mtek",
+    "kind": "work",
+    "employment": "intern",
+    "title": "연구개발 인턴",
+    "org": "엠텍글로벌",
+    "location": "경남 창원",
+    "start": "2015-07",
+    "end": "2015-08",
+    "details": [
+      "연구개발팀에서 국책과제 사업계획서 작성 지원"
+    ]
+  },
+  {
+    "id": "driver",
+    "kind": "certification",
+    "title": "2종 보통 운전면허",
+    "org": "경찰청(운전면허시험관리단)",
+    "start": "2014-07",
+    "end": null,
+    "badge": "자차 보유",
+    "details": []
+  },
+  {
+    "id": "kyungnam",
+    "kind": "education",
+    "title": "경남대학교",
+    "start": "2013-03",
+    "end": "2018-02",
+    "summary": "컴퓨터공학 학사 | 컴퓨터공학과",
+    "details": []
+  },
+  {
+    "id": "taekwondo",
+    "kind": "etc",
+    "title": "태권도 4단",
+    "org": "대한태권도협회",
+    "start": "2017-02",
+    "end": null,
+    "details": []
+  }
+]
