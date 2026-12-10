@@ -66,7 +66,7 @@
     ],
     "link": [
       { "label": "GitHub", "href": "https://github.com/prgrmany/team6-hybrid-autorecovery-platform", "icon": "github" },
-      { "label": "결과보고서", "href": "/minwon/minwon-project-report.pdf", "icon": "pdf" },
+      { "label": "발표자료", "href": "/minwon/minwon-project-report.pdf", "icon": "pdf" },
       { "label": "CI/CD 시연 영상", "href": "https://youtu.be/j-Qwlk8F5x4", "icon": "video" }
     ],
     "featured": false,
@@ -118,7 +118,7 @@
     ],
     "link": [
       { "label": "GitHub", "href": "https://github.com/ktcloud-basic-team02/hybrid-cloud-dr", "icon": "github" },
-      { "label": "결과보고서", "href": "/ha/ha-project-report.pdf", "icon": "pdf" },
+      { "label": "발표자료", "href": "/ha/ha-project-report.pdf", "icon": "pdf" },
       { "label": "시연 영상", "href": "https://youtu.be/9dFDZbt7a9o", "icon": "video" }
     ],
     "featured": false,
