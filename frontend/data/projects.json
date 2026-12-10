@@ -71,20 +71,23 @@
   },
   {
     "id": "dr",
-    "title": "하이브리드 DR 인프라 구축",
-    "short": "하이브리드 DR 인프라 구축",
+    "title": "AWS 고가용성(HA) 아키텍처 구축과 장애 주입 검증",
+    "short": "AWS HA 아키텍처·장애 주입 검증",
     "type": "team",
     "context": "KT Cloud 기본 프로젝트",
     "start": "2026-09",
     "end": "2026-10",
-    "summary": "AWS 기반 재해 복구(DR) 인프라를 구성하는 팀 프로젝트로, DB 파트를 담당했습니다.",
-    "tags": ["mysql-rds"],
-    "badges": ["Amazon RDS", "k6", "Kubernetes CronJob", "Git", "Notion"],
+    "summary": "한정 수량 향수 쇼핑몰을 가정해 서울 리전 2개 AZ(2a·2c)에 EKS·RDS Multi-AZ 서비스를 구축하고, 트래픽·파드·노드·AZ·DB 장애를 일으켜 서비스 연속성과 주문 정합성을 검증한 6인 팀 프로젝트입니다. 데이터베이스 파트를 메인으로 맡았고, 클라우드 아키텍처 구축을 보조했습니다.",
+    "tags": ["mysql-rds", "s3", "lambda", "cloudwatch"],
+    "badges": ["Amazon RDS Multi-AZ", "MySQL 8.4", "Amazon EKS", "Kubernetes CronJob", "S3", "EventBridge · Lambda · SNS", "CloudWatch"],
     "details": [
-      "Amazon RDS 구성, 복제 및 장애 복구 테스트",
-      "k6를 활용한 DB 부하 테스트",
-      "Kubernetes CronJob 기반 DB 백업 자동화와 백업 실패 알람 구성",
-      "팀 Git 저장소 관리(브랜치·PR), Notion으로 진행 상황 공유"
+      "**자동 장애 전환:** RDS Primary 강제 장애 시 약 35초 만에 자동 전환, 파드 재시작 0회 (서비스 중단 약 16초)",
+      "**정합성:** 장애 중 성공 주문을 DB와 건별 대조해 유실·중복·음수 재고 0건 확인",
+      "**백업:** CronJob 기반 S3 일일 백업 자동화, SHA256·크기 대조로 무결성 확인",
+      "**복원:** 삭제한 orders 테이블을 S3 덤프로 2.3초 만에 복원, 체크섬 일치"
+    ],
+    "link": [
+      { "label": "시연 영상", "href": "https://youtu.be/9dFDZbt7a9o", "icon": "video" }
     ],
     "featured": false,
     "color": 3
