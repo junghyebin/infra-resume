@@ -217,16 +217,43 @@ updateVisitorCount();
 
 // ===== Blog: posts.json 을 읽어 카드로 표시 =====
 // posts.json 형식: [{ "title": "...", "date": "YYYY-MM-DD", "summary": "...", "url": "https://..." }]
+// 소개 화면의 "최근 글" 카드(#latest-post)에는 가장 최신 글 1개를 표시
 (function () {
   const listEl = document.getElementById("blog-list");
-  if (!listEl) return;
+  const latestEl = document.getElementById("latest-post");
+  if (!listEl && !latestEl) return;
+
+  const EMPTY_TEXT = "아직 작성된 글이 없어요. 곧 첫 글로 찾아올게요!";
 
   function showMessage(text) {
-    listEl.replaceChildren();
-    const p = document.createElement("p");
-    p.className = "muted";
-    p.textContent = text;
-    listEl.appendChild(p);
+    [listEl, latestEl].forEach(function (el) {
+      if (!el) return;
+      el.replaceChildren();
+      const p = document.createElement("p");
+      p.className = "muted";
+      p.textContent = text;
+      el.appendChild(p);
+    });
+  }
+
+  // 최근 글 미리보기 (카드 전체가 #blog 링크이므로 안에는 링크를 넣지 않음)
+  function renderLatest(post) {
+    if (!latestEl) return;
+    latestEl.replaceChildren();
+    if (post.date) {
+      const time = document.createElement("time");
+      time.dateTime = post.date;
+      time.textContent = formatDate(post.date);
+      latestEl.appendChild(time);
+    }
+    const h3 = document.createElement("h3");
+    h3.textContent = post.title;
+    latestEl.appendChild(h3);
+    if (post.summary) {
+      const p = document.createElement("p");
+      p.textContent = post.summary;
+      latestEl.appendChild(p);
+    }
   }
 
   // "2026-12-01" → "2026.12.01"
@@ -235,6 +262,7 @@ updateVisitorCount();
   }
 
   function renderPosts(posts) {
+    if (!listEl) return;
     const ul = document.createElement("ul");
     posts.forEach(function (post) {
       const li = document.createElement("li");
@@ -285,13 +313,14 @@ updateVisitorCount();
         });
 
       if (posts.length === 0) {
-        showMessage("아직 작성된 글이 없어요. 곧 첫 글로 찾아올게요!");
+        showMessage(EMPTY_TEXT);
         return;
       }
       renderPosts(posts);
+      renderLatest(posts[0]);
     } catch (error) {
       console.error("블로그 글 목록을 불러오지 못했습니다:", error);
-      showMessage("아직 작성된 글이 없어요. 곧 첫 글로 찾아올게요!");
+      showMessage(EMPTY_TEXT);
     }
   }
 
@@ -345,4 +374,145 @@ updateVisitorCount();
   });
 
   sync();
+})();
+
+
+// ===== 크리스마스 눈 (canvas 하나) =====
+// - 눈송이 36개(좁은 화면 18개): 크기·투명도·속도 제각각, 큰 눈송이는 흐리게(원근감), 좌우로 미세하게 흔들림
+// - 미리 그려 둔 눈송이 이미지 2장(선명/흐림)을 drawImage로만 그려서 가볍게
+// - 테마 OFF·탭이 안 보일 때는 멈춤, 움직임 줄이기 설정이면 정지된 한 장면만 그림
+(function () {
+  const canvas = document.getElementById("xmas-snow");
+  if (!canvas || !canvas.getContext) return;
+
+  const ctx = canvas.getContext("2d");
+  const body = document.body;
+  const root = document.documentElement;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const THEME_CLASS = "theme-christmas";
+
+  let flakes = [];
+  let width = 0;
+  let height = 0;
+  let rafId = 0;
+  let lastTime = 0;
+  let sprites = null;
+
+  // 눈송이 이미지: 낮에는 은은한 회청색(아이보리 바탕에서도 보이게), 밤에는 따뜻한 흰색
+  function makeSprite(size, blur, color) {
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    const g = c.getContext("2d");
+    const r = size / 2;
+    const grad = g.createRadialGradient(r, r, 0, r, r, r);
+    grad.addColorStop(0, color + "1)");
+    grad.addColorStop(blur ? 0.15 : 0.55, color + (blur ? "0.7)" : "0.95)"));
+    grad.addColorStop(1, color + "0)");
+    g.fillStyle = grad;
+    g.beginPath();
+    g.arc(r, r, r, 0, Math.PI * 2);
+    g.fill();
+    return c;
+  }
+
+  function buildSprites() {
+    const night = root.getAttribute("data-theme") === "night";
+    const color = night ? "rgba(255, 250, 240, " : "rgba(176, 190, 210, ";
+    sprites = { sharp: makeSprite(32, false, color), soft: makeSprite(64, true, color) };
+  }
+
+  function rand(min, max) {
+    return min + Math.random() * (max - min);
+  }
+
+  function makeFlake(randomY) {
+    const r = rand(0.8, 3.2);
+    return {
+      x: rand(0, width),
+      y: randomY ? rand(0, height) : rand(-40, -10),
+      r: r,
+      soft: r > 2.4,                     // 큰 눈송이는 흐리게 = 가까이 있는 느낌
+      speed: rand(10, 28) * (0.6 + r / 4), // px/초, 큰 눈송이가 조금 더 빠름
+      alpha: rand(0.35, 0.85),
+      sway: rand(6, 18),                 // 좌우 흔들림 폭
+      swaySpeed: rand(0.25, 0.6),
+      phase: rand(0, Math.PI * 2)
+    };
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const count = width < 640 ? 18 : 36;
+    flakes = [];
+    for (let i = 0; i < count; i++) flakes.push(makeFlake(true));
+  }
+
+  function draw(time) {
+    ctx.clearRect(0, 0, width, height);
+    for (const f of flakes) {
+      const x = f.x + Math.sin(time / 1000 * f.swaySpeed + f.phase) * f.sway;
+      const img = f.soft ? sprites.soft : sprites.sharp;
+      const size = f.soft ? f.r * 5 : f.r * 2.6;
+      ctx.globalAlpha = f.alpha;
+      ctx.drawImage(img, x - size / 2, f.y - size / 2, size, size);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function step(time) {
+    const dt = Math.min((time - lastTime) / 1000, 0.05);  // 탭 복귀 등으로 큰 간격이 생겨도 튀지 않게
+    lastTime = time;
+    for (const f of flakes) {
+      f.y += f.speed * dt;
+      if (f.y - f.r * 3 > height) Object.assign(f, makeFlake(false));
+    }
+    draw(time);
+    rafId = requestAnimationFrame(step);
+  }
+
+  function active() {
+    return body.classList.contains(THEME_CLASS) && !document.hidden;
+  }
+
+  function stop() {
+    cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
+
+  function start() {
+    stop();
+    if (!active()) {
+      ctx.clearRect(0, 0, width, height);
+      return;
+    }
+    if (reduceMotion.matches) {
+      draw(0);  // 움직임 없이 정지된 한 장면만
+      return;
+    }
+    lastTime = performance.now();
+    rafId = requestAnimationFrame(step);
+  }
+
+  buildSprites();
+  resize();
+  start();
+
+  let resizeTimer = 0;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { resize(); start(); }, 200);
+  });
+  document.addEventListener("visibilitychange", start);
+  reduceMotion.addEventListener("change", start);
+
+  // 테마 ON/OFF(body class), 낮/밤(html data-theme)이 바뀌면 다시 시작
+  new MutationObserver(start).observe(body, { attributes: true, attributeFilter: ["class"] });
+  new MutationObserver(function () { buildSprites(); start(); })
+    .observe(root, { attributes: true, attributeFilter: ["data-theme"] });
 })();
