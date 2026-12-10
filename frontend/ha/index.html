@@ -122,7 +122,7 @@ footer{margin-top:64px;color:var(--mute);font-size:13px;border-top:1px solid var
 <section class="hero">
 <span class="eyebrow">PROJECT · KT CLOUD 기본 프로젝트 (팀 6인) · 2026.10</span>
 <h1>AWS 고가용성(HA) 아키텍처<br>구축과 장애 주입 검증</h1>
-<p class="lead">한정 수량 향수 쇼핑몰을 가정해 서울 리전 2개 AZ(2a·2c)에 EKS·RDS Multi-AZ 서비스를 구축하고, 트래픽·파드·노드·AZ·DB 장애를 일으켜 서비스 연속성과 주문 정합성을 검증했습니다. 저는 <b>데이터베이스 파트를 메인</b>으로 맡았고, <b>클라우드 아키텍처 구축을 보조</b>했습니다.</p>
+<p class="lead">한정 수량 향수 쇼핑몰을 가정해 서울 리전 2개 AZ(2a·2c)에 EKS·RDS Multi-AZ 서비스를 구축하고, 트래픽·파드·노드·AZ·DB 장애를 일으켜 서비스 연속성과 주문 정합성을 검증했습니다. 저는 <b>데이터베이스 파트를 메인</b>으로 맡았습니다.</p>
 <div class="badges"><span class="badge">Amazon RDS Multi-AZ</span><span class="badge">MySQL 8.4</span><span class="badge">Amazon EKS</span><span class="badge">Kubernetes CronJob</span><span class="badge">S3</span><span class="badge">EventBridge · Lambda · SNS</span><span class="badge">CloudWatch</span></div>
 <div class="bento">
 <div class="stat hl"><div class="k">DB FAILOVER</div><div class="v">~35<small>초</small></div><div class="d">RDS Primary 강제 장애 후 자동 전환, 파드 재시작 0회</div></div>
@@ -142,7 +142,6 @@ footer{margin-top:64px;color:var(--mute);font-size:13px;border-top:1px solid var
 <div class="card"><table>
 <tr><th>구분</th><th>내용</th></tr>
 <tr><td><b>데이터베이스</b><br>메인 (박진호님 보조)</td><td>RDS Multi-AZ 구성, 용도별 계정·권한 분리, 백업 자동화, 장애 전환·정합성 검증</td></tr>
-<tr><td><b>클라우드 아키텍처</b><br>보조 (김영배님 메인)</td><td>VPC 3계층(Public / Private-APP / Private-DB)·2 AZ 네트워크, ALB·Target Group 연결, RDS 이벤트 메일 알림, CloudWatch 부하·알림 확인</td></tr>
 <tr><td><b>장애 시나리오 시연</b></td><td>박진호님과 공동</td></tr>
 <tr><td>다른 파트</td><td>컨테이너 박진호·양희연, IaC 오영빈·김영배, 보안 정재우·오영빈, 모니터링 정재우, 개발 양희연</td></tr>
 </table></div>

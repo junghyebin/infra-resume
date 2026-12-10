@@ -69,6 +69,7 @@
     "link": [
       { "label": "GitHub", "href": "https://github.com/prgrmany/team6-hybrid-autorecovery-platform", "icon": "github" },
       { "label": "발표자료", "href": "/minwon/minwon-project-report.pdf", "icon": "pdf" },
+      { "label": "팀 시연 영상", "href": "https://youtu.be/oWAY5qsOkGA", "icon": "video" },
       { "label": "CI/CD 시연 영상", "href": "https://youtu.be/j-Qwlk8F5x4", "icon": "video" }
     ],
     "featured": false,
@@ -110,7 +111,7 @@
     "context": "KT Cloud 기본 프로젝트",
     "start": "2026-10",
     "end": "2026-10",
-    "role": "데이터베이스 (메인) · 클라우드 아키텍처 (보조)",
+    "role": "데이터베이스",
     "summary": "EKS·RDS Multi-AZ 쇼핑몰에 파드·노드·AZ·DB 장애를 주입해 서비스 연속성과 주문 정합성을 검증한 6인 팀 프로젝트입니다.",
     "tags": ["mysql-rds", "s3", "lambda", "cloudwatch"],
     "badges": ["Amazon RDS Multi-AZ", "MySQL 8.4", "Amazon EKS", "Kubernetes CronJob", "S3", "EventBridge · Lambda · SNS", "CloudWatch"],
