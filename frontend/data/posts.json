@@ -33,42 +33,56 @@
         "date": "2026-11-22",
         "name": "우지커피 창원센트럴아이파크점",
         "address": "경남 창원시 성산구 동산로 153 123동 105호",
-        "photos": [],
+        "photos": [
+          "/blog/img/oozy-1.jpg"
+        ],
         "memo": "깻페라떼 생각보다 너무 맛있음"
       },
       {
         "date": "2026-11-21",
         "name": "푸떼즈",
         "address": "경남 창원시 진해구 속천로 71",
-        "photos": [],
+        "photos": [
+          "/blog/img/foutaises-1.jpg"
+        ],
         "memo": "내가 좋아하는 식물 많은 카페"
       },
       {
         "date": "2026-11-21",
         "name": "더게러지",
         "address": "경남 창원시 진해구 진해대로 317",
-        "photos": [],
+        "photos": [
+          "/blog/img/garage-1.jpg"
+        ],
         "memo": "두번 방문! 미국 산장느낌 카페"
       },
       {
         "date": "2026-11-20",
         "name": "콘띠 창원 가로수길",
         "address": "경남 창원시 성산구 창이대로460번길 13 202호",
-        "photos": [],
+        "photos": [
+          "/blog/img/contty-1.jpg"
+        ],
         "memo": "맛있고 편안한 카페 진짜 여러번 방문함"
       },
       {
         "date": "2026-11-07",
         "name": "솔러스",
         "address": "경상남도 김해시 가야로147번길 5",
-        "photos": [],
+        "photos": [
+          "/blog/img/solace-1.jpg",
+          "/blog/img/solace-2.jpg"
+        ],
         "memo": "무화과 잼 잠봉 샌드위치 너무 맛있음 그리고 굿즈 너무 귀여운데 이제 안판다고 하심"
       },
       {
         "date": "2026-11-03",
         "name": "NEXTHOUSE BROTHER COFFEE",
         "address": "경남 창원시 성산구 외동반림로248번길 29 1층",
-        "photos": [],
+        "photos": [
+          "/blog/img/nexthouse-1.jpg",
+          "/blog/img/nexthouse-2.jpg"
+        ],
         "memo": "새로 생겼는데 층고가 높고 음료도 괜찮음! 11~12월에 4번정도 방문함"
       }
     ]
@@ -82,14 +96,24 @@
         "date": "2026-12-07",
         "name": "인사이드 커피",
         "address": "경상남도 창원시 의창구 퇴촌로25번길 10-20",
-        "photos": [],
+        "photos": [
+          "/blog/img/inside-1.jpg",
+          "/blog/img/inside-2.jpg",
+          "/blog/img/inside-3.jpg",
+          "/blog/img/inside-4.jpg"
+        ],
         "memo": "카공하기 좋은 카페"
       },
       {
         "date": "2026-12-05",
         "name": "엣지우드",
         "address": "경남 창원시 의창구 의창대로299번길 1 1층",
-        "photos": [],
+        "photos": [
+          "/blog/img/edgewood-1.jpg",
+          "/blog/img/edgewood-2.jpg",
+          "/blog/img/edgewood-3.jpg",
+          "/blog/img/edgewood-4.jpg"
+        ],
         "memo": "웨이팅 있을 경우 1시간 반으로 제한됨"
       }
     ]
