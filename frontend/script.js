@@ -641,6 +641,8 @@ const site = {
 // posts.json 형식: [{ "title": "...", "date": "YYYY-MM-DD", "summary": "...", "url": "https://...", "draft": true(선택) }]
 // "draft": true 인 글은 Blog 화면과 About Me 모두에서 제외, "example": true 인 글은 Blog 화면에만 표시
 // "content": ["문단", "## 소제목", ...] 이 있으면 카드를 눌렀을 때 팝업으로 내용 표시, 없으면 url을 새 탭으로
+// "tag": "제빵" | "카페" → 카드 위 칩 (태그별 색), "entries": [{ date, name, photo, memo, rating(0~5), example? }]
+//   → 팝업 안에 항목 카드로 쌓임 (photo가 비어 있으면 사진 자리만 표시). 항목 추가는 entries 배열에 넣기만 하면 됨
 // 소개 화면의 "최근 글" 카드(#latest-post)에는 가장 최신 글 1개를 표시
 (function () {
   const listEl = document.getElementById("blog-list");
@@ -713,12 +715,13 @@ const site = {
     time.dateTime = post.date || "";
     const body = postDlg.querySelector(".post-popup-content");
     body.replaceChildren();
-    post.content.forEach(function (line) {
+    (Array.isArray(post.content) ? post.content : []).forEach(function (line) {
       const text = String(line);
       const el = document.createElement(text.indexOf("## ") === 0 ? "h3" : "p");
       el.textContent = text.indexOf("## ") === 0 ? text.slice(3) : text;
       body.appendChild(el);
     });
+    if (Array.isArray(post.entries) && post.entries.length) body.appendChild(renderEntries(post.entries));
     const more = postDlg.querySelector(".post-popup-more");
     const okUrl = typeof post.url === "string" && /^https?:\/\//.test(post.url);
     more.hidden = !okUrl;
@@ -729,9 +732,88 @@ const site = {
     postDlg.querySelector(".popup-close").focus();
   }
 
+  // ----- 글 안의 항목 카드 (날짜 / 이름 / 사진 1장 / 한 줄 메모 / 별점) -----
+  function renderEntries(entries) {
+    const list = document.createElement("ul");
+    list.className = "entry-list";
+    entries.forEach(function (item) {
+      if (!item || !item.name) return;
+      const li = document.createElement("li");
+      li.className = "entry";
+
+      const photo = document.createElement("div");
+      photo.className = "entry-photo";
+      const src = typeof item.photo === "string" ? item.photo.trim() : "";
+      if (src && (/^https?:\/\//.test(src) || src.charAt(0) === "/")) {
+        const img = document.createElement("img");
+        img.src = src;
+        img.alt = item.name;
+        img.loading = "lazy";
+        photo.appendChild(img);
+      } else {
+        photo.classList.add("is-empty");
+        photo.textContent = "사진 준비 중";
+      }
+      li.appendChild(photo);
+
+      const info = document.createElement("div");
+      info.className = "entry-info";
+      const top = document.createElement("p");
+      top.className = "entry-top";
+      if (item.date) {
+        const time = document.createElement("time");
+        time.dateTime = item.date;
+        time.textContent = formatDate(item.date);
+        top.appendChild(time);
+      }
+      if (item.example) {
+        const ex = document.createElement("span");
+        ex.className = "entry-example";
+        ex.textContent = "예시";
+        top.appendChild(ex);
+      }
+      info.appendChild(top);
+
+      const name = document.createElement("h3");
+      name.className = "entry-name";
+      name.textContent = item.name;
+      info.appendChild(name);
+
+      const score = Math.max(0, Math.min(5, Math.round(Number(item.rating) || 0)));
+      const stars = document.createElement("p");
+      stars.className = "entry-stars";
+      stars.setAttribute("aria-label", "만족도 5점 중 " + score + "점");
+      stars.textContent = "★★★★★".slice(0, score);
+      const rest = document.createElement("span");
+      rest.setAttribute("aria-hidden", "true");
+      rest.textContent = "★★★★★".slice(score);
+      stars.appendChild(rest);
+      info.appendChild(stars);
+
+      if (item.memo) {
+        const memo = document.createElement("p");
+        memo.className = "entry-memo";
+        memo.textContent = item.memo;
+        info.appendChild(memo);
+      }
+      li.appendChild(info);
+      list.appendChild(li);
+    });
+    return list;
+  }
+
+  // 글 태그 → 칩 색 구분용 클래스
+  const TAG_CLASS = { "제빵": "post-tag-bake", "카페": "post-tag-cafe" };
+
   // "2026-12-01" → "2026.12.01"
   function formatDate(value) {
     return String(value).replace(/-/g, ".");
+  }
+
+  // 팝업으로 열 내용(문단 또는 항목 카드)이 있는 글
+  function hasBody(post) {
+    return (Array.isArray(post.content) && post.content.length > 0) ||
+      (Array.isArray(post.entries) && post.entries.length > 0);
   }
 
   function renderPosts(posts) {
@@ -749,15 +831,15 @@ const site = {
         article.appendChild(time);
       }
 
-      if (post.example) {
+      if (post.tag || post.example) {
         const tag = document.createElement("span");
-        tag.className = "post-tag";
-        tag.textContent = "예시";
+        tag.className = "post-tag" + (post.tag && TAG_CLASS[post.tag] ? " " + TAG_CLASS[post.tag] : "");
+        tag.textContent = post.tag || "예시";
         article.insertBefore(tag, article.firstChild);
       }
 
       const h3 = document.createElement("h3");
-      if (Array.isArray(post.content) && post.content.length) {
+      if (hasBody(post)) {
         // 내용이 있는 글: 카드를 누르면 팝업
         const btn = document.createElement("button");
         btn.type = "button";
@@ -798,8 +880,7 @@ const site = {
       .filter(function (p) {
         if (!p) return false;
         const hasUrl = typeof p.url === "string" && /^https?:\/\//.test(p.url);
-        const hasContent = Array.isArray(p.content) && p.content.length > 0;
-        return !p.draft && p.title && (hasUrl || hasContent);
+        return !p.draft && p.title && (hasUrl || hasBody(p));
       })
       .sort(function (a, b) {
         return (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0);

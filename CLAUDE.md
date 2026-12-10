@@ -51,7 +51,7 @@
 ## 3. Menu (화면) 순서
 1. About Me (`#home`, 메뉴 이름은 영어로 통일): 정혜빈 (Jung Hyebin) | IT Infrastructure & Security Engineer (이메일·LinkedIn·GitHub는 히어로 카드에)
 2. **Journey** → Skills & Projects (`#projects`, 별도 Skills·Contact 메뉴·화면 없음, 예전 `#skills`는 `#projects`로)
-3. `Personal` 묶음 아래 Blog: `data/posts.json`의 `{title, date, summary, content?, url?, draft?, example?}` 목록(draft 제외)을 최신순 카드로. `content`(문단 배열, "## "는 소제목)가 있으면 카드를 눌러 `#post-popup` 팝업으로 읽고, 없으면 `url`을 새 탭으로. `example` 글은 "예시" 표시, About Me Latest Post에서 제외. 못 불러오면 "아직 작성된 글이 없어요. 곧 첫 글로 찾아올게요!"
+3. `Personal` 묶음 아래 Blog: `data/posts.json`의 `{title, date, tag?, summary?, content?, entries?, url?, draft?, example?}` 목록(draft 제외)을 최신순 카드로. `tag`("제빵"·"카페")는 색이 다른 칩(`post-tag-bake`·`post-tag-cafe`), `entries`는 `{date, name, photo, memo, rating(1~5), example?}` 항목 카드(사진 없으면 "사진 준비 중")로 팝업에 표시, 추가는 JSON만 수정. `content`(문단 배열, "## "는 소제목)나 `entries`가 있으면 카드를 눌러 `#post-popup` 팝업으로 읽고, 없으면 `url`을 새 탭으로. `example` 글은 "예시" 표시, About Me Latest Post에서 제외. 못 불러오면 "아직 작성된 글이 없어요. 곧 첫 글로 찾아올게요!"
 - **Journey (`#journey`):** 경력·교육·자격증을 하나의 세로 타임라인(시작 시점 최신순)으로. 예전 주소 `#experience`·`#education`·`#certification`은 `#journey`로 연결
   - 필터 버튼 전체 / 경력 / 교육 / 자격증 (`aria-pressed`, 기본 "전체")
   - 경력 = 큰 카드(포메이션랩스 가장 강조), 교육 = 작은 카드(KT Cloud는 "수강 중"), 자격증 = 한 줄 카드. 종류별 점 색·라벨로 구분
@@ -66,7 +66,7 @@
   - 프로젝트 팝업 `<dialog id="project-popup">`: 카드·"자세히 보기"·Featured에서 열림, 주소 `#projects/<id>`(직접 진입·뒤로 가기로 닫힘)
     - `detail`이 있으면 상세 페이지를 fetch해 `main`만 Shadow DOM에 넣음(상대 경로 보정, 사이트 테마 색 적용), 없으면 summary·태그·기간·링크로 간단 팝업
     - ✕·Esc·바깥 클릭으로 닫기, 스크롤 잠금, 포커스 가둠·복귀, 실패 시 "내용을 불러오지 못했어요" + 상세 페이지 링크
-    - 이미지는 `#img-lightbox`로 크게 보기. 데스크톱 최대 960px, 모바일 전체 화면, reduced-motion이면 애니메이션 없음
+    - 이미지는 `#img-lightbox`로 크게 보기. 데스크톱 최대 1240px·높이 94vh(상세 페이지 없는 간단 팝업·Blog 글 팝업은 960px), 모바일 전체 화면, reduced-motion이면 애니메이션 없음
 - 푸터(모든 화면 공통): 방문자 수 `<span id="visitor-count">` (id 변경 금지)
 
 ## 4. Technical Requirements
