@@ -449,91 +449,105 @@
         <!-- ④ Projects: 2열 -->
         <section id="projects" class="section" aria-labelledby="projects-title">
             <h2 id="projects-title" class="section-title">Projects</h2>
-            <div class="grid grid-2">
-                <article class="card">
-                    <div class="card-head">
-                        <p class="label">Project · Personal</p>
-                        <span class="meta"><a href="https://hyebinjung.com" target="_blank" rel="noopener">hyebinjung.com</a></span>
+            <!-- 최신순 연혁 (왼쪽 기간·오른쪽 카드, Experience와 같은 형식) -->
+            <ol class="timeline">
+                <li class="tl-item">
+                    <div class="tl-date">
+                        <span>2026.10 – 진행 중</span>
+                        <span class="muted">개인</span>
                     </div>
-                    <h3 class="card-title">Cloud Resume Challenge — hyebinjung.com</h3>
-                    <p class="muted">지금 보고 있는 이 사이트를 AWS 위에 직접 구축하고, 인프라 전체를 코드로 관리하는 프로젝트입니다.</p>
-                    <ul class="badges">
-                        <li>S3</li>
-                        <li>CloudFront</li>
-                        <li>ACM</li>
-                        <li>Route 53</li>
-                        <li>API Gateway</li>
-                        <li>Lambda</li>
-                        <li>DynamoDB</li>
-                        <li>IAM</li>
-                        <li>Terraform</li>
-                        <li>GitHub Actions</li>
-                        <li>pytest</li>
-                    </ul>
-                    <ol class="flow" aria-label="아키텍처 개요">
-                        <li><span>User</span> Browser</li>
-                        <li><span>HTTPS · CDN</span> CloudFront</li>
-                        <li><span>Origin · Storage</span> S3</li>
-                    </ol>
-                    <div class="detail">
-                        <ul>
-                            <li><strong>정적 사이트:</strong> S3(비공개) + CloudFront(OAC) + ACM(HTTPS) + Route 53 도메인</li>
-                            <li><strong>방문자 수 API:</strong> API Gateway(HTTP API, 스로틀링) → Lambda(Python) → DynamoDB(원자적 ADD 연산)</li>
-                            <li><strong>최소 권한 IAM:</strong> Lambda는 테이블 하나의 UpdateItem만 허용</li>
-                            <li><strong>IaC:</strong> Terraform으로 전체 인프라 관리, state는 S3 원격 저장 + 잠금</li>
-                            <li><strong>테스트:</strong> pytest + moto 유닛 테스트, 배포된 API 스모크 테스트</li>
-                            <li><strong>CI/CD:</strong> GitHub Actions + OIDC(액세스 키 없음), 테스트 통과 시에만 배포</li>
-                        </ul>
+                        <article class="card">
+                            <div class="card-head">
+                                <p class="label">Project · Personal</p>
+                                <span class="meta"><a href="https://hyebinjung.com" target="_blank" rel="noopener">hyebinjung.com</a></span>
+                            </div>
+                            <h3 class="card-title">Cloud Resume Challenge — hyebinjung.com</h3>
+                            <p class="muted">지금 보고 있는 이 사이트를 AWS 위에 직접 구축하고, 인프라 전체를 코드로 관리하는 프로젝트입니다.</p>
+                            <ul class="badges">
+                                <li>S3</li>
+                                <li>CloudFront</li>
+                                <li>ACM</li>
+                                <li>Route 53</li>
+                                <li>API Gateway</li>
+                                <li>Lambda</li>
+                                <li>DynamoDB</li>
+                                <li>IAM</li>
+                                <li>Terraform</li>
+                                <li>GitHub Actions</li>
+                                <li>pytest</li>
+                            </ul>
+                            <ol class="flow" aria-label="아키텍처 개요">
+                                <li><span>User</span> Browser</li>
+                                <li><span>HTTPS · CDN</span> CloudFront</li>
+                                <li><span>Origin · Storage</span> S3</li>
+                            </ol>
+                            <div class="detail">
+                                <ul>
+                                    <li><strong>정적 사이트:</strong> S3(비공개) + CloudFront(OAC) + ACM(HTTPS) + Route 53 도메인</li>
+                                    <li><strong>방문자 수 API:</strong> API Gateway(HTTP API, 스로틀링) → Lambda(Python) → DynamoDB(원자적 ADD 연산)</li>
+                                    <li><strong>최소 권한 IAM:</strong> Lambda는 테이블 하나의 UpdateItem만 허용</li>
+                                    <li><strong>IaC:</strong> Terraform으로 전체 인프라 관리, state는 S3 원격 저장 + 잠금</li>
+                                    <li><strong>테스트:</strong> pytest + moto 유닛 테스트, 배포된 API 스모크 테스트</li>
+                                    <li><strong>CI/CD:</strong> GitHub Actions + OIDC(액세스 키 없음), 테스트 통과 시에만 배포</li>
+                                </ul>
+                            </div>
+                            <p class="card-more"><a href="https://github.com/junghyebin/infra-resume" target="_blank" rel="noopener">GitHub 저장소 ↗</a></p>
+                        </article>
+                </li>
+                <li class="tl-item">
+                    <div class="tl-date">
+                        <span>2026.12</span>
+                        <span class="muted">개인</span>
                     </div>
-                    <p class="card-more"><a href="https://github.com/junghyebin/infra-resume" target="_blank" rel="noopener">GitHub 저장소 ↗</a></p>
-                </article>
-
-                <article class="card">
-                    <div class="card-head">
-                        <p class="label">Project · KT Cloud 기본 프로젝트 (팀)</p>
-                        <span class="meta">2026.10 완료</span>
+                        <article class="card">
+                            <div class="card-head">
+                                <p class="label">Project · Personal</p>
+                            </div>
+                            <h3 class="card-title"><a href="/lab/index.html">사내 IT 인프라 홈랩 (DMZ 메일·보안·백업·모니터링)</a></h3>
+                            <p class="muted">VMware 2대로 DMZ와 내부망을 나누고, 메일(SPF)·SSH 차단·방화벽·백업·모니터링·사내 포털을 구축하고 적용 전후를 측정</p>
+                            <ul class="badges">
+                                <li>VMware</li>
+                                <li>Postfix</li>
+                                <li>fail2ban</li>
+                                <li>nftables</li>
+                                <li>Prometheus</li>
+                                <li>Grafana</li>
+                                <li>S3</li>
+                                <li>Flask</li>
+                            </ul>
+                            <p class="card-more"><a href="/lab/index.html">자세히 보기 →</a></p>
+                        </article>
+                </li>
+                <li class="tl-item">
+                    <div class="tl-date">
+                        <span>2026.10</span>
+                        <span class="muted">팀 · 완료</span>
                     </div>
-                    <h3 class="card-title">하이브리드 DR 인프라 구축</h3>
-                    <p class="muted">AWS 기반 재해 복구(DR) 인프라를 구성하는 팀 프로젝트로, DB 파트를 담당했습니다.</p>
-                    <ul class="badges">
-                        <li>Amazon RDS</li>
-                        <li>k6</li>
-                        <li>Kubernetes CronJob</li>
-                        <li>Git</li>
-                        <li>Notion</li>
-                    </ul>
-                    <div class="detail">
-                        <ul>
-                            <li>Amazon RDS 구성, 복제 및 장애 복구 테스트</li>
-                            <li>k6를 활용한 DB 부하 테스트</li>
-                            <li>Kubernetes CronJob 기반 DB 백업 자동화와 백업 실패 알람 구성</li>
-                            <li>팀 Git 저장소 관리(브랜치·PR), Notion으로 진행 상황 공유</li>
-                        </ul>
-                    </div>
-                </article>
-
-                <article class="card">
-                    <div class="card-head">
-                        <p class="label">Project · Personal</p>
-                        <span class="meta">2026.12</span>
-                    </div>
-                    <h3 class="card-title"><a href="/lab/index.html">사내 IT 인프라 홈랩 (DMZ 메일·보안·백업·모니터링)</a></h3>
-                    <p class="muted">VMware 2대로 DMZ와 내부망을 나누고, 메일(SPF)·SSH 차단·방화벽·백업·모니터링·사내 포털을 구축하고 적용 전후를 측정</p>
-                    <ul class="badges">
-                        <li>VMware</li>
-                        <li>Postfix</li>
-                        <li>fail2ban</li>
-                        <li>nftables</li>
-                        <li>Prometheus</li>
-                        <li>Grafana</li>
-                        <li>S3</li>
-                        <li>Flask</li>
-                    </ul>
-                    <p class="card-more"><a href="/lab/index.html">자세히 보기 →</a></p>
-                </article>
-
-                <!-- TODO: 해커톤 프로젝트 — 상세 내용(이름·기간·역할·결과)이 정해지면 위와 같은 카드 형식으로 추가 -->
-            </div>
+                        <article class="card">
+                            <div class="card-head">
+                                <p class="label">Project · KT Cloud 기본 프로젝트 (팀)</p>
+                            </div>
+                            <h3 class="card-title">하이브리드 DR 인프라 구축</h3>
+                            <p class="muted">AWS 기반 재해 복구(DR) 인프라를 구성하는 팀 프로젝트로, DB 파트를 담당했습니다.</p>
+                            <ul class="badges">
+                                <li>Amazon RDS</li>
+                                <li>k6</li>
+                                <li>Kubernetes CronJob</li>
+                                <li>Git</li>
+                                <li>Notion</li>
+                            </ul>
+                            <div class="detail">
+                                <ul>
+                                    <li>Amazon RDS 구성, 복제 및 장애 복구 테스트</li>
+                                    <li>k6를 활용한 DB 부하 테스트</li>
+                                    <li>Kubernetes CronJob 기반 DB 백업 자동화와 백업 실패 알람 구성</li>
+                                    <li>팀 Git 저장소 관리(브랜치·PR), Notion으로 진행 상황 공유</li>
+                                </ul>
+                            </div>
+                        </article>
+                </li>
+                <!-- TODO: 해커톤 프로젝트 — 상세 내용(이름·기간·역할·결과)이 정해지면 위와 같은 tl-item 형식으로 날짜 순서에 맞춰 추가 -->
+            </ol>
         </section>
 
         <!-- ⑤ Blog : 글 목록은 posts.json, 그리는 코드는 script.js (2~3열) -->
