@@ -508,3 +508,8 @@ body.theme-christmas .theme-toggle-state {
     opacity: 1;
   }
 }
+
+/* 프로젝트 일정표 막대: 크리스마스 포인트 색 */
+body.theme-christmas .gantt .bar-1 { --bar: var(--red); }
+body.theme-christmas .gantt .bar-2 { --bar: var(--accent); }
+body.theme-christmas .gantt .bar-3 { --bar: var(--gold); }

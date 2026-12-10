@@ -516,3 +516,49 @@ updateVisitorCount();
   new MutationObserver(function () { buildSprites(); start(); })
     .observe(root, { attributes: true, attributeFilter: ["data-theme"] });
 })();
+
+// ===== 프로젝트 일정표: data-start / data-end 기간의 칸을 채움 =====
+// - 기간은 "YYYY-MM", data-end="now" 이면 이번 달까지 (진행 중 표시)
+// - 이번 달 열은 살짝 강조
+(function () {
+  const table = document.querySelector(".gantt");
+  if (!table) return;
+
+  const months = Array.from(table.querySelectorAll("thead th[data-month]")).map(function (th) {
+    return th.getAttribute("data-month");
+  });
+  if (months.length === 0) return;
+
+  const today = new Date();
+  const thisMonth = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0");
+
+  // "YYYY-MM" 문자열은 그대로 크기 비교가 가능
+  const nowIndex = months.indexOf(thisMonth);
+  if (nowIndex !== -1) {
+    table.querySelectorAll("thead th[data-month]")[nowIndex].classList.add("now-month");
+  }
+
+  table.querySelectorAll("tbody tr[data-start]").forEach(function (row) {
+    const start = row.getAttribute("data-start");
+    const endAttr = row.getAttribute("data-end");
+    const ongoing = endAttr === "now";
+    const end = ongoing ? thisMonth : endAttr;
+    const cells = row.querySelectorAll("td");
+
+    let first = -1;
+    let last = -1;
+    months.forEach(function (month, i) {
+      if (i === nowIndex && cells[i]) cells[i].classList.add("now-month");
+      if (month >= start && month <= end && cells[i]) {
+        cells[i].classList.add("on");
+        if (first === -1) first = i;
+        last = i;
+      }
+    });
+
+    if (first !== -1) {
+      cells[first].classList.add("start");
+      cells[last].classList.add(ongoing ? "ongoing" : "end");
+    }
+  });
+})();
