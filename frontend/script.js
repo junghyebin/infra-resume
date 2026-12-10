@@ -528,6 +528,7 @@ const site = {
   projectPeriod: function (p) {
     const start = site.dot(p.start);
     if (!p.end) return start + " – 진행 중";
+    if (p.end === p.start) return start;  // 같은 달(같은 날) 하나로
     let end = site.dot(p.end);
     if (String(p.end).slice(0, 4) === String(p.start).slice(0, 4)) end = end.slice(5);
     return start + " – " + end;
@@ -1024,14 +1025,26 @@ const site = {
       axis.appendChild(span);
     }
 
+    // 날짜를 축 위치(달 단위 소수)로: 일(day)이 있으면 그 달 안의 비율까지 반영
+    // 시작은 그날 0시, 끝은 그날 24시 / 일이 없으면 시작은 그 달 1일, 끝은 그 달 말일
+    function pos(value, isEnd) {
+      const d = site.parse(value);
+      const base = d.y * 12 + d.m - 1 - first;
+      if (!d.d) return base + (isEnd ? 1 : 0);
+      const days = new Date(d.y, d.m, 0).getDate();
+      return base + (d.d - (isEnd ? 0 : 1)) / days;
+    }
+    const today = new Date();
+    const todayPos = (now - first) + today.getDate() / new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+
     const rows = el("ol", "rm-rows");
     dated.forEach(function (p) {
-      const start = site.monthNo(p.start) - first + 1;
       const ongoing = !p.end;
-      const endNo = ongoing ? Math.max(now, site.monthNo(p.start)) : site.monthNo(p.end);
+      const from = pos(p.start, false);
+      const to = ongoing ? Math.max(todayPos, from) : Math.max(pos(p.end, true), from);
       const li = el("li", "rm-row rm-" + (p.color || 1) + (ongoing ? " ongoing" : ""));
-      li.style.setProperty("--start", String(start));
-      li.style.setProperty("--end", String(Math.max(start, endNo - first + 1)));
+      li.style.setProperty("--l", (from / count).toFixed(5));
+      li.style.setProperty("--w", ((to - from) / count).toFixed(5));
       li.setAttribute("data-tech", (p.tags || []).join(" "));
       const label = el("p", "rm-label");
       label.appendChild(el("strong", "", p.short || p.title));
