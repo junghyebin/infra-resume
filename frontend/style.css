@@ -921,3 +921,7 @@ html:not(.js-routing) .section + .section {
     transform: none;
   }
 }
+
+/* Skills 카드 안의 소분류 (예: AWS / IaC) 간격 */
+.skill-sub + .badges { margin-top: 4px; }
+.badges + .skill-sub { margin-top: 14px; }
