@@ -22,9 +22,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@600;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap">
-    <link rel="stylesheet" href="style.css?v=20261210b">
+    <link rel="stylesheet" href="style.css?v=20261210c">
     <!-- 크리스마스 시즌 테마: 끄려면 아래 줄과 body의 theme-christmas 클래스를 지우세요 -->
-    <link rel="stylesheet" href="christmas.css?v=20261210b">
+    <link rel="stylesheet" href="christmas.css?v=20261210c">
     <title>정혜빈 | IT Infrastructure &amp; Security Engineer</title>
 </head>
 
@@ -71,7 +71,7 @@
 
         <!-- ① 소개: 벤토 그리드 -->
         <section id="home" class="section hero" aria-labelledby="profile-name">
-            <div class="bento">
+            <div class="bento no-post">
 
                 <!-- 히어로 -->
                 <article class="card hero-card bento-hero">
@@ -130,7 +130,6 @@
                                 <path d="M30 2 L30.7 5.3 L34 6 L30.7 6.7 L30 10 L29.3 6.7 L26 6 L29.3 5.3 Z"/>
                             </svg>
                         </p>
-                        <p class="chip">KT Cloud 클라우드 인프라 과정 수강 중</p>
                         <h1 id="profile-name">정혜빈 <span class="en-name">Jung Hyebin</span></h1>
                         <p class="role">IT Infrastructure &amp; Security Engineer</p>
                         <p class="summary">제조·물류 현장 시스템을 3년 10개월간 개발·운영한 경험을 바탕으로, 안정적이고 안전한 인프라 환경을 만드는 엔지니어를 준비하고 있습니다.</p>
@@ -141,11 +140,6 @@
                             <!-- <li><a class="btn" href="https://bini94-tech.tistory.com" target="_blank" rel="noopener">Tistory ↗</a></li> -->
                         </ul>
 
-                        <div class="about">
-                            <h2 class="sub-heading">About</h2>
-                            <p>제조 현장의 MES(제조실행시스템)와 WMS(창고관리시스템)를 개발하고, 운영 환경에서 발생하는 장애와 데이터 이슈에 대응해 왔습니다. 문제가 생기면 추측보다 로그와 데이터로 원인을 좁혀가는 방식을 익혔습니다.</p>
-                            <p class="muted">고객사의 랜섬웨어 사고를 겪으며 보안 사고가 업무 연속성에 주는 영향을 체감했고, 이후 시스템을 만드는 일에서 IT 환경을 안전하게 지키고 운영하는 일로 전문성을 넓히고 있습니다.</p>
-                        </div>
                     </div>
                     <!-- [XMAS] 눈 덮인 겨울 마을 (뒤 흐린 솔숲 → 집 → 눈 덮인 땅, 외곽선 없는 플랫, 원근은 색의 진하기) -->
                     <div class="xmas-only hero-village" aria-hidden="true">
@@ -210,17 +204,13 @@
                     </div>
                 </article>
 
-                <!-- At a glance: 이력 내용 기준 숫자만 (새로 지어낸 숫자 없음) -->
+                <!-- At a glance: 이력 내용 기준 숫자만 (새로 지어낸 숫자 없음), 실무 경력이 가장 크게 -->
                 <article class="card bento-glance" aria-labelledby="glance-title">
                     <h2 id="glance-title" class="card-title">At a glance</h2>
                     <dl class="glance">
-                        <div>
+                        <div class="glance-main">
                             <dt>실무 경력</dt>
                             <dd><strong>3년 10개월</strong><span>포메이션랩스 · MES/WMS 개발·운영</span></dd>
-                        </div>
-                        <div>
-                            <dt>경력</dt>
-                            <dd><strong>3곳</strong><span>포메이션랩스 · 대건테크 · 엠텍글로벌</span></dd>
                         </div>
                         <div>
                             <dt>프로젝트</dt>
@@ -228,9 +218,16 @@
                         </div>
                         <div>
                             <dt>자격증</dt>
-                            <dd><strong>3</strong><span>정보처리기사 · 태권도 4단 · 2종 보통 운전면허</span></dd>
+                            <dd><span class="glance-text">정보처리기사 · AWS Cloud Practitioner 준비 중</span></dd>
                         </div>
                     </dl>
+                </article>
+
+                <!-- About: 히어로에서 분리한 소개 두 문단 -->
+                <article class="card bento-about" aria-labelledby="about-title">
+                    <h2 id="about-title" class="card-title">About</h2>
+                    <p>제조 현장의 MES(제조실행시스템)와 WMS(창고관리시스템)를 개발하고, 운영 환경에서 발생하는 장애와 데이터 이슈에 대응해 왔습니다. 문제가 생기면 추측보다 로그와 데이터로 원인을 좁혀가는 방식을 익혔습니다.</p>
+                    <p class="muted">고객사의 랜섬웨어 사고를 겪으며 보안 사고가 업무 연속성에 주는 영향을 체감했고, 이후 시스템을 만드는 일에서 IT 환경을 안전하게 지키고 운영하는 일로 전문성을 넓히고 있습니다.</p>
                 </article>
 
                 <!-- 지금 하고 있는 것 -->
@@ -241,7 +238,58 @@
                             <strong>KT Cloud 클라우드 인프라 과정 수강 중</strong>
                             <span class="muted">2026.08 – 2027.03</span>
                         </li>
+                        <li>
+                            <strong>사내 IT 인프라 홈랩 구축 중</strong>
+                            <span class="muted">2026.12 –</span>
+                        </li>
+                        <li>
+                            <strong>AWS Cloud Practitioner 준비 중</strong>
+                        </li>
                     </ul>
+                </article>
+
+                <!-- 이 사이트의 동작 구성도 (HTML/CSS) + 방문자 수
+                     방문자 수는 API를 다시 부르지 않고, 푸터 #visitor-count에 들어온 값을 script.js가 복사해서 표시 -->
+                <article class="card bento-site" aria-labelledby="site-title">
+                    <h2 id="site-title" class="card-title">이 사이트는 이렇게 동작해요</h2>
+                    <div class="site-wrap">
+                        <div class="site-flow">
+                            <div class="site-tf">
+                                <p class="site-tf-tag">Terraform으로 전체 관리</p>
+                                <div class="site-row">
+                                    <p class="site-label">페이지</p>
+                                    <ol class="site-chain" aria-label="페이지 전달 경로">
+                                        <li>방문자</li>
+                                        <li>CloudFront <small>HTTPS</small></li>
+                                        <li>S3 <small>비공개 · OAC</small></li>
+                                    </ol>
+                                </div>
+                                <div class="site-row">
+                                    <p class="site-label">방문자 수</p>
+                                    <ol class="site-chain" aria-label="방문자 수 집계 경로">
+                                        <li>API Gateway</li>
+                                        <li>Lambda <small>Python</small></li>
+                                        <li>DynamoDB</li>
+                                    </ol>
+                                </div>
+                            </div>
+                            <div class="site-row">
+                                <p class="site-label">배포</p>
+                                <ol class="site-chain" aria-label="배포 경로">
+                                    <li>GitHub push</li>
+                                    <li>GitHub Actions <small>OIDC</small></li>
+                                    <li>테스트</li>
+                                    <li>자동 배포</li>
+                                </ol>
+                            </div>
+                        </div>
+                        <div class="site-count">
+                            <p class="site-count-label">이 페이지 방문자</p>
+                            <p class="site-count-num"><span id="site-visitor">-</span><span class="site-count-unit">명</span></p>
+                            <p class="muted">이 숫자가 위 경로로 실시간 집계돼요</p>
+                        </div>
+                    </div>
+                    <a class="card-more" href="#projects">자세히 보기 → Skills &amp; Projects</a>
                 </article>
 
                 <!-- 대표 기술 스택 → Projects(기술 필터) -->
@@ -251,11 +299,11 @@
                         <li>AWS</li>
                         <li>Terraform</li>
                         <li>GitHub Actions</li>
-                        <li>Lambda</li>
-                        <li>DynamoDB</li>
-                        <li>MSSQL</li>
-                        <li>C#</li>
-                        <li>React</li>
+                        <li>Linux</li>
+                        <li>VMware</li>
+                        <li>nftables</li>
+                        <li>Prometheus</li>
+                        <li>Grafana</li>
                     </ul>
                     <span class="card-more">전체 기술 보기 →</span>
                 </a>
@@ -268,8 +316,9 @@
                     <span class="card-more">프로젝트 보기 →</span>
                 </a>
 
-                <!-- 최근 블로그 글 (posts.json의 가장 최신 글) → Blog -->
-                <a class="card bento-link bento-post" href="#blog">
+                <!-- 최근 블로그 글 (posts.json의 가장 최신 글, draft 제외) → Blog
+                     보여줄 글이 없으면 숨김 상태 그대로, .bento.no-post 이면 앞 두 카드가 3칸씩 -->
+                <a class="card bento-link bento-post" href="#blog" hidden>
                     <p class="label">Latest Post</p>
                     <div id="latest-post" class="latest-post">
                         <p class="muted">글을 불러오는 중…</p>
@@ -680,7 +729,7 @@
         <iframe class="popup-frame" title="사내 IT 인프라 홈랩 상세" loading="lazy"></iframe>
     </dialog>
 
-    <script src="script.js?v=20261210b"></script>
+    <script src="script.js?v=20261210c"></script>
 
 </body>
 

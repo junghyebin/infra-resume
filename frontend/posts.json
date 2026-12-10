@@ -3,12 +3,14 @@
     "title": "예시 글: VMware 홈랩에서 DMZ와 내부망 나누기",
     "date": "2026-12-05",
     "summary": "posts.json 예시 항목입니다. 실제 블로그 글의 제목·날짜·요약·주소로 바꿔 주세요.",
-    "url": "https://bini94-tech.tistory.com"
+    "url": "https://bini94-tech.tistory.com",
+    "draft": true
   },
   {
     "title": "예시 글: S3와 CloudFront로 이력서 사이트 배포하기",
     "date": "2026-11-20",
     "summary": "posts.json 예시 항목입니다. 날짜가 최신인 글이 위에 표시됩니다.",
-    "url": "https://bini94-tech.tistory.com"
+    "url": "https://bini94-tech.tistory.com",
+    "draft": true
   }
 ]

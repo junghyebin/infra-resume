@@ -42,6 +42,15 @@ async function updateVisitorCount() {
 
 updateVisitorCount();
 
+// About Me의 "이 사이트는 이렇게 동작해요" 카드: 푸터 숫자를 그대로 복사해서 표시 (API 추가 호출 없음)
+(function () {
+  const mirror = document.getElementById("site-visitor");
+  if (!countEl || !mirror) return;
+  const copy = function () { mirror.textContent = countEl.textContent; };
+  copy();
+  new MutationObserver(copy).observe(countEl, { childList: true, characterData: true, subtree: true });
+})();
+
 
 // ===== 화면 전환 (해시 라우팅) =====
 // - 본문 섹션 중 하나만 보여줌. 주소는 #home, #skills ... 처럼 해시로 바뀜
@@ -217,7 +226,8 @@ updateVisitorCount();
 
 
 // ===== Blog: posts.json 을 읽어 카드로 표시 =====
-// posts.json 형식: [{ "title": "...", "date": "YYYY-MM-DD", "summary": "...", "url": "https://..." }]
+// posts.json 형식: [{ "title": "...", "date": "YYYY-MM-DD", "summary": "...", "url": "https://...", "draft": true(선택) }]
+// "draft": true 인 글은 Blog 화면과 About Me 모두에서 제외
 // 소개 화면의 "최근 글" 카드(#latest-post)에는 가장 최신 글 1개를 표시
 (function () {
   const listEl = document.getElementById("blog-list");
@@ -255,6 +265,15 @@ updateVisitorCount();
       p.textContent = post.summary;
       latestEl.appendChild(p);
     }
+  }
+
+  // 보여줄 글이 있을 때만 About Me의 최근 글 카드를 보이고, 3칸 배치를 2칸 배치로 되돌림
+  function showLatestCard() {
+    const card = latestEl && latestEl.closest(".bento-post");
+    if (!card) return;
+    card.hidden = false;
+    const bento = card.closest(".bento");
+    if (bento) bento.classList.remove("no-post");
   }
 
   // "2026-12-01" → "2026.12.01"
@@ -304,10 +323,10 @@ updateVisitorCount();
       if (!response.ok) throw new Error(`posts.json 응답 오류: ${response.status}`);
       const data = await response.json();
 
-      // 제목과 http(s) 링크가 있는 글만 사용, 최신 날짜가 위로
+      // 제목과 http(s) 링크가 있고 draft가 아닌 글만 사용, 최신 날짜가 위로
       const posts = (Array.isArray(data) ? data : [])
         .filter(function (p) {
-          return p && p.title && typeof p.url === "string" && /^https?:\/\//.test(p.url);
+          return p && !p.draft && p.title && typeof p.url === "string" && /^https?:\/\//.test(p.url);
         })
         .sort(function (a, b) {
           return (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0);
@@ -319,6 +338,7 @@ updateVisitorCount();
       }
       renderPosts(posts);
       renderLatest(posts[0]);
+      showLatestCard();
     } catch (error) {
       console.error("블로그 글 목록을 불러오지 못했습니다:", error);
       showMessage(EMPTY_TEXT);
