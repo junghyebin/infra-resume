@@ -25,7 +25,7 @@
   --content-w: 1200px;          /* 본문 최대 폭 */
   --measure: 70ch;              /* 문단 최대 폭 */
   --font: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --serif: "Gowun Batang", "AppleMyungjo", "Nanum Myeongjo", "Batang", serif;
+  --display: "IBM Plex Sans KR", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;  /* 이름·제목·숫자 */
   --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
   color-scheme: light;
 }
@@ -275,10 +275,10 @@ html:not(.js-routing) .section + .section {
   outline: none;
 }
 
-/* 이름·섹션 제목: 세리프 */
+/* 이름·섹션 제목: 각진 산세리프 */
 .section-title {
   margin-bottom: 24px;
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: 1.7rem;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -425,7 +425,7 @@ html:not(.js-routing) .section + .section {
 
 /* 글자 계층: 이름 > 직무 > 본문 > 보조 문구 */
 .hero h1 {
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: clamp(2.1rem, 4.2vw, 2.9rem);
   font-weight: 700;
   line-height: 1.2;
@@ -527,7 +527,7 @@ html:not(.js-routing) .section + .section {
 
 .glance strong {
   color: var(--heading);
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: 1.6rem;
   line-height: 1.3;
 }

@@ -18,12 +18,10 @@
         };
         window.applyTimeTheme();
     </script>
-    <!-- 글꼴: 본문 Noto Sans KR, 이름·제목 Gowun Batang (실패하면 시스템 글꼴로 대체) -->
+    <!-- 글꼴: 본문 Noto Sans KR, 이름·제목·숫자 IBM Plex Sans KR (단정하고 각진 산세리프, 실패하면 시스템 글꼴로 대체) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap">
-    <!-- 크리스마스 손글씨 (Merry Christmas 글자만 받아서 아주 가벼움) -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&amp;text=Merry%20Christmas&amp;display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@600;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap">
     <link rel="stylesheet" href="style.css">
     <!-- 크리스마스 시즌 테마: 끄려면 아래 줄과 body의 theme-christmas 클래스를 지우세요 -->
     <link rel="stylesheet" href="christmas.css">
@@ -126,7 +124,7 @@
                         </svg>
                     </div>
                     <div class="hero-body">
-                        <!-- [XMAS] 손글씨 포인트 (한 번만) + 작은 반짝이 -->
+                        <!-- [XMAS] MERRY CHRISTMAS 포인트 문구 (한 번만) + 작은 반짝이 -->
                         <p class="xmas-only xmas-script" aria-hidden="true">
                             Merry Christmas
                             <svg class="sparkles" viewBox="0 0 60 40" focusable="false">
@@ -233,7 +231,7 @@
                         </div>
                         <div>
                             <dt>자격증</dt>
-                            <dd><strong>3</strong><span>정보처리기사 · 태권도 4단 · 2종 보통 운전면허 + 준비 중 1 (AWS Certified Cloud Practitioner)</span></dd>
+                            <dd><strong>3</strong><span>정보처리기사 · 태권도 4단 · 2종 보통 운전면허</span></dd>
                         </div>
                     </dl>
                 </article>
@@ -469,11 +467,31 @@
                         <span class="rm-bar" aria-hidden="true"></span>
                     </li>
                 </ol>
-                <span class="rm-today" hidden><span>오늘</span></span>
+                <!-- <span class="rm-today" hidden><span>오늘</span></span> -->
             </div>
 
             <!-- 프로젝트 카드: 한 줄에 하나씩, 최신순 -->
             <div class="project-list">
+                <article class="card">
+                    <div class="card-head">
+                        <p class="label">Project · Personal</p>
+                        <span class="meta">2026.12 – 진행 중</span>
+                    </div>
+                    <h3 class="card-title"><a href="/lab/index.html">사내 IT 인프라 홈랩 (DMZ 메일·보안·백업·모니터링)</a></h3>
+                    <p class="muted">VMware 2대로 DMZ와 내부망을 나누고, 메일(SPF)·SSH 차단·방화벽·백업·모니터링·사내 포털을 구축하고 적용 전후를 측정</p>
+                    <ul class="badges">
+                        <li>VMware</li>
+                        <li>Postfix</li>
+                        <li>fail2ban</li>
+                        <li>nftables</li>
+                        <li>Prometheus</li>
+                        <li>Grafana</li>
+                        <li>S3</li>
+                        <li>Flask</li>
+                    </ul>
+                    <p class="card-more"><a href="/lab/index.html">자세히 보기 →</a></p>
+                </article>
+
                 <article class="card">
                     <div class="card-head">
                         <p class="label">Project · Personal</p>
@@ -511,27 +529,7 @@
                     </div>
                     <p class="card-more"><a href="https://github.com/junghyebin/infra-resume" target="_blank" rel="noopener">GitHub 저장소 ↗</a></p>
                 </article>
-
-                <article class="card">
-                    <div class="card-head">
-                        <p class="label">Project · Personal</p>
-                        <span class="meta">2026.12</span>
-                    </div>
-                    <h3 class="card-title"><a href="/lab/index.html">사내 IT 인프라 홈랩 (DMZ 메일·보안·백업·모니터링)</a></h3>
-                    <p class="muted">VMware 2대로 DMZ와 내부망을 나누고, 메일(SPF)·SSH 차단·방화벽·백업·모니터링·사내 포털을 구축하고 적용 전후를 측정</p>
-                    <ul class="badges">
-                        <li>VMware</li>
-                        <li>Postfix</li>
-                        <li>fail2ban</li>
-                        <li>nftables</li>
-                        <li>Prometheus</li>
-                        <li>Grafana</li>
-                        <li>S3</li>
-                        <li>Flask</li>
-                    </ul>
-                    <p class="card-more"><a href="/lab/index.html">자세히 보기 →</a></p>
-                </article>
-
+                
                 <article class="card">
                     <div class="card-head">
                         <p class="label">Project · KT Cloud 기본 프로젝트 (팀)</p>
@@ -639,13 +637,13 @@
                     </div>
                     <h3 class="card-title">2종 보통 운전면허</h3>
                 </article>
-                <article class="card">
+                <!-- <article class="card">
                     <div class="card-head">
                         <p class="label">Certification</p>
                         <span class="meta">준비 중</span>
                     </div>
                     <h3 class="card-title">AWS Certified Cloud Practitioner</h3>
-                </article>
+                </article> -->
             </div>
         </section>
 

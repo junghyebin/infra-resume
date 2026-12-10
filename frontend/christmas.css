@@ -345,25 +345,25 @@ body.theme-christmas .hero-ornaments {
   stroke-linejoin: round;
 }
 
-/* ----- 손글씨 Merry Christmas (한 번만) ----- */
+/* ----- MERRY CHRISTMAS 포인트 문구 (한 번만, 단정한 대문자) ----- */
 body.theme-christmas .xmas-script {
   display: flex;
-  align-items: flex-start;
-  gap: 4px;
-  margin: 0 0 10px;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 14px;
   color: var(--script);
-  font-family: "Dancing Script", "Segoe Script", "Brush Script MT", cursive;
-  font-size: 1.75rem;
+  font-family: var(--display);
+  font-size: 0.82rem;
   font-weight: 600;
-  line-height: 1.1;
-  transform: rotate(-2deg);
-  transform-origin: left center;
+  letter-spacing: 0.28em;   /* 단정한 대문자 자간 */
+  line-height: 1.2;
+  text-transform: uppercase;
 }
 
 .sparkles {
-  width: 34px;
-  height: 23px;
-  margin-top: -6px;
+  width: 26px;
+  height: 18px;
+  margin-top: -4px;
   fill: var(--gold);
 }
 
@@ -479,7 +479,8 @@ body.theme-christmas .theme-toggle-state {
   }
 
   body.theme-christmas .xmas-script {
-    font-size: 1.7rem;
+    font-size: 0.74rem;
+    letter-spacing: 0.22em;
   }
 
   .hero-village svg {
