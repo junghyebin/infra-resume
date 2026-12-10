@@ -11,3 +11,15 @@ credentials
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Python / 테스트
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+infra/build/
