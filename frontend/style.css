@@ -1,12 +1,15 @@
-/* ===== 색·글꼴 변수 (밝은 테마, 포인트 색 하나) ===== */
+/* ===== 색·글꼴 변수 (따뜻하고 부드러운 밝은 테마, 포인트 색 하나) ===== */
 :root {
-  --bg: #ffffff;
-  --bg-soft: #f6f7f9;      /* 사이드바·뱃지 배경 */
-  --line: #e4e7ec;          /* 구분선·테두리 */
-  --text: #2b3340;          /* 본문 */
-  --heading: #111827;       /* 제목 */
-  --muted: #5f6b7a;         /* 보조 글자 (흰 배경 대비 4.5:1 이상) */
-  --accent: #1d4ed8;        /* 포인트 색: 링크·현재 위치 */
+  --bg: #fffcf7;            /* 아이보리 */
+  --bg-soft: #f7f1e8;       /* 사이드바·뱃지 배경 (옅은 베이지) */
+  --hover: #efe6da;         /* 메뉴 호버 */
+  --line: #ebe2d6;          /* 구분선·테두리 */
+  --line-strong: #d9cbb9;   /* 호버 시 테두리 */
+  --text: #3d3530;          /* 본문 (짙은 갈색빛 회색) */
+  --heading: #2a211c;       /* 제목 */
+  --muted: #6f6259;         /* 보조 글자 (배경 대비 4.5:1 이상) */
+  --accent: #b4532a;        /* 포인트 색: 차분한 테라코타 */
+  --radius: 12px;
   --sidebar-w: 248px;
   --font: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
@@ -103,13 +106,13 @@ button {
   height: 40px;
   padding: 0 10px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--bg);
   cursor: pointer;
 }
 
 .menu-toggle:hover {
-  border-color: #c9ced6;
+  border-color: var(--line-strong);
 }
 
 .menu-bar {
@@ -170,16 +173,41 @@ button {
 
 .side-nav a {
   display: block;
-  padding: 7px 10px;
-  border-radius: 6px;
+  padding: 7px 12px;
+  border-radius: 10px;
   color: var(--text);
   font-size: 0.95rem;
 }
 
 .side-nav a:hover {
-  background: #eceef2;
+  background: var(--hover);
   color: var(--heading);
   text-decoration: none;
+}
+
+/* 지금 보고 있는 화면의 메뉴 */
+.side-nav a[aria-current="page"] {
+  background: var(--bg);
+  color: var(--accent);
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* 메뉴 묶음 제목 (예: Personal) */
+.side-group {
+  margin: 18px 0 4px;
+  padding: 10px 12px 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* 시즌 테마 토글 버튼: 기본은 숨김, christmas.css가 연결되면 표시 */
+.theme-toggle {
+  display: none;
 }
 
 /* 데스크톱에서 접은 상태: 화면 밖으로 + 키보드 포커스에서 제외 */
@@ -196,7 +224,7 @@ button {
   position: fixed;
   inset: 0;
   z-index: 20;
-  background: rgba(17, 24, 39, 0.35);
+  background: rgba(42, 33, 28, 0.35);
 }
 
 /* ===== 본문 ===== */
@@ -219,6 +247,22 @@ body.sidebar-collapsed .content {
 .section:first-child {
   padding-top: 8px;
   border-top: 0;
+}
+
+/* 화면 전환 모드(JS 동작 시): 섹션 하나만 보이므로 구분선 없이 위에서 시작
+   JS가 꺼져 있으면 이 규칙이 적용되지 않아 모든 섹션이 세로로 보임 */
+.js-routing .section {
+  padding-top: 8px;
+  border-top: 0;
+}
+
+.js-routing .footer {
+  margin-top: 48px;
+}
+
+/* 화면 전환 시 제목으로 포커스가 옮겨와도 테두리는 표시하지 않음 */
+.section [tabindex="-1"]:focus {
+  outline: none;
 }
 
 .section-title {
@@ -281,7 +325,7 @@ body.sidebar-collapsed .content {
   display: inline-block;
   padding: 7px 14px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--bg);
   color: var(--heading);
   font-size: 0.9rem;
@@ -289,7 +333,7 @@ body.sidebar-collapsed .content {
 }
 
 .btn:hover {
-  border-color: #c9ced6;
+  border-color: var(--line-strong);
   text-decoration: none;
 }
 
@@ -310,7 +354,7 @@ body.sidebar-collapsed .content {
 .badges li {
   padding: 1px 9px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--bg-soft);
   color: var(--text);
   font-family: var(--mono);
@@ -434,7 +478,7 @@ body.sidebar-collapsed .content {
   flex-direction: column;
   padding: 6px 12px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 8px;
   color: var(--heading);
   font-size: 0.9rem;
   font-weight: 600;
@@ -463,11 +507,11 @@ body.sidebar-collapsed .content {
 .post {
   padding: 16px 18px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius);
 }
 
 .post:hover {
-  border-color: #c9ced6;
+  border-color: var(--line-strong);
 }
 
 .post time {

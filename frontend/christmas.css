@@ -1,0 +1,124 @@
+/* =========================================================
+   크리스마스 시즌 테마 (은은하게)
+   - <body class="theme-christmas"> 일 때만 적용됩니다.
+   - 끄기: index.html에서 body의 theme-christmas 클래스를 지우거나,
+           <link rel="stylesheet" href="christmas.css"> 줄을 지우세요.
+   - 본문 글자색·크기는 기본 테마 그대로 두고, 배경·포인트·장식만 바꿉니다.
+   ========================================================= */
+
+body.theme-christmas {
+  --bg: #fdf8ef;            /* 크림 */
+  --bg-soft: #f6eee0;       /* 사이드바 */
+  --hover: #efe3d1;
+  --line: #eadfcd;
+  --line-strong: #d8c7ae;
+  --accent: #a8322d;        /* 차분한 레드 (배경 대비 4.5:1 이상) */
+  --xmas-green: #3f6b4f;    /* 차분한 그린 (장식용 보조 색) */
+}
+
+/* ----- 작은 장식 요소 ----- */
+
+/* 상단 배지 앞에 작은 별 */
+body.theme-christmas .chip::before {
+  content: "✦ ";
+  color: var(--xmas-green);
+}
+
+/* 섹션 제목 아래 짧은 가랜드 선 (레드·그린 점선) */
+body.theme-christmas .section-title::after {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 3px;
+  margin-top: 10px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--accent) 0 8px,
+    transparent 8px 12px,
+    var(--xmas-green) 12px 20px,
+    transparent 20px 24px
+  );
+}
+
+/* 사이드바 아래쪽 인사 문구 */
+body.theme-christmas .sidebar-inner::after {
+  content: "✦ Merry Christmas ✦";
+  display: block;
+  margin-top: 28px;
+  padding: 0 12px;
+  color: var(--xmas-green);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/* 현재 메뉴 표시를 그린 막대로 */
+body.theme-christmas .side-nav a[aria-current="page"] {
+  box-shadow: inset 3px 0 0 var(--xmas-green);
+}
+
+/* ----- 시즌 테마 켜기/끄기 버튼 -----
+   body 클래스와 상관없이 이 파일이 연결돼 있으면 항상 보여야 다시 켤 수 있음 */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 24px 12px 0;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  border-color: var(--line-strong);
+}
+
+.theme-toggle-state {
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--line);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+body.theme-christmas .theme-toggle-state {
+  background: var(--xmas-green);
+  color: #fff;
+}
+
+/* ----- 아주 가벼운 눈 효과 -----
+   - 작고 옅은 점 두 겹이 천천히 내려옵니다.
+   - 클릭을 막지 않고(pointer-events: none), 화면 읽기 프로그램에도 읽히지 않습니다. */
+body.theme-christmas::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, rgba(150, 165, 185, 0.55) 1.4px, transparent 2px),
+    radial-gradient(circle, rgba(150, 165, 185, 0.4) 1px, transparent 1.6px);
+  background-size: 230px 230px, 140px 140px;
+  background-position: 0 0, 60px 40px;
+  animation: xmas-snow 40s linear infinite;
+}
+
+@keyframes xmas-snow {
+  /* 각 겹의 타일 크기(230px, 140px×2)만큼 정확히 내려가야 반복 이음매가 보이지 않음 */
+  to {
+    background-position: 0 230px, 60px 320px;
+  }
+}
+
+/* 움직임 줄이기 설정을 켠 사용자에게는 눈 효과를 표시하지 않음 */
+@media (prefers-reduced-motion: reduce) {
+  body.theme-christmas::after {
+    display: none;
+  }
+}

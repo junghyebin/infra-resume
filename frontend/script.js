@@ -43,6 +43,103 @@ async function updateVisitorCount() {
 updateVisitorCount();
 
 
+// ===== 화면 전환 (해시 라우팅) =====
+// - 본문 섹션 중 하나만 보여줌. 주소는 #home, #skills ... 처럼 해시로 바뀜
+// - 뒤로/앞으로 가기, 주소로 바로 들어오기(hyebinjung.com/#blog) 모두 hashchange 로 처리
+// - 해시가 없거나 잘못된 값이면 첫 화면(소개)
+// - 방문자 수 API는 위에서 페이지를 열 때 한 번만 호출되며, 여기서는 호출하지 않음
+(function () {
+  const main = document.getElementById("main");
+  if (!main) return;
+
+  const sections = Array.from(main.querySelectorAll(":scope > section.section[id]"));
+  if (sections.length === 0) return;
+
+  const ids = sections.map(function (s) { return s.id; });
+  const DEFAULT_ID = "home";
+  const ALIASES = { about: "home" };  // 예전 주소(#about)로 들어와도 소개 화면
+  const baseTitle = document.title;
+  const navLinks = Array.from(document.querySelectorAll('.side-nav a[href^="#"]'));
+
+  // JS가 동작할 때만 '한 화면씩' 모드 (JS가 꺼져 있으면 모든 섹션이 세로로 보임)
+  document.documentElement.classList.add("js-routing");
+
+  function currentId() {
+    let id = "";
+    try {
+      id = decodeURIComponent(location.hash.slice(1));
+    } catch (e) {
+      id = "";
+    }
+    id = ALIASES[id] || id;
+    return ids.indexOf(id) !== -1 ? id : DEFAULT_ID;
+  }
+
+  function sectionHeading(section) {
+    return section ? section.querySelector("h1, h2") : null;
+  }
+
+  function focusHeading(section) {
+    const heading = sectionHeading(section);
+    if (!heading) return;
+    heading.setAttribute("tabindex", "-1");
+    heading.focus({ preventScroll: true });
+  }
+
+  function render(moveFocus) {
+    const id = currentId();
+    let active = null;
+
+    sections.forEach(function (section) {
+      const isActive = section.id === id;
+      section.hidden = !isActive;
+      if (isActive) active = section;
+    });
+
+    let label = "";
+    navLinks.forEach(function (link) {
+      if (link.getAttribute("href") === "#" + id) {
+        link.setAttribute("aria-current", "page");
+        label = link.textContent.trim();
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    });
+
+    document.title = id === DEFAULT_ID || !label ? baseTitle : label + " | " + baseTitle;
+
+    // 화면이 바뀌면 본문 맨 위로, 키보드 사용자를 위해 새 화면 제목으로 포커스
+    window.scrollTo(0, 0);
+    if (moveFocus) focusHeading(active);
+  }
+
+  window.addEventListener("hashchange", function () {
+    render(true);
+  });
+
+  // '본문으로 건너뛰기' 링크는 해시를 바꾸지 않고 현재 화면 제목으로 포커스만 이동
+  const skipLink = document.querySelector(".skip-link");
+  if (skipLink) {
+    skipLink.addEventListener("click", function (e) {
+      e.preventDefault();
+      focusHeading(main.querySelector(":scope > section.section:not([hidden])"));
+    });
+  }
+
+  render(false);
+
+  // 주소에 해시가 있으면 브라우저가 로드 직후(load 이벤트 뒤에도) 그 위치로 스크롤하므로,
+  // 스크롤 복원을 끄고 로드가 끝난 다음 틱에 다시 맨 위로
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  window.addEventListener("load", function () {
+    if (!location.hash) return;
+    setTimeout(function () {
+      window.scrollTo(0, 0);
+    }, 0);
+  });
+})();
+
+
 // ===== 사이드바 열기/닫기 =====
 // 데스크톱(861px 이상): 기본 펼침, 버튼으로 접기(body.sidebar-collapsed)
 // 모바일(860px 이하): 기본 닫힘, 버튼으로 화면 위에 열기(body.menu-open)
@@ -188,15 +285,49 @@ updateVisitorCount();
         });
 
       if (posts.length === 0) {
-        showMessage("아직 작성된 글이 없습니다.");
+        showMessage("아직 작성된 글이 없어요. 곧 첫 글로 찾아올게요!");
         return;
       }
       renderPosts(posts);
     } catch (error) {
       console.error("블로그 글 목록을 불러오지 못했습니다:", error);
-      showMessage("아직 작성된 글이 없습니다.");
+      showMessage("아직 작성된 글이 없어요. 곧 첫 글로 찾아올게요!");
     }
   }
 
   loadPosts();
+})();
+
+
+// ===== 시즌(크리스마스) 테마 켜기/끄기 =====
+// - 버튼은 christmas.css가 연결돼 있을 때만 보임 (시즌이 끝나 link 줄을 지우면 자동으로 숨김)
+// - 방문자의 선택은 localStorage("season-theme")에 저장 → 다시 와도 유지
+//   (첫 화면 깜빡임을 막기 위해 저장된 "off"는 index.html <body> 바로 아래 한 줄에서 먼저 반영)
+(function () {
+  const button = document.getElementById("theme-toggle");
+  if (!button) return;
+
+  const THEME_CLASS = "theme-christmas";
+  const STORAGE_KEY = "season-theme";
+  const body = document.body;
+  const stateEl = button.querySelector(".theme-toggle-state");
+
+  function sync() {
+    const on = body.classList.contains(THEME_CLASS);
+    button.setAttribute("aria-pressed", String(on));
+    if (stateEl) stateEl.textContent = on ? "ON" : "OFF";
+  }
+
+  button.addEventListener("click", function () {
+    const on = !body.classList.contains(THEME_CLASS);
+    body.classList.toggle(THEME_CLASS, on);
+    try {
+      localStorage.setItem(STORAGE_KEY, on ? "on" : "off");
+    } catch (e) {
+      // 저장소를 못 쓰는 환경이면 이번 방문 동안만 적용
+    }
+    sync();
+  });
+
+  sync();
 })();

@@ -7,10 +7,14 @@
     <meta name="description" content="정혜빈 (Jung Hyebin) | IT Infrastructure &amp; Security Engineer">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
     <link rel="stylesheet" href="style.css">
+    <!-- 크리스마스 시즌 테마: 끄려면 아래 줄과 body의 theme-christmas 클래스를 지우세요 -->
+    <link rel="stylesheet" href="christmas.css">
     <title>정혜빈 | IT Infrastructure &amp; Security Engineer</title>
 </head>
 
-<body>
+<body class="theme-christmas">
+    <!-- 방문자가 시즌 테마를 꺼 둔 경우, 화면이 그려지기 전에 바로 반영 (깜빡임 방지) -->
+    <script>try { if (localStorage.getItem("season-theme") === "off") document.body.classList.remove("theme-christmas"); } catch (e) {}</script>
 
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
 
@@ -24,21 +28,25 @@
 
     <!-- ===== 왼쪽 사이드바 ===== -->
     <aside class="sidebar" id="sidebar" aria-label="사이트 메뉴">
-        <div class="sidebar-inner">
-            <a class="side-name" href="#about">정혜빈 <span>Jung Hyebin</span></a>
-            <p class="side-role">IT Infrastructure &amp; Security Engineer</p>
+        <div class="sidebar-inner">          
             <nav aria-label="섹션 바로가기">
                 <ul class="side-nav">
-                    <li><a href="#about">소개</a></li>
+                    <li><a href="#home">소개</a></li>
                     <li><a href="#skills">Skills</a></li>
                     <li><a href="#experience">Experience</a></li>
                     <li><a href="#projects">Projects</a></li>
-                    <li><a href="#blog">Blog</a></li>
                     <li><a href="#education">Education</a></li>
                     <li><a href="#certification">Certification</a></li>
-                    <li><a href="#contact">Contact</a></li>
+                    <li><a href="#contact">Contact</a></li>                                         
+                    <li class="side-group">Personal</li>               
+                    <li><a href="#blog">Blog</a></li>
                 </ul>
             </nav>
+            <!-- 시즌 테마 켜기/끄기 (christmas.css가 연결돼 있을 때만 보임) -->
+            <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="true">
+                <span aria-hidden="true">❄</span> 크리스마스 테마
+                <span class="theme-toggle-state" aria-hidden="true">ON</span>
+            </button>
         </div>
     </aside>
     <div class="backdrop" id="backdrop" hidden></div>
@@ -47,7 +55,7 @@
     <main id="main" class="content">
 
         <!-- ① 소개 (Hero / About) -->
-        <section id="about" class="section hero" aria-labelledby="profile-name">
+        <section id="home" class="section hero" aria-labelledby="profile-name">
             <p class="chip">KT Cloud Tech Up Bootcamp 수강 중</p>
             <h1 id="profile-name">정혜빈 <span class="en-name">Jung Hyebin</span></h1>
             <p class="role">IT Infrastructure &amp; Security Engineer</p>
