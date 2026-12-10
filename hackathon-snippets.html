@@ -1,0 +1,48 @@
+<!-- ================================================================
+ 해커톤 프로젝트를 frontend/index.html 에 추가하는 방법 (3곳 + CSS 1줄)
+ 상세 페이지는 frontend/hackathon/index.html 로 이미 들어 있어요.
+================================================================ -->
+
+<!-- ① 로드맵: <ol class="rm-rows"> 안, 홈랩 줄 다음(또는 DR 줄 앞)에 추가 -->
+<li class="rm-row rm-4" style="--start: 3; --end: 3;" data-tech="terraform lambda cloudwatch prometheus grafana">
+    <p class="rm-label"><strong>해커톤: NAT 이중화·통합 모니터링</strong><small>2026.11 완료</small></p>
+    <span class="rm-bar" aria-hidden="true"></span>
+</li>
+
+<!-- ② 프로젝트 카드: Cloud Resume Challenge 카드 다음, DR 카드 앞에 추가
+        (기존 "TODO: 해커톤 프로젝트" 주석은 지우세요) -->
+<article class="card" data-tech="terraform lambda cloudwatch prometheus grafana">
+    <div class="card-head">
+        <p class="label">Project · KT Cloud 해커톤 (팀)</p>
+        <span class="meta">2026.11 완료</span>
+    </div>
+    <h3 class="card-title"><a href="/hackathon/index.html" target="_blank" rel="noopener">NAT 단일 장애점 제거와 통합 모니터링 체계 구축</a></h3>
+    <p class="muted">다른 팀의 AWS 하이브리드 인프라를 3일 안에 분석해 NAT를 AZ별로 이중화하고, AWS·온프렘 모니터링을 Prometheus·Grafana로 통합한 6인 팀 프로젝트입니다.</p>
+    <ul class="badges">
+        <li>VPC · NAT Instance</li>
+        <li>Terraform</li>
+        <li>Lambda</li>
+        <li>EventBridge · SNS</li>
+        <li>CloudWatch</li>
+        <li>Prometheus</li>
+        <li>Grafana</li>
+        <li>Kiali</li>
+    </ul>
+    <div class="detail">
+        <ul>
+            <li><strong>NAT 이중화:</strong> AZ별 NAT Instance 1대 + 프라이빗 라우팅 테이블 분리, 장애 시 약 0.3초 내 반대편 NAT로 자동 전환</li>
+            <li><strong>자동 Failover:</strong> EventBridge가 EC2 상태 변경을 감지하면 Lambda가 라우트를 교체하고 SNS·Discord로 알림</li>
+            <li><strong>모니터링 통합:</strong> 지표를 Prometheus로 일원화, Grafana 알림(에러율 5% 초과)과 Kiali 토폴로지 연동</li>
+            <li><strong>비용:</strong> NAT Gateway 2대($86+) 대비 NAT Instance 2대 약 $9.5/월</li>
+            <li><strong>IaC:</strong> VPC·NAT·ALB·Lambda·SNS·알람을 Terraform으로 관리</li>
+        </ul>
+    </div>
+    <p class="card-more"><a href="/hackathon/index.html" target="_blank" rel="noopener">자세히 보기 ↗</a></p>
+</article>
+
+<!-- ③ style.css 의 .rm-3 줄(1219행) 아래에 추가 -->
+/* .rm-4 { --bar: #7fa994; } */
+
+<!-- 참고: 기술 칩은 새로 만들지 않고 기존 키(terraform, lambda, cloudwatch, prometheus, grafana)에만 연결했어요.
+     cloudwatch 칩의 data-note="pending"(프로젝트 소개 준비 중)은 이 카드로 채워지니 지워도 됩니다.
+     CSS/JS를 고쳤다면 index.html 의 ?v=날짜 도 올려 주세요. -->
