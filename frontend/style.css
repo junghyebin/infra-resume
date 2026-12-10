@@ -296,6 +296,19 @@ html:not(.js-routing) .section + .section {
 .now-list span {
   max-width: var(--measure);
 }
+/* 프로젝트 카드는 폭이 넓어 70ch로 자르면 끝 단어만 다음 줄로 밀려나므로 카드 폭을 다 씀 */
+.project-card p,
+.project-card .detail li {
+  max-width: none;
+}
+
+/* 모든 글: 마지막 줄에 단어 하나만 남지 않게 줄바꿈 균형 (지원 안 하는 브라우저는 무시) */
+p, li, dd, td, th, blockquote, figcaption {
+  text-wrap: pretty;
+}
+h1, h2, h3, h4 {
+  text-wrap: balance;
+}
 
 /* ===== 카드 공통 (높이 맞춤: 세로 flex, '더 보기'는 맨 아래) ===== */
 .card,
