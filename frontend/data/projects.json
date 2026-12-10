@@ -44,6 +44,7 @@
     "link": [
       { "label": "GitHub", "href": "https://github.com/junghyebin/infra-resume", "icon": "github" }
     ],
+    "detail": "crc/index.html",
     "featured": true,
     "color": 1
   },

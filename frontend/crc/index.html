@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cloud Resume Challenge — hyebinjung.com</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="description" content="지금 보고 있는 이 사이트를 AWS 위에 직접 구축하고, 인프라 전체를 코드로 관리하는 프로젝트입니다.">
+<script>
+/* 본 사이트와 같은 시간대(19~7시)면 밤 테마 — index.html의 data-night-start/end와 맞춤 */
+(function(){var h=new Date().getHours();if(h>=19||h<7)document.documentElement.setAttribute('data-theme','night')})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 본 사이트(hyebinjung.com)와 같은 팔레트·글꼴: 흰 바탕 + 소나무 그린 하나, 밤엔 자동 다크 */
+:root{color-scheme:light;--bg:#ffffff;--panel:#ffffff;--panel2:#f7f8f9;--line:#e6e8eb;--line-strong:#cfd4da;--heading:#15181d;--text:#2b2f36;--mute:#616a76;--accent:#1f5f46;--accent-tint:#e9f3ee;--ok:#1f7a4d;--bad:#c2473f;--warn:#9a6b12;--term:#15181d;--term-text:#dde3ee;--term-line:#2a303a;--shadow:0 12px 32px -14px rgba(30,40,50,.14),0 2px 6px -2px rgba(30,40,50,.04);
+--font:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,-apple-system,"Segoe UI",sans-serif;--display:"IBM Plex Sans KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--mono:ui-monospace,"SF Mono","Cascadia Code",Consolas,monospace}
+html[data-theme=night]{color-scheme:dark;--bg:#121a2b;--panel:#18223a;--panel2:#151e33;--line:#26324d;--line-strong:#364466;--heading:#f4f6fb;--text:#dde3ee;--mute:#a5afc4;--accent:#7cc4a0;--accent-tint:rgba(124,196,160,.14);--ok:#7cc4a0;--bad:#f08a80;--warn:#e2b861;--term:#0d1322;--term-line:#26324d;--shadow:0 12px 32px -14px rgba(0,0,0,.5)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.75 var(--font)}
+a{color:var(--accent)}
+b,strong{color:var(--heading)}
+pre b,pre strong,.lb b{color:inherit}
+code{font:13px var(--mono);background:var(--accent-tint);color:var(--heading);border-radius:5px;padding:1px 6px}
+.top{position:sticky;top:0;z-index:20;backdrop-filter:blur(12px);background:color-mix(in srgb,var(--bg) 88%,transparent);border-bottom:1px solid var(--line)}
+.top-in{max-width:1080px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:16px}
+.back{color:var(--mute);text-decoration:none;font-size:14px;white-space:nowrap}.back:hover{color:var(--accent)}
+.nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-left:auto}.nav::-webkit-scrollbar{display:none}
+.nav a{white-space:nowrap;font-size:13px;color:var(--mute);text-decoration:none;padding:5px 11px;border-radius:99px;border:1px solid transparent}
+.nav a:hover{color:var(--heading)}
+.nav a.on{color:var(--accent);font-weight:700;border-color:transparent;background:var(--accent-tint)}
+main{max-width:1080px;margin:0 auto;padding:0 20px 90px}
+.hero{padding:52px 0 8px}
+.eyebrow,.block>.tag,.case .tag{font:700 12px var(--font);letter-spacing:.08em;color:var(--accent)}
+h1,h2{font-family:var(--display);color:var(--heading);font-weight:700}
+h1{font-size:clamp(32px,5.4vw,50px);line-height:1.15;letter-spacing:-.02em;margin:10px 0 14px}
+.lead{font-size:clamp(17px,2.1vw,19px);color:var(--text);max-width:760px;margin:0 0 18px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.badge{font:12.5px var(--mono);padding:3px 11px;border-radius:99px;color:var(--text);background:var(--panel2);border:1px solid var(--line)}
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin:28px 0 8px}
+.stat{grid-column:span 2;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:var(--shadow)}
+.stat .k{font:700 11.5px var(--font);letter-spacing:.08em;color:var(--mute)}
+.stat .v{font:700 clamp(28px,4vw,40px)/1.15 var(--display);margin:6px 0 4px;letter-spacing:-.01em;color:var(--heading)}
+.stat .v small{font-size:.5em;font-weight:600;color:var(--mute);margin-left:4px}
+.stat .d{font-size:13.5px;color:var(--mute)}
+.stat.hl .v{color:var(--accent)}
+.footnote{font-size:13.5px;color:var(--mute);margin:8px 2px 0}
+.note{border:1px solid var(--line);border-left:3px solid var(--accent);background:var(--panel2);padding:12px 16px;border-radius:0 12px 12px 0;font-size:14px;color:var(--mute);margin:22px 0 0}
+.block{margin-top:64px}
+h2{font-size:clamp(23px,3.1vw,30px);margin:2px 0 6px;letter-spacing:-.01em;line-height:1.3}
+h2::after{content:"";display:block;width:28px;height:3px;border-radius:2px;background:var(--accent);margin-top:10px}
+.case-head h2::after{display:none}
+.sub{color:var(--mute);margin:0 0 4px;max-width:820px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px;box-shadow:var(--shadow)}
+svg{width:100%;height:auto;display:block}
+.case{margin-top:48px;background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--accent);border-radius:16px;padding:28px 28px 22px;box-shadow:var(--shadow)}
+.case-head{display:flex;gap:18px;align-items:flex-start}
+.num{font:700 40px/1 var(--display);color:var(--accent);opacity:.9;min-width:56px}
+.flow3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;margin:22px 0 20px;position:relative}
+.flow3>div{padding:14px 18px;font-size:14.5px;background:var(--panel2);border:1px solid var(--line);position:relative}
+.flow3>div:first-child{border-radius:12px 0 0 12px}.flow3>div:last-child{border-radius:0 12px 12px 0}
+.flow3>div+div{border-left:none}
+.flow3>div:not(:last-child)::after{content:"";position:absolute;right:-9px;top:50%;width:16px;height:16px;background:var(--panel2);border-top:1px solid var(--line);border-right:1px solid var(--line);transform:translateY(-50%) rotate(45deg);z-index:2}
+.flow3 b{display:block;font:700 11px var(--font);letter-spacing:.08em;margin-bottom:3px}
+.flow3 .p b{color:var(--bad)}.flow3 .s b{color:var(--heading)}.flow3 .r b{color:var(--accent)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 -1px;position:relative;z-index:1}
+.tab{font:inherit;font-size:14px;padding:7px 16px;border:1px solid var(--line);border-bottom:none;border-radius:10px 10px 0 0;background:var(--panel2);color:var(--mute);cursor:pointer;transition:color .2s,background .2s}
+.tab:hover{color:var(--heading)}
+.tab[aria-selected=true]{color:var(--term-text);font-weight:700;background:var(--term);border-color:var(--term)}
+.tab.b[aria-selected=true]{box-shadow:inset 0 3px 0 var(--bad)}.tab.a[aria-selected=true]{box-shadow:inset 0 3px 0 #7cc4a0}
+.tabgroup:not(:has(pre)) .tab[aria-selected=true]{color:var(--heading);background:var(--panel);border-color:var(--line);box-shadow:inset 0 3px 0 var(--accent)}
+pre.panel{margin:0;background:var(--term);color:var(--term-text);border:1px solid var(--term-line);border-radius:0 12px 12px 12px;padding:18px;font:13px/1.6 var(--mono);overflow-x:auto;white-space:pre}
+.panel[hidden]{display:none}
+div.panel{background:var(--panel);border:1px solid var(--line);border-radius:0 12px 12px 12px;padding:16px}
+.hl-bad{color:#f08a80}.hl-ok{color:#7cc4a0}.dim{color:#8a94a6}
+.verdict{margin:14px 2px 6px;font-size:15px}
+.verdict strong.bad{color:var(--bad)}.verdict strong.ok{color:var(--accent)}
+details{margin-top:8px;border-top:1px dashed var(--line);padding-top:10px}
+summary{cursor:pointer;font-size:14px;color:var(--mute);list-style:none}summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";display:inline-block;width:20px;color:var(--accent)}details[open] summary::before{content:"－"}
+details ul{margin:8px 0 2px;padding-left:20px;color:var(--mute);font-size:14px}details li{margin:4px 0}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 0}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mute);font-weight:500}td.b{color:var(--bad)}td.a{color:var(--accent);font-weight:500}
+.frame{margin:0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+.frame .bar{background:var(--panel2);border-bottom:1px solid var(--line);height:26px;display:flex;align-items:center;gap:6px;padding:0 12px}
+.frame .bar i{width:9px;height:9px;border-radius:50%;background:var(--line-strong);display:block}
+.frame img{display:block;width:100%;height:auto}
+.frame figcaption{background:var(--panel);color:var(--mute);font-size:13.5px;padding:10px 14px;border-top:1px solid var(--line)}
+.frame figcaption b{color:var(--heading)}
+.frame.small{max-width:560px;margin:0 auto}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px;align-items:start}
+.pair.center{display:block}
+figure.slack{margin:0;background:#fff;border-radius:12px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow)}
+figure.slack img{display:block;width:100%;height:auto}
+figure.slack figcaption{background:var(--panel);color:var(--mute);font-size:13.5px;padding:8px 12px;border-top:1px solid var(--line)}
+.cap-note{font-size:13.5px;color:var(--mute);margin:12px 2px 0}
+.points{margin:14px 0 0;padding-left:20px;color:var(--text)}.points li{margin:6px 0}
+.limits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px;margin-top:16px}
+.limits div{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-size:14.5px;color:var(--text);box-shadow:var(--shadow)}
+.limits b{display:block;color:var(--heading);margin-bottom:2px}
+footer{margin-top:64px;color:var(--mute);font-size:13px;border-top:1px solid var(--line);padding-top:18px}
+.js .reveal{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}.js .reveal.in{opacity:1;transform:none}
+.lb{position:fixed;inset:0;z-index:100;background:rgba(21,24,29,.88);display:none;align-items:center;justify-content:center;padding:28px;cursor:zoom-out}
+.lb.open{display:flex}
+.lb img{max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.5);background:#fff;cursor:default}
+.lb button{position:absolute;top:14px;right:18px;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--heading);font-size:22px;cursor:pointer}
+.frame a,figure.slack a{cursor:zoom-in;display:block}
+@media (max-width:760px){.bento{grid-template-columns:repeat(2,1fr);gap:12px}.stat{grid-column:span 1}.flow3{grid-template-columns:1fr;gap:10px}.flow3>div,.flow3>div:first-child,.flow3>div:last-child{border-radius:12px;border-left:1px solid var(--line)}.flow3>div::after{display:none}.case{padding:20px 16px 16px}.num{font-size:30px;min-width:40px}.top-in{padding:8px 14px}.back{display:none}.nav{margin-left:0}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}.js .reveal{opacity:1;transform:none}}
+
+/* ===== CRC 상세 전용 ===== */
+.jump{display:flex;flex-wrap:wrap;gap:6px;margin:22px 0 0;padding:0;list-style:none}
+.jump a{display:inline-block;font-size:13px;color:var(--mute);text-decoration:none;padding:5px 12px;border-radius:99px;border:1px solid var(--line);background:var(--panel)}
+.jump a:hover,.jump a.on{color:var(--accent);border-color:var(--accent);background:var(--accent-tint)}
+.glance{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+.glance div{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow);min-width:0}
+.glance .k{display:block;font:700 11.5px var(--font);letter-spacing:.08em;color:var(--mute);margin-bottom:4px}
+.glance .v{display:block;color:var(--heading);font-weight:700;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.glance .d{display:block;color:var(--mute);font-size:13px;line-height:1.55;margin-top:2px}
+.arch{display:grid;gap:14px}
+.lane{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.lane>.k{display:block;font:700 11px var(--font);letter-spacing:.08em;color:var(--accent);margin-bottom:8px}
+.chain{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:0;padding:0;list-style:none}
+.chain li{display:flex;align-items:center;gap:8px}
+.chain li+li::before{content:"→";color:var(--mute);font-weight:700}
+.node{background:var(--panel);border:1px solid var(--line-strong);border-radius:10px;padding:7px 12px;line-height:1.35}
+.node small{display:block;font-size:11.5px;color:var(--mute)}
+.node b{font-size:14.5px}
+.branch{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.branch li{font-size:14px;color:var(--text);padding-left:16px;position:relative}
+.branch li::before{content:"├";position:absolute;left:0;color:var(--mute)}
+.branch li:last-child::before{content:"└"}
+.lane-note{font-size:14px;color:var(--text);margin:0}
+.steps details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:10px;box-shadow:var(--shadow)}
+.steps details[open]{border-color:var(--line-strong)}
+.steps summary{font-size:15.5px;font-weight:700;color:var(--heading)}
+.steps ul{margin:10px 0 4px;padding-left:22px;color:var(--text);font-size:14.5px}
+.steps ul ul{margin:4px 0;font-size:14px;color:var(--mute)}
+.steps li{margin:5px 0}
+.steps .todo{color:var(--mute)}
+table.rt th:first-child{width:28%}
+.tcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px;margin-top:16px}
+.tcard{background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--bad);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow)}
+.tcard h3{font:700 15.5px/1.45 var(--display);color:var(--heading);margin:0 0 10px;overflow-wrap:anywhere}
+.tcard dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px}
+.tcard dt{font:700 11.5px/1.9 var(--font);letter-spacing:.04em;padding:0 8px;border-radius:6px;height:fit-content;white-space:nowrap}
+.tcard dt.s{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.tcard dt.c{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.tcard dt.r{color:var(--accent);background:var(--accent-tint)}
+.tcard dd{margin:0;color:var(--text);overflow-wrap:anywhere}
+.cta{margin-top:40px}
+.cta a{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:99px;background:var(--accent);color:var(--bg);font-weight:700;text-decoration:none}
+.cta a:hover{opacity:.9}
+.cta svg{width:18px;height:18px}
+@media (max-width:860px){.glance{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:640px){
+.glance{grid-template-columns:1fr}
+.chain{flex-direction:column;align-items:stretch}
+.chain li{flex-direction:column;align-items:stretch}
+.chain li+li::before{content:"↓";text-align:center}
+table.rt,table.rt tbody,table.rt tr,table.rt td{display:block;width:100%}
+table.rt tr:first-child{display:none}
+table.rt tr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:10px}
+table.rt td{border:0;padding:4px 0}
+table.rt td::before{content:attr(data-label);display:block;font:700 11px var(--font);letter-spacing:.06em;color:var(--mute)}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in"><a class="back" href="/">← 정혜빈 포트폴리오</a></div></header>
+<main>
+<section class="hero" id="overview">
+<span class="eyebrow">PROJECT · PERSONAL | 2026.10.30 – 진행 중</span>
+<h1>Cloud Resume Challenge — hyebinjung.com</h1>
+<p class="lead">지금 보고 있는 이 사이트를 AWS 위에 직접 구축하고, 인프라 전체를 코드로 관리하는 프로젝트입니다. 클릭으로 만든 리소스를 Terraform으로 옮기고, GitHub에 push하면 테스트를 거쳐 자동 배포되는 구조까지 혼자 설계하고 구축했습니다.</p>
+<nav aria-label="섹션 바로가기"><ul class="jump" id="nav"><li><a href="#overview">개요</a></li><li><a href="#arch">아키텍처</a></li><li><a href="#build">구축</a></li><li><a href="#trouble">트러블슈팅</a></li><li><a href="#learn">배운 점</a></li></ul></nav>
+<h2 style="font-size:18px;margin-top:30px">한눈에 보기</h2>
+<div class="glance">
+<div><span class="k">기간</span><span class="v">2026.10.30 – 진행 중</span></div>
+<div><span class="k">역할</span><span class="v">1인 설계·구축·운영</span></div>
+<div><span class="k">운영 비용</span><span class="v">연 약 $17</span><span class="d">도메인 $11.81 + Route 53 호스팅 영역 월 $0.5, 나머지는 무료 사용량 범위</span></div>
+<div><span class="k">코드</span><span class="v"><a href="https://github.com/junghyebin/infra-resume" target="_blank" rel="noopener">github.com/junghyebin/infra-resume</a></span></div>
+</div>
+</section>
+
+<section id="arch" class="block reveal">
+<span class="tag">ARCHITECTURE</span>
+<h2>아키텍처</h2>
+<div class="card arch">
+<div class="lane"><span class="k">사이트</span>
+<ol class="chain"><li><div class="node"><small>HTTPS</small><b>방문자</b></div></li><li><div class="node"><small>ACM 인증서(us-east-1), Route 53 도메인</small><b>CloudFront</b></div></li><li><div class="node"><small>OAC</small><b>S3 (비공개)</b></div></li></ol></div>
+<div class="lane"><span class="k">방문자 수</span>
+<ol class="chain"><li><div class="node"><small>GET /count</small><b>script.js</b></div></li><li><div class="node"><small>HTTP API, 스로틀링</small><b>API Gateway</b></div></li><li><div class="node"><small>Python</small><b>Lambda</b></div></li><li><div class="node"><small>원자적 ADD</small><b>DynamoDB</b></div></li></ol></div>
+<div class="lane"><span class="k">배포</span>
+<ol class="chain"><li><div class="node"><b>GitHub push</b></div></li><li><div class="node"><b>GitHub Actions</b></div></li><li><div class="node"><small>OIDC</small><b>AWS 임시 권한</b></div></li></ol>
+<ul class="branch"><li><b>frontend/ 변경:</b> S3 동기화 + CloudFront 캐시 무효화</li><li><b>backend/ 변경:</b> 유닛 테스트 → Lambda 배포 → 스모크 테스트</li></ul></div>
+<div class="lane"><span class="k">TERRAFORM</span><p class="lane-note">위 리소스 전체를 코드로 관리 (state: S3 원격 저장 + 잠금)</p></div>
+</div>
+</section>
+
+<section id="build" class="block reveal">
+<span class="tag">BUILD</span>
+<h2>구축 과정</h2>
+<div class="steps">
+<details open><summary>1. 계정 보안부터</summary><ul>
+<li>루트 계정 MFA 2개(인증 앱 + 패스키) 등록, 작업은 IAM 사용자로만</li>
+<li>액세스 키를 만들지 않고 aws login(콘솔 로그인 기반 임시 자격 증명)으로 CLI 사용</li>
+<li>월 $5 예산 알람(실제 80%·100%, 예측 100%)</li>
+<li>PC의 기본 AWS 프로필이 다른 계정으로 잡혀 있는 걸 발견하고, 챌린지 전용 프로필로 분리해 다른 계정에 리소스가 생기는 사고를 예방</li>
+</ul></details>
+<details><summary>2. 정적 사이트: S3 + CloudFront + 도메인</summary><ul>
+<li>S3 버킷은 퍼블릭 액세스를 전부 차단하고, CloudFront OAC로만 읽을 수 있게 구성</li>
+<li>업로드는 <code>aws s3 sync --dryrun</code>으로 대상 파일을 먼저 확인한 뒤 실행, Content-Type(text/html, text/css)까지 검증</li>
+<li>도메인은 Porkbun에서 구매하고 DNS는 Route 53에 위임. 인증서 검증이 막히지 않도록 네임서버 위임을 먼저 확인한 뒤 ACM 인증서를 요청</li>
+<li>CloudFront 인증서 제약에 맞춰 ACM은 us-east-1에서 발급, www 포함 2개 도메인과 IPv4·IPv6 레코드 연결</li>
+</ul></details>
+<details><summary>3. 방문자 수 API: API Gateway → Lambda → DynamoDB</summary><ul>
+<li>브라우저가 DB에 직접 붙지 않도록 API를 사이에 두고, Lambda는 "숫자 1 올리기" 한 가지 동작만 수행</li>
+<li>DynamoDB UpdateItem의 ADD 연산으로 읽기-더하기-쓰기를 DB가 한 번에 처리 → 동시 접속에도 숫자가 꼬이지 않음</li>
+<li>테이블 이름은 코드가 아닌 환경 변수로 주입</li>
+<li>CORS는 hyebinjung.com, www.hyebinjung.com과 GET만 허용</li>
+<li>API Gateway 스로틀링(버스트 10, 초당 5)으로 무분별한 호출과 비용 증가 방지</li>
+</ul></details>
+<details><summary>4. 테스트</summary><ul>
+<li>유닛 테스트: pytest + moto로 가짜 DynamoDB를 띄워 실제 AWS 없이 검증 (0→1→2→3 증가, 항목이 없을 때 1부터 시작, 응답이 정수 JSON인지)</li>
+<li>스모크 테스트: 배포된 실제 API를 호출해 200 응답, 연속 호출 시 증가, CORS 헤더 확인</li>
+<li>유닛과 스모크를 pytest marker로 분리해 CI에서 배포 전·후에 따로 실행</li>
+</ul></details>
+<details><summary>5. Infrastructure as Code: Terraform</summary><ul>
+<li>state는 버전 관리·퍼블릭 차단을 켠 S3에 저장하고, Terraform 1.10의 S3 네이티브 잠금(use_lockfile) 사용</li>
+<li>백엔드는 재생성, 프론트엔드는 import로 전략을 나눔
+<ul><li>백엔드(DynamoDB, IAM, Lambda, API Gateway 등 11개)는 콘솔 리소스를 정리하고 코드로 새로 생성</li>
+<li>프론트엔드(S3, CloudFront, OAC, ACM)는 사이트 중단을 막기 위해 기존 리소스를 import → 0 to destroy 확인 후 적용</li></ul></li>
+<li>Route 53 호스팅 영역은 Terraform이 삭제하지 않도록 읽기 전용(data source) 으로만 참조 → 재생성해도 네임서버가 바뀌지 않음</li>
+<li>default_tags로 모든 리소스에 Project, ManagedBy=terraform 태그 자동 부여</li>
+<li>Lambda 로그 그룹 보존 기간 7일, 로그 권한도 해당 로그 그룹 하나로 제한</li>
+<li class="todo"><!-- (확인) -->destroy → apply로 코드만으로 전체 인프라 재생성 검증 — 예정</li>
+</ul></details>
+<details><summary>6. CI/CD: GitHub Actions + OIDC</summary><ul>
+<li>저장소에 액세스 키를 두지 않고 OIDC로 실행 시마다 임시 권한 발급</li>
+<li>신뢰 정책은 내 저장소의 main 브랜치에서 실행된 워크플로만 허용</li>
+<li>역할을 프론트·백엔드로 분리한 최소 권한 설계
+<ul><li>프론트: 이 버킷의 파일 업로드·삭제, 이 배포의 캐시 무효화만</li>
+<li>백엔드: 이 Lambda 함수의 코드 교체·상태 조회만</li></ul></li>
+<li>프론트: frontend/ 변경 시에만 실행, --delete로 삭제된 파일까지 동기화</li>
+<li>백엔드: 유닛 테스트가 통과해야만 배포 단계가 시작되고, 배포 완료를 기다린 뒤 스모크 테스트<!-- (확인: 실행 성공 여부) --></li>
+</ul></details>
+</div>
+</section>
+
+<section id="decisions" class="block reveal">
+<span class="tag">DECISIONS</span>
+<h2>설계하면서 내린 결정</h2>
+<div class="card"><table class="rt">
+<tr><th>고민</th><th>선택</th><th>이유</th></tr>
+<tr><td data-label="고민">S3 정적 웹사이트 호스팅 vs 비공개 S3 + CloudFront</td><td data-label="선택" class="a">비공개 + CloudFront(OAC)</td><td data-label="이유">버킷을 공개하지 않아도 되고 HTTPS 제공</td></tr>
+<tr><td data-label="고민">액세스 키 vs 임시 자격 증명</td><td data-label="선택" class="a">키를 만들지 않음 (aws login, OIDC)</td><td data-label="이유">유출 위험 원천 차단</td></tr>
+<tr><td data-label="고민">도메인 구매처</td><td data-label="선택" class="a">Porkbun + Route 53</td><td data-label="이유">Route 53 DNS 위임을 직접 경험, 갱신가 저렴</td></tr>
+<tr><td data-label="고민">AWS WAF</td><td data-label="선택" class="a">적용 안 함</td><td data-label="이유">정적 사이트·비공개 버킷 구조에서 비용 대비 효과 낮음, 대신 API 스로틀링 적용</td></tr>
+<tr><td data-label="고민">Terraform 이전 방식</td><td data-label="선택" class="a">백엔드 재생성 / 프론트 import</td><td data-label="이유">사이트 중단 없이 이전</td></tr>
+<tr><td data-label="고민">state 잠금</td><td data-label="선택" class="a">S3 네이티브 잠금</td><td data-label="이유">잠금용 DynamoDB 테이블 없이 단순하게</td></tr>
+</table></div>
+</section>
+
+<section id="trouble" class="block reveal">
+<span class="tag">TROUBLESHOOTING</span>
+<h2>트러블슈팅</h2>
+<div class="tcards">
+<article class="tcard"><h3>루트 주소 접속 시 AccessDenied</h3><dl>
+<dt class="s">증상</dt><dd>/index.html로는 열리는데 도메인만 입력하면 거부됨</dd>
+<dt class="c">원인</dt><dd>CloudFront 기본 루트 객체 미설정이 원인</dd>
+<dt class="r">해결</dt><dd>index.html 지정으로 해결.</dd></dl></article>
+<article class="tcard"><h3>Lambda KeyError: 'TABLE_NAME' → AccessDeniedException</h3><dl>
+<dt class="s">증상</dt><dd>API 호출 시 500 에러.</dd>
+<dt class="c">원인</dt><dd>Lambda 테스트 로그로 원인을 단계별로 좁힘. 환경 변수 누락을 먼저 해결하자 권한 오류가 드러남</dd>
+<dt class="r">해결</dt><dd>해당 테이블의 UpdateItem만 허용하는 인라인 정책을 추가해 최소 권한으로 해결.</dd></dl></article>
+<article class="tcard"><h3>유닛 테스트 ModuleNotFoundError</h3><dl>
+<dt class="s">증상</dt><dd>설정(pythonpath)은 맞는데 계속 실패</dd>
+<dt class="c">원인</dt><dd>파일을 찾아보니 lambda_funtion.py로 c가 빠진 오타.</dd>
+<dt class="r">해결</dt><dd>추측 대신 파일 목록을 직접 확인해서 찾음.</dd></dl></article>
+<article class="tcard"><h3>moto 테스트에서 이전 테스트의 테이블을 참조하는 문제 예방</h3><dl>
+<dt class="c">원인</dt><dd>Lambda 코드가 import 시점에 테이블에 연결하는 구조</dd>
+<dt class="r">해결</dt><dd>테스트마다 importlib.reload로 다시 불러와 각 테스트의 가짜 테이블을 쓰도록 구성.</dd></dl></article>
+<article class="tcard"><h3>GitHub Actions OIDC Not authorized to perform sts:AssumeRoleWithWebIdentity</h3><dl>
+<dt class="s">증상</dt><dd>저장소 이름·브랜치·신뢰 정책 문자열이 전부 일치하는데도 거절됨.</dd>
+<dt class="c">원인</dt><dd>확인해보니 GitHub이 2026년 7월 15일 이후 생성된 저장소부터 OIDC sub 클레임에 소유자·저장소의 고유 숫자 ID를 포함하도록 바뀐 것이 원인. 저장소 이름이 재사용될 때 남의 워크플로가 역할을 가져가는 문제를 막기 위한 변경</dd>
+<dt class="r">해결</dt><dd>새 형식(<code>repo:owner@ID/repo@ID:ref:refs/heads/main</code>)으로 신뢰 정책을 수정해 해결.</dd></dl></article>
+<article class="tcard"><h3>Terraform 재생성 시 방문자 수 초기화</h3><dl>
+<dt class="s">증상</dt><dd>백엔드를 코드로 재생성하면서 DynamoDB 테이블이 새로 만들어져 누적 값이 사라짐</dd>
+<dt class="r">배운 점</dt><dd>데이터가 있는 리소스는 재생성 전 백업(PITR 등)이 필요하다는 점을 배움.</dd></dl></article>
+</div>
+</section>
+
+<section id="learn" class="block reveal">
+<span class="tag">LEARNED</span>
+<h2>배운 점</h2>
+<ul class="points">
+<li>콘솔로 먼저 만들어보고 Terraform으로 옮기면서, 콘솔이 자동으로 해주던 것들(Lambda 호출 권한, 로그 그룹, 버킷 정책)이 코드에서는 전부 명시해야 하는 리소스라는 걸 체감</li>
+<li>에러 메시지를 그대로 믿고 한 단계씩 좁히는 방식이 가장 빠름 (KeyError → AccessDenied 순서처럼)</li>
+<li>"동작한다"와 "안전하다"는 다름: 최소 권한, 키 없는 인증, 호출 제한을 하나씩 더해가며 보안을 설계</li>
+</ul>
+</section>
+
+<section id="next" class="block reveal">
+<span class="tag">NEXT</span>
+<h2>다음 계획</h2>
+<ul class="points">
+<li>destroy → apply로 전체 재생성 검증<!-- (확인) --></li>
+<li>DynamoDB 시점 복구(PITR) 검토</li>
+<li>AWS Certified Cloud Practitioner 취득</li>
+<li>구축 과정 블로그 글 작성 (Cloud Resume Challenge 16단계)</li>
+</ul>
+<p class="cta"><a href="https://github.com/junghyebin/infra-resume" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub 저장소 보기</a></p>
+</section>
+</main>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="이미지 확대"><button type="button" aria-label="닫기">×</button><img alt=""></div>
+<script>
+document.documentElement.className='js';
+(function(){
+  var lb=document.getElementById('lb'),im=lb.querySelector('img');
+  function close(){lb.classList.remove('open');im.removeAttribute('src');document.body.style.overflow=''}
+  document.addEventListener('click',function(e){
+    var a=e.target.closest('a[href^="img/"]');
+    if(a){e.preventDefault();im.src=a.getAttribute('href');im.alt=(a.querySelector('img')||{}).alt||'';lb.classList.add('open');document.body.style.overflow='hidden';return}
+    if(lb.classList.contains('open')&&e.target!==im)close();
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+})();
+document.querySelectorAll('.tabgroup').forEach(function(g){
+  g.addEventListener('click',function(e){
+    var b=e.target.closest('.tab'); if(!b) return;
+    g.querySelectorAll('.tab').forEach(function(x){x.setAttribute('aria-selected',x===b?'true':'false')});
+    g.querySelectorAll('.panel').forEach(function(p){p.hidden=(p.id!==b.dataset.t)});
+  });
+});
+(function(){
+  var links={};document.querySelectorAll('#nav a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a});
+  var io=new IntersectionObserver(function(es){es.forEach(function(en){
+    if(en.isIntersecting){Object.keys(links).forEach(function(k){links[k].classList.remove('on')});var a=links[en.target.id];if(a){a.classList.add('on');a.scrollIntoView({block:'nearest',inline:'center'})}}
+  })},{rootMargin:'-35% 0px -55% 0px'});
+  document.querySelectorAll('main section[id]').forEach(function(s){io.observe(s)});
+  var ro=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){en.target.classList.add('in');ro.unobserve(en.target)}})},{threshold:.08});
+  document.querySelectorAll('.reveal').forEach(function(el){ro.observe(el)});
+})();
+</script>
+</body>
+</html>
