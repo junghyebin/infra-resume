@@ -24,8 +24,8 @@
   --sidebar-w: 248px;
   --content-w: 1200px;          /* 본문 최대 폭 */
   --measure: 70ch;              /* 문단 최대 폭 */
-  --font: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --serif: "Noto Serif KR", "AppleMyungjo", "Nanum Myeongjo", "Batang", serif;
+  --font: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --serif: "Gowun Batang", "AppleMyungjo", "Nanum Myeongjo", "Batang", serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
   color-scheme: light;
 }

@@ -31,31 +31,32 @@ body.theme-christmas {
   --hero-text: #fbfaf6;
   --hero-muted: #cad6cf;
   --hero-line: rgba(246, 239, 223, 0.22);
-  --script: #f1d9a0;
-  --ornament: #f1e4c8;
+  --script: #e9cf96;
+  --ornament: rgba(241, 228, 200, 0.8);
+  --tint: #f5f9f6;               /* 히어로 옆 카드에 아주 옅은 그린 (히어로와 연결) */
 
   /* 가랜드·전구 */
   --rope: #163a2c;
   --needle: #2f6b50;
   --needle-light: #5a957a;
-  --bulb: #ffd27a;
-  --bulb-core: #fff4d8;
-  --bulb-glow: rgba(255, 205, 110, 0.6);
+  --bulb: #ffe2a6;
+  --bulb-core: #fff8e8;
+  --bulb-glow: rgba(255, 214, 140, 0.5);
 
   /* 마을: 뒤로 갈수록 흐리게(밝게) */
-  --far: #3e7259;
-  --mid: #2a5c46;
-  --near: #234f3c;
-  --hill: #e3eaee;
+  --far: #4d7f68;
+  --mid: #2f5f4a;
+  --near: #274f3f;
+  --hill: #e6eeea;
   --snow: #ffffff;
-  --ground: #edf2f5;
-  --ground-front: #f6f9fb;        /* 흰 바탕과 구분되도록 아주 옅은 눈빛 */
-  --wall-red: #c2473f;
-  --wall-cream: #e9dcc2;
-  --roof: #8e3a33;
-  --roof-dark: #6c2e2a;
-  --door: #5b2c27;
-  --window: #ffd27a;
+  --ground: #f2f6f4;
+  --ground-front: #ffffff;        /* 페이지와 같은 흰색 → 카드 아래가 눈밭처럼 페이지로 이어짐 */
+  --wall-red: #cfdcd4;            /* 집: 톤온톤 세이지·화이트 (원색 블록 없음) */
+  --wall-cream: #eef3f0;
+  --roof: #3b6b55;
+  --roof-dark: #2f5a47;
+  --door: #3b5e4e;
+  --window: #ffd98a;
   --window-filter: url(#v-glow);
 
   --shadow: 0 14px 34px -18px rgba(30, 50, 40, 0.18), 0 2px 6px -3px rgba(30, 50, 40, 0.06);
@@ -94,12 +95,13 @@ html[data-theme="night"] body.theme-christmas {
   --snow: #e8eef3;
   --ground: #d5dde4;
   --ground-front: #e3e9ee;
-  --wall-red: #a83e37;
-  --wall-cream: #cdbfa6;
-  --roof: #73302a;
-  --roof-dark: #5a2723;
-  --door: #3f201c;
+  --wall-red: #9fb4a8;
+  --wall-cream: #c9d4ce;
+  --roof: #2c5444;
+  --roof-dark: #244638;
+  --door: #2a4337;
   --window: #ffc45c;
+  --tint: #172b33;
   --window-filter: url(#v-glow-strong);
 
   --shadow: 0 14px 34px -18px rgba(0, 0, 0, 0.6);
@@ -132,15 +134,15 @@ body.theme-christmas .card-more,
 body.theme-christmas .bento-link .card-more { color: var(--red-text); }
 body.theme-christmas .stat strong,
 body.theme-christmas .glance strong { color: var(--accent); }
-/* 카드 윗변에 얇은 레드·그린 포인트 선 (히어로 제외) */
+/* 카드 윗변: 히어로와 같은 딥 그린 한 가지로 통일 (히어로 제외) */
 body.theme-christmas .card:not(.hero-card),
 body.theme-christmas .post {
-  border-top: 3px solid var(--red);
+  border-top: 2px solid var(--accent);
 }
-body.theme-christmas .bento > .card:nth-child(odd):not(.hero-card),
-body.theme-christmas .grid > .card:nth-child(even),
-body.theme-christmas .post-list li:nth-child(even) .post {
-  border-top-color: var(--accent);
+/* 히어로 바로 옆 카드는 아주 옅은 그린으로 히어로와 연결 */
+body.theme-christmas .bento-glance,
+body.theme-christmas .bento-now {
+  background: var(--tint);
 }
 
 /* 섹션 제목 아래 작은 레드 포인트 */
@@ -203,7 +205,10 @@ body.theme-christmas .hero-card {
   padding: 70px var(--pad-x) 0;
   overflow: hidden;
   border: 0;
-  background: var(--hero-bg);
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(255, 255, 255, 0.06), transparent 70%),
+    var(--hero-bg);
+  box-shadow: none;
   color: var(--hero-text);
 }
 
@@ -279,30 +284,20 @@ body.theme-christmas .hero-garland {
   stroke-linecap: round;
 }
 
-.rope-base { stroke: var(--rope); stroke-width: 11; }
-.rope-needles { stroke: var(--needle); stroke-width: 11; stroke-dasharray: 2 3; }
-.rope-light { stroke: var(--needle-light); stroke-width: 4; stroke-dasharray: 1 7; }
-
-.garland-bow {
-  position: absolute;
-  top: -3px;
-  left: 50%;
-  width: 40px;
-  height: 30px;
-  transform: translateX(-50%);
-  fill: var(--red);
-}
+.rope-base { stroke: var(--rope); stroke-width: 7; }
+.rope-needles { stroke: var(--needle); stroke-width: 7; stroke-dasharray: 1.5 3; }
+.rope-light { stroke: var(--needle-light); stroke-width: 2.5; stroke-dasharray: 1 8; }
 
 .bulb {
   position: absolute;
   left: var(--x);
   top: var(--y);
-  width: 8px;
-  height: 11px;
-  margin-left: -4px;
+  width: 6px;
+  height: 9px;
+  margin-left: -3px;
   border-radius: 50% 50% 46% 46% / 42% 42% 58% 58%;
   background: radial-gradient(circle at 45% 60%, var(--bulb-core) 0 25%, var(--bulb) 70%);
-  box-shadow: 0 0 6px 1px var(--bulb-glow), 0 0 16px 4px var(--bulb-glow);
+  box-shadow: 0 0 5px 1px var(--bulb-glow), 0 0 14px 3px var(--bulb-glow);
   animation: bulb-twinkle var(--d, 3s) ease-in-out var(--delay, 0s) infinite;
 }
 
@@ -310,8 +305,8 @@ body.theme-christmas .hero-garland {
   content: "";
   position: absolute;
   top: -3px;
-  left: 1.5px;
-  width: 5px;
+  left: 1px;
+  width: 4px;
   height: 4px;
   border-radius: 1px;
   background: var(--rope);
@@ -345,7 +340,7 @@ body.theme-christmas .hero-ornaments {
 .hand-line {
   fill: none;
   stroke: var(--ornament);
-  stroke-width: 1.6;
+  stroke-width: 1.2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -358,10 +353,10 @@ body.theme-christmas .xmas-script {
   margin: 0 0 10px;
   color: var(--script);
   font-family: "Dancing Script", "Segoe Script", "Brush Script MT", cursive;
-  font-size: 2.1rem;
+  font-size: 1.75rem;
   font-weight: 600;
   line-height: 1.1;
-  transform: rotate(-3deg);
+  transform: rotate(-2deg);
   transform-origin: left center;
 }
 
@@ -381,7 +376,7 @@ body.theme-christmas .hero-body > h1 {
 
 /* ----- 눈 덮인 겨울 마을 (카드 아래쪽 전체 폭) ----- */
 body.theme-christmas .hero-village {
-  margin: auto calc(-1 * var(--pad-x)) 0;
+  margin: auto calc(-1 * var(--pad-x)) -1px;
   padding-top: 12px;
   pointer-events: none;
 }
