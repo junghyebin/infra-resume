@@ -10,6 +10,10 @@
     "summary": "VMware 2대로 DMZ와 내부망을 나누고, 메일(SPF)·SSH 차단·방화벽·백업·모니터링·사내 포털을 구축하고 적용 전후를 측정",
     "tags": ["s3", "vmware", "linux", "dmz", "nftables", "fail2ban", "spf", "ssh-block", "prometheus", "grafana", "flask"],
     "badges": ["VMware", "Postfix", "fail2ban", "nftables", "Prometheus", "Grafana", "S3", "Flask"],
+    "details": [
+      "**복구:** S3 백업으로 삭제한 데이터를 8.6초 만에 복구, 50/50 해시 일치",
+      "**보안:** SPF로 위조 메일 550 거부, DMZ → 내부 접근 가능 포트 4개 → 0개"
+    ],
     "featured": false,
     "detail": "lab/index.html",
     "color": 2
@@ -51,7 +55,7 @@
     "context": "KT Cloud 팀 프로젝트",
     "start": "2026-11-08",
     "end": "2026-12-03",
-    "summary": "온프레미스 민원 서비스를 KT Cloud·AWS로 보호하고, 장애 크기에 따라 3단계(L1·L2·L3)로 자동 복구하는 하이브리드 DR 플랫폼을 만든 5인 팀 프로젝트입니다. AWS·Delivery 파트를 맡아 Terraform·Ansible로 AWS DR 환경을 코드화하고, 온프렘과 AWS DR에 같은 이미지를 배포하는 CI/CD를 구축했습니다.",
+    "summary": "온프레미스 민원 서비스를 장애 크기에 따라 3단계(L1·L2·L3)로 자동 복구하는 하이브리드 DR 플랫폼입니다. AWS·Delivery 파트를 맡아 AWS DR 환경을 코드화하고 CI/CD를 구축했습니다.",
     "tags": ["terraform", "gha"],
     "badges": ["Terraform", "Ansible", "WireGuard", "GitHub Actions", "Argo CD", "GHCR · Trivy", "Cloudflare"],
     "details": [
@@ -103,7 +107,7 @@
     "context": "KT Cloud 기본 프로젝트",
     "start": "2026-09",
     "end": "2026-10",
-    "summary": "한정 수량 향수 쇼핑몰을 가정해 서울 리전 2개 AZ(2a·2c)에 EKS·RDS Multi-AZ 서비스를 구축하고, 트래픽·파드·노드·AZ·DB 장애를 일으켜 서비스 연속성과 주문 정합성을 검증한 6인 팀 프로젝트입니다. 데이터베이스 파트를 메인으로 맡았고, 클라우드 아키텍처 구축을 보조했습니다.",
+    "summary": "EKS·RDS Multi-AZ 쇼핑몰에 파드·노드·AZ·DB 장애를 주입해 서비스 연속성과 주문 정합성을 검증한 팀 프로젝트입니다. 데이터베이스 파트를 메인으로 맡았습니다.",
     "tags": ["mysql-rds", "s3", "lambda", "cloudwatch"],
     "badges": ["Amazon RDS Multi-AZ", "MySQL 8.4", "Amazon EKS", "Kubernetes CronJob", "S3", "EventBridge · Lambda · SNS", "CloudWatch"],
     "details": [

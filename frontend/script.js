@@ -586,7 +586,8 @@ const site = {
   },
 
   // 프로젝트 카드·간단 팝업이 같이 쓰는 본문 (제목 제외)
-  projectParts: function (p) {
+  // card: true면 카드용 요약 — 구성도(flow) 없이 성과 앞 2줄 + "자세히 보기"·링크 버튼만 (나머지는 팝업에서)
+  projectParts: function (p, card) {
     const parts = {};
     const head = site.el("div", "card-head");
     head.appendChild(site.el("p", "label", site.projectLabel(p)));
@@ -595,7 +596,7 @@ const site = {
     parts.rest = [];
     if (p.summary) parts.rest.push(site.el("p", "muted", p.summary));
     if (p.badges && p.badges.length) parts.rest.push(site.badges(p.badges));
-    if (Array.isArray(p.flow) && p.flow.length) {
+    if (!card && Array.isArray(p.flow) && p.flow.length) {
       const ol = site.el("ol", "flow");
       ol.setAttribute("aria-label", "아키텍처 개요");
       p.flow.forEach(function (step) {
@@ -609,11 +610,19 @@ const site = {
     if (Array.isArray(p.details) && p.details.length) {
       const box = site.el("div", "detail");
       const ul = site.el("ul");
-      p.details.forEach(function (line) { ul.appendChild(site.richLine(site.el("li"), line)); });
+      (card ? p.details.slice(0, 2) : p.details).forEach(function (line) { ul.appendChild(site.richLine(site.el("li"), line)); });
       box.appendChild(ul);
       parts.rest.push(box);
     }
-    const actions = site.actions(p.link);
+    let actions = site.actions(p.link);
+    if (card) {
+      const more = site.el("a", "btn-link btn-more", "자세히 보기 →");
+      more.href = "#projects/" + encodeURIComponent(p.id);
+      more.setAttribute("aria-haspopup", "dialog");
+      more.setAttribute("aria-label", p.title + " 자세히 보기");
+      if (!actions) actions = site.el("div", "card-actions");
+      actions.prepend(more);
+    }
     if (actions) parts.rest.push(actions);
     return parts;
   }
@@ -1046,7 +1055,7 @@ const site = {
       const card = el("article", "card project-card");
       card.setAttribute("data-tech", (p.tags || []).join(" "));
       card.setAttribute("data-project", p.id);
-      const parts = site.projectParts(p);
+      const parts = site.projectParts(p, true);
       card.appendChild(parts.head);
       const h3 = el("h3", "card-title");
       const a = el("a", "project-open", p.title);

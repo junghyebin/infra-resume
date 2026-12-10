@@ -62,6 +62,7 @@
   - 칩 앞 점: 채운 원 = 실무 경력(Journey 경력 Tech 목록), 빈 원 = 프로젝트 카드 `data-tech`에 있음, 둘 다면 점 두 개. 근거 없는 기술은 점 없음(분류 지어내지 않기). 색만이 아니라 채움/빈 모양으로 구분
   - 프로젝트에 없는 기술: `data-note="work"` → "실무 경력에서 사용 — Journey에서 보기", `data-note="pending"` → "프로젝트 소개 준비 중", `data-note="edu"` → "교육 과정에서 학습"(Java · Spring)
   - 새 프로젝트는 `data/projects.json`에 추가(`tags`는 `skills.json`의 기술 키만) → 카드·로드맵·칩·About Me에 자동 반영
+  - 프로젝트 카드는 모두 같은 구성: 분류·기간, 제목, 한 줄 소개(2줄 이내), 배지, `details` 앞 2줄, "자세히 보기"·링크 버튼. 구성도(`flow`)와 나머지 성과는 팝업에서만
   - 프로젝트 팝업 `<dialog id="project-popup">`: 카드·"자세히 보기"·Featured에서 열림, 주소 `#projects/<id>`(직접 진입·뒤로 가기로 닫힘)
     - `detail`이 있으면 상세 페이지를 fetch해 `main`만 Shadow DOM에 넣음(상대 경로 보정, 사이트 테마 색 적용), 없으면 summary·태그·기간·링크로 간단 팝업
     - ✕·Esc·바깥 클릭으로 닫기, 스크롤 잠금, 포커스 가둠·복귀, 실패 시 "내용을 불러오지 못했어요" + 상세 페이지 링크
