@@ -16,8 +16,8 @@
   - 태블릿(1100px 이하) 2열, 모바일(640px 이하) 1열, 375px에서 가로 스크롤 없음
 - **About Me(Home) 벤토 그리드 (6칸):** 히어로(4칸) | At a glance(2칸) / About(4칸) | Now(2칸) / "이 사이트는 이렇게 동작해요"(전체 폭) / Tech Stack · Featured Project · Latest Post(각 2칸)
   - 히어로: MERRY CHRISTMAS·이름·직무·한 줄 소개·Email/LinkedIn/GitHub + 장식만 (수강 중 배지·About 문단 없음)
-  - At a glance: 실무 경력 3년 10개월(가장 크게), 프로젝트 3, 자격증은 글("정보처리기사 · AWS Cloud Practitioner 준비 중"). 근거 없는 숫자 금지
-  - Now: KT Cloud 과정(2026.08 – 2027.03), 홈랩 구축 중(2026.12 –), AWS Cloud Practitioner 준비 중
+  - At a glance: 실무 경력 3년 10개월(가장 크게), 프로젝트 3, 자격증은 글("정보처리기사"). 근거 없는 숫자 금지
+  - Now: KT Cloud 과정(2026.08 – 2027.03), 홈랩 구축 중(2026.12 –)
   - 사이트 구성도: HTML/CSS 흐름(페이지·방문자 수는 Terraform 점선 틀 안, 배포 줄) + 방문자 수. 방문자 수는 푸터 `#visitor-count` 값을 MutationObserver로 복사(API 추가 호출 금지)
   - Tech Stack은 인프라·보안 대표 8개, 미리보기 카드는 `#projects`·`#blog`로 이동
   - Latest Post: `posts.json`에서 `draft`·`example`이 아닌 최신 글 1개. 보여줄 글이 없으면 카드 숨김(`hidden`, `.bento.no-post`) → 앞 두 카드가 3칸씩
