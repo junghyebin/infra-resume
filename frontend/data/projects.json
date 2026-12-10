@@ -8,7 +8,7 @@
     "end": null,
     "nowText": "사내 IT 인프라 홈랩 구축 중",
     "summary": "VMware 2대로 DMZ와 내부망을 나누고, 메일(SPF)·SSH 차단·방화벽·백업·모니터링·사내 포털을 구축하고 적용 전후를 측정",
-    "tags": ["s3", "vmware", "linux", "dmz", "nftables", "fail2ban", "spf", "ssh-block", "prometheus", "grafana", "flask"],
+    "tags": ["s3", "vmware", "linux", "nftables", "fail2ban", "spf", "prometheus", "grafana", "flask"],
     "badges": ["VMware", "Postfix", "fail2ban", "nftables", "Prometheus", "Grafana", "S3", "Flask"],
     "details": [
       "**복구:** S3 백업으로 삭제한 데이터를 8.6초 만에 복구, 50/50 해시 일치",
@@ -26,7 +26,7 @@
     "start": "2026-10-30",
     "end": null,
     "summary": "지금 보고 있는 이 사이트를 AWS 위에 직접 구축하고, 인프라 전체를 코드로 관리하는 프로젝트입니다.",
-    "tags": ["s3", "cloudfront", "route53", "acm", "lambda", "apigw", "dynamodb", "iam", "iam-least", "oidc", "terraform", "gha"],
+    "tags": ["s3", "cloudfront", "route53", "acm", "lambda", "apigw", "dynamodb", "iam", "oidc", "terraform", "gha"],
     "badges": ["S3", "CloudFront", "ACM", "Route 53", "API Gateway", "Lambda", "DynamoDB", "IAM", "Terraform", "GitHub Actions", "pytest"],
     "flow": [
       { "small": "User", "text": "Browser" },
@@ -57,7 +57,7 @@
     "start": "2026-11-08",
     "end": "2026-12-03",
     "summary": "온프레미스 민원 서비스를 장애 크기에 따라 3단계(L1·L2·L3)로 자동 복구하는 하이브리드 DR 플랫폼입니다. AWS·Delivery 파트를 맡아 AWS DR 환경을 코드화하고 CI/CD를 구축했습니다.",
-    "tags": ["terraform", "gha"],
+    "tags": ["terraform", "ansible", "wireguard", "gha", "argocd"],
     "badges": ["Terraform", "Ansible", "WireGuard", "GitHub Actions", "Argo CD", "GHCR · Trivy", "Cloudflare"],
     "details": [
       "**CI/CD:** main 머지 한 번으로 온프렘·AWS DR에 같은 이미지 반영, 3~4분",

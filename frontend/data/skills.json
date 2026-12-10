@@ -10,7 +10,6 @@
       { "key": "acm", "label": "ACM" },
       { "key": "lambda", "label": "Lambda" },
       { "key": "apigw", "label": "API Gateway" },
-      { "key": "dynamodb", "label": "DynamoDB" },
       { "key": "iam", "label": "IAM" }
     ]
   },
@@ -19,7 +18,7 @@
     "skills": [
       { "key": "vmware", "label": "VMware", "highlight": 5 },
       { "key": "linux", "label": "Linux", "highlight": 4 },
-      { "key": "dmz", "label": "DMZ 망 분리" },
+      { "key": "wireguard", "label": "WireGuard" },
       { "key": "nftables", "label": "nftables", "highlight": 6 }
     ]
   },
@@ -28,8 +27,6 @@
     "skills": [
       { "key": "fail2ban", "label": "fail2ban" },
       { "key": "spf", "label": "SPF" },
-      { "key": "ssh-block", "label": "SSH 접근 차단" },
-      { "key": "iam-least", "label": "IAM 최소 권한" },
       { "key": "oidc", "label": "OIDC" }
     ]
   },
@@ -46,6 +43,8 @@
     "skills": [
       { "key": "terraform", "label": "Terraform", "highlight": 2 },
       { "key": "gha", "label": "GitHub Actions", "highlight": 3 },
+      { "key": "ansible", "label": "Ansible" },
+      { "key": "argocd", "label": "Argo CD" },
       { "key": "jenkins", "label": "Jenkins" },
       { "key": "gitlab", "label": "GitLab" }
     ]
