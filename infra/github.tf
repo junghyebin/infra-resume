@@ -23,7 +23,7 @@ data "aws_iam_policy_document" "github_assume" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:junghyebin/infra-resume:ref:refs/heads/main"]
+      values   = ["repo:junghyebin@86462987/infra-resume@1439455238:ref:refs/heads/main"]
     }
   }
 }
