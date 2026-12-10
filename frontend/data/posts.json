@@ -5,11 +5,63 @@
     "tag": "제빵",
     "entries": [
       {
-        "date": "2026-12-10",
-        "name": "예시: 빵 이름",
-        "photos": [],
-        "memo": "예시: 한 줄 메모를 여기에 적어요.",
-        "example": true
+        "date": "2026-11-07",
+        "name": "파운드 케이크",
+        "photos": [
+          "/blog/img/bake-pound-cake-1.jpg"
+        ],
+        "memo": ""
+      },
+      {
+        "date": "2026-10-31",
+        "name": "꿀 꽈배기 바게트",
+        "photos": [
+          "/blog/img/bake-honey-twist-baguette-1.jpg"
+        ],
+        "memo": ""
+      },
+      {
+        "date": "2026-10-17",
+        "name": "호두 크랜베리 브레드",
+        "photos": [
+          "/blog/img/bake-walnut-cranberry-1.jpg"
+        ],
+        "memo": ""
+      },
+      {
+        "date": "2026-10-10",
+        "name": "호박파운드케이크",
+        "photos": [
+          "/blog/img/bake-pumpkin-pound-1.jpg",
+          "/blog/img/bake-pumpkin-pound-2.jpg"
+        ],
+        "memo": ""
+      },
+      {
+        "date": "2026-09-19",
+        "name": "초코바게트",
+        "photos": [
+          "/blog/img/bake-choco-baguette-1.jpg",
+          "/blog/img/bake-choco-baguette-2.jpg",
+          "/blog/img/bake-choco-baguette-3.jpg"
+        ],
+        "memo": ""
+      },
+      {
+        "date": "2026-09-12",
+        "name": "흑임자 미니 케이크",
+        "photos": [
+          "/blog/img/bake-black-sesame-mini-1.jpg"
+        ],
+        "memo": ""
+      },
+      {
+        "date": "2026-11-14",
+        "name": "모카번",
+        "photos": [
+          "/blog/img/bake-mocha-bun-1.jpg"
+        ],
+        "memo": ""
       }
     ]
   },
