@@ -19,6 +19,9 @@
   let uid = 0;
   const nextId = () => `f${++uid}`;
 
+  // 자식 목록에서 null·undefined·false 제거 (append/replaceChildren은 null을 "null" 글자로 넣음)
+  const kids = (...xs) => xs.flat().filter((x) => x != null && x !== false);
+
   function h(tag, props, ...children) {
     const node = document.createElement(tag);
     Object.entries(props || {}).forEach(([key, value]) => {
@@ -32,8 +35,7 @@
       else if (key in node && !key.startsWith("aria-")) node[key] = value;
       else node.setAttribute(key, value === true ? "" : String(value));
     });
-    children.flat().forEach((child) => {
-      if (child === null || child === undefined || child === false) return;
+    kids(children).forEach((child) => {
       node.append(child instanceof Node ? child : String(child));
     });
     return node;
@@ -640,10 +642,10 @@
           },
         }));
       const list = h("div", { class: "list-items" }, items.map((item, i) => itemCard(ed, items, i, f.item, `${path}[${i}]`, draw)));
-      box.replaceChildren(header,
+      box.replaceChildren(...kids(header,
         f.hint ? h("p", { class: "field-hint", text: f.hint }) : null,
         list,
-        h("p", { class: "field-error", hidden: true, role: "alert" }));
+        h("p", { class: "field-error", hidden: true, role: "alert" })));
     };
     draw();
     return box;
@@ -749,7 +751,7 @@
           isGroup ? h("p", { class: "field-error", hidden: true, role: "alert" }) : null);
       });
       const full = items.length >= (f.maxItems || 30);
-      box.replaceChildren(
+      box.replaceChildren(...kids(
         h("div", { class: "list-head" },
           h("span", { class: "field-label" }, f.label, h("code", { class: "field-key", text: f.key })),
           h("span", { class: "list-actions" },
@@ -757,7 +759,7 @@
             h("button", { type: "button", class: "btn btn-ghost", text: "+ 묶음", disabled: full, on: { click: () => add({ heading: "", items: [] }) } }))),
         f.hint ? h("p", { class: "field-hint", text: f.hint }) : null,
         h("div", { class: "list-items" }, rows),
-        h("p", { class: "field-error", hidden: true, role: "alert" }));
+        h("p", { class: "field-error", hidden: true, role: "alert" })));
     };
     draw();
     return box;
@@ -905,13 +907,13 @@
       spellcheck: "false",
       autocomplete: "off",
       on: {
-        input: (e) => { setValue(obj, f, e.target.value.trim()); preview.replaceChildren(thumb(obj[f.key])); onEdit(); },
+        input: (e) => { setValue(obj, f, e.target.value.trim()); preview.replaceChildren(...kids(thumb(obj[f.key]))); onEdit(); },
       },
     });
     const up = uploader(f.folder, (newPath) => {
       obj[f.key] = newPath;
       input.value = newPath;
-      preview.replaceChildren(thumb(newPath));
+      preview.replaceChildren(...kids(thumb(newPath)));
       changed(ed);
     });
     return fieldShell(f, path, h("div", { class: "image-row" }, preview, input), up, id);
@@ -939,7 +941,7 @@
             value: src,
             spellcheck: "false",
             autocomplete: "off",
-            on: { input: (e) => { photos[i] = e.target.value.trim(); preview.replaceChildren(thumb(photos[i])); changed(ed); } },
+            on: { input: (e) => { photos[i] = e.target.value.trim(); preview.replaceChildren(...kids(thumb(photos[i]))); changed(ed); } },
           }),
           h("span", { class: "image-tools" },
             h("button", { type: "button", class: "btn btn-ghost", text: "↑", "aria-label": `사진 ${i + 1} 위로`, disabled: i === 0, on: { click: () => move(i - 1) } }),
@@ -961,7 +963,7 @@
           h("p", { class: "field-error", hidden: true, role: "alert" }));
       });
       const full = photos.length >= (f.maxItems || 10);
-      box.replaceChildren(
+      box.replaceChildren(...kids(
         h("div", { class: "list-head" },
           h("span", { class: "field-label" }, f.label, h("code", { class: "field-key", text: f.key }),
             h("span", { class: "list-count", text: ` ${photos.length}/${f.maxItems || 10}` }))),
@@ -972,7 +974,7 @@
           draw();
           changed(ed);
         }),
-        h("p", { class: "field-error", hidden: true, role: "alert" }));
+        h("p", { class: "field-error", hidden: true, role: "alert" })));
     };
     draw();
     return box;
@@ -998,7 +1000,7 @@
       content = h("div", { class: "field-stack", dataset: { path: ed.name } }, renderFields(ed, ed.data, schema.fields, ed.name),
         h("p", { class: "field-error", hidden: true, role: "alert" }));
     }
-    ed.form.replaceChildren(content);
+    ed.form.replaceChildren(...kids(content));
     if (ed.ui.jsonBox.open) ed.ui.jsonText.value = JSON.stringify(ed.data, null, 2);
   }
 
@@ -1064,7 +1066,7 @@
       })),
     jsonStatus);
 
-    panel.replaceChildren(
+    panel.replaceChildren(...kids(
       h("section", { class: "card editor-head" },
         h("div", { class: "editor-title" },
           h("h2", { text: TAB_TITLE[name] }),
@@ -1073,7 +1075,7 @@
         h("p", { class: "muted small", text: "* 표시는 필수 항목이에요. 회색 글씨는 파일 안의 키 이름이에요." })),
       h("div", { class: "card" }, form),
       jsonBox,
-      h("div", { class: "save-bar sticky-save" }, save, dirty, h("div", { class: "status-wrap" }, status, statusActions)));
+      h("div", { class: "save-bar sticky-save" }, save, dirty, h("div", { class: "status-wrap" }, status, statusActions))));
 
     ed.form = form;
     ed.ui = { status, statusActions, save, dirty, jsonBox, jsonText };
