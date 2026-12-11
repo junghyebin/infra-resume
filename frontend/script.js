@@ -1167,12 +1167,6 @@ const site = {
       const label = el("p", "rm-label");
       label.appendChild(el("strong", "", p.short || p.title));
       label.appendChild(el("small", "", site.projectPeriod(p)));
-      // 막대 색에 맞춘 "자세히 보기" (프로젝트 팝업 열기)
-      const more = el("a", "rm-more", "자세히 보기");
-      more.href = "#projects/" + encodeURIComponent(p.id);
-      more.setAttribute("aria-haspopup", "dialog");
-      more.setAttribute("aria-label", (p.short || p.title) + " 자세히 보기");
-      label.appendChild(more);
       li.appendChild(label);
       const bar = el("span", "rm-bar");
       bar.setAttribute("aria-hidden", "true");
@@ -1189,7 +1183,8 @@ const site = {
   function renderCards(projects) {
     const frag = document.createDocumentFragment();
     projects.forEach(function (p) {
-      const card = el("article", "card project-card");
+      // rm-N: 로드맵 막대와 같은 색 (카드의 "자세히 보기" 버튼 색)
+      const card = el("article", "card project-card rm-" + (p.color || 1));
       card.setAttribute("data-tech", (p.tags || []).join(" "));
       card.setAttribute("data-project", p.id);
       const parts = site.projectParts(p, true);
