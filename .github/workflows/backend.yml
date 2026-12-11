@@ -96,4 +96,4 @@ jobs:
 
       # 방문자 수 API는 이 단계에서 1번만 호출됨
       - name: Smoke tests
-        run: pytest -m smoke
+        run: pytest -m smoke tests/test_smoke.py  # 다른 테스트 파일은 moto·boto3가 필요해 불러오지 않음
