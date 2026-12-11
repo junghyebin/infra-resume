@@ -1167,6 +1167,12 @@ const site = {
       const label = el("p", "rm-label");
       label.appendChild(el("strong", "", p.short || p.title));
       label.appendChild(el("small", "", site.projectPeriod(p)));
+      // 막대 색에 맞춘 "자세히 보기" (프로젝트 팝업 열기)
+      const more = el("a", "rm-more", "자세히 보기");
+      more.href = "#projects/" + encodeURIComponent(p.id);
+      more.setAttribute("aria-haspopup", "dialog");
+      more.setAttribute("aria-label", (p.short || p.title) + " 자세히 보기");
+      label.appendChild(more);
       li.appendChild(label);
       const bar = el("span", "rm-bar");
       bar.setAttribute("aria-hidden", "true");

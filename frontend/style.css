@@ -1298,6 +1298,31 @@ h1, h2, h3, h4 {
   font-size: 0.82rem;
 }
 
+/* 막대 색에 맞춘 작은 "자세히 보기" 버튼 */
+.rm-more {
+  align-self: center;
+  padding: 3px 10px;
+  border: 1px solid color-mix(in srgb, var(--bar) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bar) 12%, var(--card));
+  color: color-mix(in srgb, var(--bar) 60%, var(--heading));
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+  transition: background 0.2s, color 0.2s;
+}
+.rm-more::after { content: " →"; }
+.rm-more:hover {
+  background: var(--bar);
+  border-color: var(--bar);
+  color: #fff;
+}
+.rm-more:focus-visible {
+  outline: 2px solid var(--bar);
+  outline-offset: 2px;
+}
+
 /* 막대: 얇고 둥글게, 시작점에 작은 원 */
 .rm-bar {
   position: relative;
