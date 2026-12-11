@@ -95,7 +95,9 @@ resource "aws_apigatewayv2_api" "http" {
 
   cors_configuration {
     allow_origins = ["https://hyebinjung.com", "https://www.hyebinjung.com"]
-    allow_methods = ["GET"]
+    allow_methods = ["GET", "PUT"]
+    allow_headers = ["authorization", "content-type"]
+    max_age       = 300
   }
 }
 
