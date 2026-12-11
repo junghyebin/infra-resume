@@ -1092,6 +1092,27 @@ h1, h2, h3, h4 {
   }
 }
 
+/* 관리자 페이지 링크: 방문자 수 옆, 더 작고 같은 회색. 오버·포커스 때만 포인트 색 (테마·밤 모드는 footer 색을 그대로 물려받음) */
+.admin-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 10px;
+  color: inherit;
+  font-size: 0.72rem;
+  text-decoration: none;
+  vertical-align: 1px;
+}
+
+.admin-link svg {
+  flex: none;
+}
+
+.admin-link:hover,
+.admin-link:focus-visible {
+  color: var(--accent);
+}
+
 #visitor-count {
   color: var(--heading);
   font-weight: 700;
