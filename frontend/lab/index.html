@@ -182,8 +182,7 @@ $ swaks --to student@lab.hyebinjung.com --from ceo@lab.hyebinjung.com --server 1
 <section id="s2" class="case reveal">
 <div class="case-head"><span class="num">02</span><div><span class="tag">SECURITY · FAIL2BAN</span><h2>SSH 무차별 대입 차단</h2><p class="sub">DMZ 서버에 fail2ban을 설치해 SSH 로그인을 3회 실패하면 해당 IP를 10분간 차단하도록 했습니다. 차단 건수는 Prometheus 지표로 내보냅니다.</p></div></div>
 <div class="flow3"><div class="p"><b>PROBLEM</b>로그인 실패 횟수 제한이 없어 비밀번호를 계속 시도할 수 있음</div><div class="s"><b>SOLUTION</b>fail2ban으로 3회 실패 시 10분 차단, 차단 건수를 지표로 내보내 대시보드·알림과 연결</div><div class="r"><b>RESULT</b>3회 실패 시 자동 차단과 Slack 알림, 10분 뒤 자동 해제</div></div>
-<div class="tabgroup"><div class="tabs" role="tablist"><button class="tab b" role="tab" aria-selected="true" data-t="s2b">적용 전</button><button class="tab a" role="tab" aria-selected="false" data-t="s2a">적용 후</button><button class="tab a" role="tab" aria-selected="false" data-t="s2c">3회 실패 실행 화면</button></div><pre class="panel" id="s2b"><span class="dim">fail2ban을 설치하기 전 상태에 대한 설명입니다.</span>
-로그인 실패 횟수를 세어 차단하는 장치가 없어, 같은 IP가 비밀번호를 계속 시도할 수 있는 상태.</pre><pre class="panel" id="s2a" hidden>student@internal:~$ ssh wronguser@192.168.120.131
+<div class="tabgroup"><div class="tabs" role="tablist"><button class="tab b" role="tab" aria-selected="true" data-t="s2b">적용 전</button><button class="tab a" role="tab" aria-selected="false" data-t="s2a">적용 후</button><button class="tab a" role="tab" aria-selected="false" data-t="s2c">3회 실패 실행 화면</button></div><div class="panel" id="s2b"><p>fail2ban을 설치하기 전에는 로그인 실패 횟수를 세어 차단하는 장치가 없어, 같은 IP가 비밀번호를 계속 시도할 수 있었습니다.</p></div><pre class="panel" id="s2a" hidden>student@internal:~$ ssh wronguser@192.168.120.131
 wronguser@192.168.120.131's password:  <span class="dim"># 3회 틀리게 입력</span>
 Permission denied, please try again.
 Permission denied, please try again.
@@ -240,7 +239,7 @@ fw-drop IN=ens160 SRC=192.168.120.131 DST=192.168.120.145 PROTO=TCP DPT=3000 SYN
 <div class="case-head"><span class="num">04</span><div><span class="tag">BACKUP · AWS S3</span><h2>백업과 복구</h2><p class="sub">회사 데이터 폴더를 매일 새벽 2시에 S3로 백업합니다. 버킷은 버전 관리를 켜고 공개 접근을 막았으며, 백업 전용 IAM 사용자에게는 삭제 권한을 주지 않았습니다.</p></div></div>
 <div class="flow3"><div class="p"><b>PROBLEM</b>데이터가 지워지거나 손상되는 상황에 대비한 백업이 필요</div><div class="s"><b>SOLUTION</b>매일 02:00 S3 백업, 버전 관리, 삭제 권한 없는 IAM 사용자, <code>--delete</code> 없는 동기화, 실패 시 Slack 알림</div><div class="r"><b>RESULT</b>삭제한 데이터를 8.6초에 복구, sha256 50/50 일치 (파일 50개 기준)</div></div>
 <div class="tabgroup"><div class="tabs" role="tablist"><button class="tab b" role="tab" aria-selected="true" data-t="s4b">장애 상황</button><button class="tab a" role="tab" aria-selected="false" data-t="s4a">복구 후</button></div><pre class="panel" id="s4b">원본 폴더(/srv/company-data)의 파일을 삭제해 데이터 유실 상황을 만든 뒤, 아래(복구 후)처럼 S3에서 복구했습니다.
-<span class="dim">백업이 24시간 이상 돌지 않으면 Slack으로 알림이 갑니다(아래 화면).</span></pre><pre class="panel" id="s4a" hidden><span class="hl-ok">복구 시간(RTO): 8.6초   파일 50개 / sha256 50개 일치</span>
+<span class="dim">백업이 24시간 이상 돌지 않으면 Slack으로 알림이 갑니다(아래 화면).</span></pre><pre class="panel" id="s4a" hidden><span class="hl-ok">복구 시간: 8.6초   파일 50개 / sha256 50개 일치</span>
 <span class="dim">측정 조건: 파일 50개, 약 2.7KB</span>
 
 2026-12-09 12:30:23 backup start
@@ -276,7 +275,7 @@ fw-drop IN=ens160 SRC=192.168.120.131 DST=192.168.120.145 PROTO=TCP DPT=3000 SYN
 <li><b>상태 전달 방식</b>: dmz에서 internal로의 접근을 막아 둔 구조를 유지하려고, internal이 1분마다 Prometheus 값을 포털로 전송(push)합니다. 토큰으로 인증하며 180초 넘게 값이 오지 않으면 '확인 불가'로 표시합니다.</li>
 <li><b>메일 발송</b>: 웹에서 보낸 메일은 서버의 로컬 Postfix로 전달됩니다. 위조 메일 차단은 1번의 터미널 실험으로 보여드립니다.</li>
 </ul>
-<details><summary>구현 메모와 한계</summary><ul><li>HTTP(8080)로만 서비스하며 외부에는 공개하지 않았습니다. 운영 환경에서는 HTTPS와 로그인 시도 제한이 필요합니다.</li><li>계정은 시연용 예시(직원 1, 관리자 1)입니다.</li><li>두 VM을 재부팅한 뒤에도 IP 유지, 서비스 active, 방화벽 테이블 존재, 포털 서버 UP 복귀를 확인했습니다. 방화벽 차단·fail2ban 누적 같은 카운터는 부팅 시 0으로 시작하므로 대시보드의 누적은 부팅 이후 기준입니다.</li></ul></details>
+<details><summary>구현 메모와 한계</summary><ul><li>HTTP(8080)로만 서비스하며 외부에는 공개하지 않았습니다. 운영 환경에서는 HTTPS와 로그인 시도 제한이 필요합니다.</li><li>서버 시간대가 UTC여서 포털 시간이 9시간 어긋났습니다. 두 VM을 Asia/Seoul로 바꾸고 서비스를 재시작했습니다.</li><li>계정은 시연용 예시(직원 1, 관리자 1)입니다.</li><li>두 VM을 재부팅한 뒤에도 IP 유지, 서비스 active, 방화벽 테이블 존재, 포털 서버 UP 복귀를 확인했습니다. 방화벽 차단·fail2ban 누적 같은 카운터는 부팅 시 0으로 시작하므로 대시보드의 누적은 부팅 이후 기준입니다.</li></ul></details>
 </section>
 
 <section id="limits" class="block reveal">
