@@ -20,7 +20,7 @@
   - 콘텐츠 JSON과 함께 기다리고, 1.5초 안에 응답 없음·실패 → 기본값 `{"hiddenProjects": [], "christmasTheme": true}`
   - 결과는 `window.siteData`가 넘겨주는 `data.settings`. 숨긴 프로젝트는 로더에서 `data.projects`에서 빼 둠 → 카드·로드맵·칩 빈 원·At a glance·Now·Featured·팝업에 한꺼번에 반영 (각 화면 코드에서 따로 거르지 말 것)
   - `#projects/<숨긴 id>`로 들어오면 팝업 없이 `#projects`. 모두 숨기면 "곧 새 프로젝트로 찾아올게요" 문구 (`EMPTY_PROJECTS`)
-- `frontend/admin/` (관리자 전용 설정 페이지): Cognito Authorization Code + PKCE 로그인, 토큰은 메모리에만(새로고침·Ctrl+F5·페이지 이동 시 로그아웃, sessionStorage엔 PKCE verifier·state만 잠깐, refresh_token 저장 안 함), 로그인 후 `sessionMinutes`(30분) 지나면 자동 로그아웃, 매번 `prompt=login`으로 재입력, `PUT /settings`로 저장. 리다이렉트 주소는 `https://hyebinjung.com/admin/` (`infra/auth.tf`와 일치, 전환 중이라 Cognito에는 예전 `/admin/index.html`도 남아 있음 → 확인 후 삭제 예정). 외부 데이터는 textContent로만, CSP·noindex 메타 유지. 푸터 방문자 수 앞의 작은 "Admin" 링크로 연결
+- `frontend/admin/` (관리자 전용 설정 페이지): Cognito Authorization Code + PKCE 로그인, 토큰은 메모리에만(새로고침·Ctrl+F5·페이지 이동 시 로그아웃, sessionStorage엔 PKCE verifier·state만 잠깐, refresh_token 저장 안 함), 로그인 후 `sessionMinutes`(30분) 지나면 자동 로그아웃, 매번 `prompt=login`으로 재입력, `PUT /settings`로 저장. 리다이렉트 주소는 `https://hyebinjung.com/admin/` 하나 (`infra/auth.tf` callback·logout과 일치). 외부 데이터는 textContent로만, CSP·noindex 메타 유지. 푸터 방문자 수 앞의 작은 "Admin" 링크로 연결
 - `frontend/lab/`, `frontend/hackathon/` (프로젝트 상세 페이지: 단독으로도 열리고, 팝업이 `main`을 가져와 보여줌. 삭제 금지)
 
 ## 2. Design Concept & Layout Strategy
@@ -104,5 +104,14 @@
 - 검증(`backend/content_common.py`, 표준 라이브러리만, seed 스크립트도 같이 씀): 허용된 키만, 짧은 문구 200자·문단 2000자, 날짜 `YYYY-MM`/`YYYY-MM-DD`, 링크 `https://`만(프로젝트 링크는 사이트 안 파일 `/폴더/파일.pdf` 등도 허용), 이미지 `/blog/img/`·`/lab/img/`·`/uploads/(blog|projects)/` + 안전한 파일명, `id`는 `[a-z0-9-]` 1~40자·중복 금지, `detail`은 `lab/` 형태만, projects `tags`는 현재 S3 `content/skills.json` 키만, skills에서 프로젝트가 쓰는 키 삭제 금지, 파일 500KB
   - 데이터 형식에 키를 새로 추가하면 `content_common.py`의 허용 키와 `tests/test_content.py`도 함께 고칠 것
 - 사이트 버킷: 버전 관리 켜짐, 이전 버전 90일 뒤 삭제
+- 관리자 편집 화면 (`frontend/admin/`): 탭 = 설정 / 프로필 / 프로젝트 / Journey / 기술 / Blog
+  - 파일: `admin.js`(로그인·세션·탭·설정 탭, `window.AdminApp`으로만 연결 — 토큰은 넘기지 않고 `authFetch`가 대신 붙임), `editor.js`(편집 폼), `validate.js`(검증 규칙), `admin.css`. 스크립트 순서 validate → admin → editor
+  - **`validate.js`는 `backend/content_common.py`를 그대로 옮긴 것** (규칙·메시지 동일). 한쪽을 고치면 다른 쪽도 함께. 폼 스키마(`editor.js`의 `SCHEMAS`)도 같은 키만 사용, 규칙을 새로 만들지 말 것
+  - 각 탭은 `GET /content/{name}` → ETag 기억 → 저장 시 `If-Match`. 저장 버튼은 탭마다 하나(바뀐 게 없으면 비활성, "저장 안 됨" 표시), 저장 안 한 채 탭 이동·페이지 이탈·로그아웃 시 확인
+  - 응답: 200 "저장했어요"(+`cacheInvalidated: false`면 "몇 분 뒤 반영"), 400 오류 경로(`projects[2].link[1].href: …`)를 해당 칸 옆에, 409 "다른 곳에서 먼저 저장됐어요" + 새로 불러오기(덮어쓰지 않음), 401 로그인 화면(저장 못 한 수정 JSON 복사 버튼), 413 파일이 너무 큼
+  - 목록은 카드(추가·삭제 확인·위/아래), 선택값은 select, tags·Journey skills는 저장된 skills.json 키 중에서만, 문단 배열은 textarea 한 줄 = 한 항목, 탭마다 "고급: JSON 직접 편집"(적용 전 같은 규칙으로 검사)
+  - 사진(Blog entries의 photos/photo): canvas로 긴 변 1600px 이하 webp(0.82, 안 되면 jpeg)로 다시 그려 EXIF·GPS 제거 → `POST /uploads` → S3 presigned POST(XHR 진행 표시) → `/uploads/...` 경로를 칸에 넣음. 저장해야 반영
+  - CSP: connect-src·form-action에 업로드용 `https://infra-resume-junghyebin.s3.ap-northeast-2.amazonaws.com`만, img-src에 미리보기용 `blob:`만 추가. 그 외 넓히지 말 것
+  - 입력값은 textContent/value로만(innerHTML 금지), 375px에서 가로 스크롤 없음
 - 처음 옮기기: `python infra/scripts/seed_content.py` (없는 파일만, `--force`일 때만 덮어씀, `--dry-run` 확인)
 - 테스트: `pytest -m "not smoke"` (moto로 content_put 검증·409·400, uploads_presign 조건)

@@ -1,0 +1,1093 @@
+/*
+ * 콘텐츠 편집 탭 (프로필 / 프로젝트 / Journey / 기술 / Blog)
+ * - GET /content/{name} 으로 불러오고, 받은 ETag를 PUT 할 때 If-Match로 보냄
+ * - 폼 구성은 backend/content_common.py 의 검증 규칙과 같은 키·형식만 사용 (규칙을 새로 만들지 않음)
+ * - 저장 전 validate.js(같은 규칙)로 먼저 검사하고, 서버 오류(400)도 해당 칸 옆에 표시
+ * - 사진: 브라우저에서 긴 변 1600px 이하 webp(0.82)로 다시 그려(EXIF·GPS 제거) presigned POST로 S3에 올림
+ * - 화면에 넣는 값은 모두 textContent / value 로만 (innerHTML 사용 안 함)
+ */
+"use strict";
+
+(() => {
+  const App = window.AdminApp;
+  const Rules = window.ContentRules;
+  if (!App || !Rules) return;
+
+  /* =========================================================
+     DOM 도우미
+     ========================================================= */
+  let uid = 0;
+  const nextId = () => `f${++uid}`;
+
+  function h(tag, props, ...children) {
+    const node = document.createElement(tag);
+    Object.entries(props || {}).forEach(([key, value]) => {
+      if (value === undefined || value === null || value === false) return;
+      if (key === "class") node.className = value;
+      else if (key === "text") node.textContent = value;
+      else if (key === "for") node.htmlFor = value;
+      else if (key === "on") Object.entries(value).forEach(([ev, fn]) => node.addEventListener(ev, fn));
+      else if (key === "dataset") Object.assign(node.dataset, value);
+      else if (key === "role" || key === "spellcheck") node.setAttribute(key, String(value));
+      else if (key in node && !key.startsWith("aria-")) node[key] = value;
+      else node.setAttribute(key, value === true ? "" : String(value));
+    });
+    children.flat().forEach((child) => {
+      if (child === null || child === undefined || child === false) return;
+      node.append(child instanceof Node ? child : String(child));
+    });
+    return node;
+  }
+
+  const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+  const clone = (value) => JSON.parse(JSON.stringify(value));
+
+  /* =========================================================
+     편집 폼 스키마 — content_common.py 와 같은 키·제한
+     ========================================================= */
+  const SHORT = 200;
+  const LONG = 2000;
+  const T = (key, label, o = {}) => ({ key, label, type: "text", ...o });
+  const TA = (key, label, o = {}) => ({ key, label, type: "textarea", ...o });
+  const DATE = (key, label, o = {}) => ({ key, label, type: "date", ...o });
+  const SEL = (key, label, options, o = {}) => ({ key, label, type: "select", options, ...o });
+  const BOOL = (key, label, o = {}) => ({ key, label, type: "bool", ...o });
+  const INT = (key, label, min, max, o = {}) => ({ key, label, type: "int", min, max, ...o });
+  const URL_ = (key, label, o = {}) => ({ key, label, type: "url", ...o });
+  const LINES = (key, label, o = {}) => ({ key, label, type: "lines", ...o });
+  const KEYS = (key, label, o = {}) => ({ key, label, type: "keys", ...o });
+  const LIST = (key, label, item, o = {}) => ({ key, label, type: "list", item, ...o });
+  const IMAGE = (key, label, o = {}) => ({ key, label, type: "image", ...o });
+  const IMAGES = (key, label, o = {}) => ({ key, label, type: "images", ...o });
+  const DETAILS = (key, label, o = {}) => ({ key, label, type: "details", ...o });
+
+  const DATE_HINT = "YYYY-MM 또는 YYYY-MM-DD";
+
+  const PROJECT_ITEM = {
+    title: (p) => p.title || p.id,
+    blank: () => ({ id: "", title: "", type: "personal", start: "" }),
+    fields: [
+      T("id", "id", { required: true, hint: "영문 소문자·숫자·하이픈(-) 1~40자. 주소 #projects/<id>에 쓰여요" }),
+      T("title", "제목", { required: true }),
+      T("short", "짧은 이름", { hint: "At a glance 프로젝트 목록에 쓰여요" }),
+      SEL("type", "분류", [["personal", "개인"], ["team", "팀"]], { required: true }),
+      T("context", "팀 프로젝트 맥락", { hint: "팀 프로젝트 카드 분류 줄에 \"Project · 맥락 (팀)\"으로 표시" }),
+      T("role", "담당", { hint: "팀 프로젝트 카드 제목 아래 \"담당\" 줄" }),
+      DATE("start", "시작", { required: true }),
+      DATE("end", "종료", { nullable: true, hint: `${DATE_HINT}. 비우면 진행 중` }),
+      T("nowText", "Now 문구", { hint: "진행 중일 때 About Me Now에 표시 (비우면 \"짧은 이름 진행 중\")" }),
+      TA("summary", "한 줄 소개", { max: LONG }),
+      KEYS("tags", "기술", { maxItems: 40, hint: "기술 탭(skills.json)에 있는 기술만 고를 수 있어요" }),
+      LINES("badges", "배지", { maxItems: 30, max: SHORT, hint: "한 줄 = 배지 하나" }),
+      LINES("details", "성과", { maxItems: 30, max: LONG, hint: "한 줄 = 한 항목. 카드에는 앞 2줄만, 나머지는 팝업에서. **굵게** 사용 가능" }),
+      LIST("flow", "구성도 (팝업)", {
+        title: (s) => s.text,
+        blank: () => ({ text: "" }),
+        fields: [T("small", "작은 글씨"), T("text", "이름", { required: true })],
+      }, { maxItems: 12 }),
+      LIST("link", "링크 버튼", {
+        title: (l) => l.label,
+        blank: () => ({ label: "", href: "" }),
+        fields: [
+          T("label", "이름", { required: true, max: 60 }),
+          URL_("href", "주소", { required: true, hint: "https:// 주소 또는 사이트 안 파일 (예: /minwon/파일.pdf)" }),
+          SEL("icon", "아이콘", [["github", "github"], ["pdf", "pdf"], ["video", "video"]]),
+        ],
+      }, { maxItems: 5 }),
+      T("detail", "상세 페이지 폴더", { max: 41, hint: "사이트 안 폴더 주소 (예: lab/). 비우면 간단 팝업" }),
+      BOOL("featured", "Featured 후보", { hint: "켜진 것 중 시작이 가장 최근인 프로젝트가 About Me에 표시" }),
+      SEL("color", "로드맵 색 번호", [1, 2, 3, 4, 5, 6, 7, 8].map((n) => [n, String(n)]), { int: true }),
+    ],
+  };
+
+  const DETAIL_ITEM_HINT = "문장 하나, 또는 소제목 + 항목 묶음";
+
+  const JOURNEY_ITEM = {
+    title: (j) => [j.title, j.org].filter(Boolean).join(" · "),
+    blank: () => ({ id: "", kind: "work", title: "", start: "" }),
+    fields: [
+      T("id", "id", { required: true, hint: "영문 소문자·숫자·하이픈(-) 1~40자" }),
+      SEL("kind", "종류", [["work", "경력"], ["education", "교육"], ["certification", "자격증"], ["etc", "기타"]], { required: true }),
+      T("title", "제목", { required: true }),
+      T("org", "기관·회사"),
+      T("area", "분야"),
+      T("location", "장소"),
+      SEL("employment", "고용 형태 (경력)", [["full-time", "정규직"], ["intern", "인턴"]], { hint: "정규직 경력 기간이 At a glance 실무 경력에 합산" }),
+      DATE("start", "시작", { required: true }),
+      DATE("end", "종료", { nullable: true, hint: `${DATE_HINT}. 비우면 진행 중` }),
+      T("status", "상태", { hint: "자격증이 \"준비 중\"이면 Now·At a glance에 표시" }),
+      T("badge", "배지 (제목 옆)"),
+      TA("summary", "요약", { max: LONG }),
+      LINES("badges", "배지 목록", { maxItems: 30, max: SHORT, hint: "한 줄 = 배지 하나" }),
+      KEYS("skills", "실무 기술", { maxItems: 60, hint: "경력이면 보유 기술 칩에 ● (실무 경력) 표시" }),
+      DETAILS("details", "상세 내용", { maxItems: 30, hint: DETAIL_ITEM_HINT }),
+    ],
+  };
+
+  const SKILL_ITEM = {
+    title: (s) => (s.label ? `${s.label} (${s.key || "키 없음"})` : s.key),
+    blank: () => ({ key: "", label: "" }),
+    fields: [
+      T("key", "키", { required: true, hint: "영문 소문자·숫자·하이픈(-). 프로젝트 기술 태그로 쓰여요" }),
+      T("label", "표시 이름", { required: true, max: 60 }),
+      INT("highlight", "Tech Stack 순서", 1, 99, { hint: "숫자를 넣으면 About Me Tech Stack에 이 순서로 표시" }),
+      SEL("note", "프로젝트에 없을 때 안내", [["work", "실무 경력에서 사용"], ["edu", "교육 과정에서 학습"], ["pending", "프로젝트 소개 준비 중"]]),
+    ],
+  };
+
+  const SKILL_GROUP = {
+    title: (g) => g.category,
+    blank: () => ({ category: "", skills: [] }),
+    fields: [
+      T("category", "분야", { required: true, max: 60 }),
+      INT("highlight", "Tech Stack 순서 (분야 전체)", 1, 99, { hint: "숫자를 넣으면 분야 이름이 Tech Stack에 이 순서로 표시" }),
+      T("highlightLabel", "Tech Stack에 보일 분야 이름", { max: 60, hint: "비우면 분야 이름" }),
+      LIST("skills", "기술 칩", SKILL_ITEM, { maxItems: 60, required: true }),
+    ],
+  };
+
+  const ENTRY_ITEM = {
+    title: (e) => [e.date, e.name].filter(Boolean).join(" "),
+    blank: () => ({ date: "", name: "" }),
+    fields: [
+      DATE("date", "날짜", { required: true }),
+      T("name", "이름", { required: true }),
+      T("address", "주소"),
+      IMAGE("photo", "사진 (예전 형식, 1장)", { onlyIfPresent: true, folder: "blog" }),
+      IMAGES("photos", "사진", { maxItems: 10, folder: "blog" }),
+      TA("memo", "메모", { max: LONG }),
+      BOOL("example", "예시 항목"),
+    ],
+  };
+
+  const POST_ITEM = {
+    title: (p) => [p.date, p.title].filter(Boolean).join(" "),
+    blank: () => ({ title: "", date: "" }),
+    fields: [
+      T("title", "제목", { required: true }),
+      DATE("date", "날짜", { required: true }),
+      SEL("tag", "태그", [["제빵", "제빵"], ["카페", "카페"]], { max: 20 }),
+      TA("summary", "요약", { max: LONG }),
+      LINES("content", "본문", { maxItems: 200, max: LONG, rows: 8, hint: "한 줄 = 한 문단. \"## \"로 시작하면 소제목" }),
+      URL_("url", "바깥 글 주소", { hint: "본문·기록이 없을 때 카드를 누르면 새 탭으로 여는 https:// 주소" }),
+      BOOL("draft", "임시 글 (사이트에 안 보임)"),
+      BOOL("example", "예시 글 (\"예시\" 표시, Latest Post 제외)"),
+      LIST("entries", "기록 (팝업 안 항목 카드)", ENTRY_ITEM, { maxItems: 200, hint: "사이트에서는 날짜 최신순으로 정렬돼요" }),
+    ],
+  };
+
+  const SCHEMAS = {
+    profile: {
+      note: "About Me 히어로와 About 카드에 쓰이는 문구예요.",
+      fields: [
+        T("name", "이름", { required: true, max: 100 }),
+        T("nameEn", "영문 이름", { max: 100 }),
+        T("role", "직무", { required: true, max: 100 }),
+        TA("summary", "한 줄 소개", { max: LONG }),
+        LINES("about", "About 문단", { maxItems: 6, max: LONG, rows: 6, hint: "한 줄 = 한 문단 (최대 6). 둘째 문단부터 회색 글씨" }),
+        T("email", "이메일", { max: 320 }),
+        URL_("linkedin", "LinkedIn 주소"),
+        URL_("github", "GitHub 주소"),
+      ],
+    },
+    projects: { list: PROJECT_ITEM, maxItems: 100, note: "목록 순서 = 사이트의 프로젝트 카드·로드맵 순서예요." },
+    journey: { list: JOURNEY_ITEM, maxItems: 100, note: "사이트에서는 시작 시점 최신순으로 자동 정렬돼요 (\"기타\"는 맨 아래). 여기 순서는 편집용이에요." },
+    skills: { list: SKILL_GROUP, maxItems: 30, note: "분야 순서·칩 순서 = 사이트 \"보유 기술\" 표시 순서예요. Tech Stack 순서는 숫자로 정해요." },
+    posts: { list: POST_ITEM, maxItems: 200, note: "사이트에서는 날짜 최신순으로 자동 정렬돼요. 여기 순서는 편집용이에요." },
+  };
+
+  /* =========================================================
+     편집기 상태
+     ========================================================= */
+  const editors = {};
+
+  function isDirty(ed) {
+    return ed.loaded && JSON.stringify(ed.data) !== ed.original;
+  }
+
+  function savedData(name) {
+    const ed = editors[name];
+    return ed && ed.loaded ? JSON.parse(ed.original) : null;
+  }
+
+  function ensureLoaded(name) {
+    const ed = editors[name];
+    if (ed.loaded) return Promise.resolve(true);
+    if (!ed.loadPromise) ed.loadPromise = load(ed).finally(() => { ed.loadPromise = null; });
+    return ed.loadPromise.then(() => ed.loaded);
+  }
+
+  // 저장한(서버에 있는) skills 키·projects 태그 — 서버도 저장된 파일 기준으로 검사함
+  async function ruleContext(name) {
+    if (name === "projects") {
+      const ok = await ensureLoaded("skills");
+      return { skillKeys: ok ? Rules.skillKeysOf(savedData("skills")) : null };
+    }
+    if (name === "skills") {
+      const ok = await ensureLoaded("projects");
+      return { usedTags: ok ? Rules.tagsOf(savedData("projects")) : null };
+    }
+    return {};
+  }
+
+  function skillOptions() {
+    const skills = savedData("skills");
+    if (!skills) return null;
+    const seen = new Map();
+    skills.forEach((group) => {
+      (group.skills || []).forEach((s) => {
+        if (s && s.key && !seen.has(s.key)) seen.set(s.key, { key: s.key, label: s.label || s.key, category: group.category });
+      });
+    });
+    return Array.from(seen.values());
+  }
+
+  function setStatus(ed, text, kind) {
+    ed.ui.status.textContent = text;
+    ed.ui.status.classList.toggle("is-ok", kind === "ok");
+    ed.ui.status.classList.toggle("is-error", kind === "error");
+    ed.ui.statusActions.replaceChildren();
+  }
+
+  function changed(ed) {
+    const dirty = isDirty(ed);
+    ed.ui.save.disabled = !dirty || ed.saving || !ed.loaded;
+    ed.ui.dirty.hidden = !dirty;
+    App.refreshDirty();
+  }
+
+  /* =========================================================
+     불러오기 / 저장
+     ========================================================= */
+  async function readMessage(res) {
+    try {
+      const body = await res.json();
+      return typeof body.message === "string" ? body.message : "";
+    } catch {
+      return "";
+    }
+  }
+
+  async function load(ed) {
+    ed.loading = true;
+    setStatus(ed, "불러오는 중…");
+    ed.ui.save.disabled = true;
+    try {
+      const res = await App.authFetch(`${App.apiBase}/content/${ed.name}`);
+      if (res.status === 401) { App.sessionExpired(); return; }
+      if (!res.ok) {
+        const reason = await readMessage(res);
+        setStatus(ed, `불러오지 못했어요 (HTTP ${res.status}${reason ? `: ${reason}` : ""}).`, "error");
+        addReloadButton(ed, "다시 시도");
+        return;
+      }
+      const body = await res.json();
+      ed.etag = body.etag;
+      ed.original = JSON.stringify(body.content);
+      ed.data = JSON.parse(ed.original);
+      ed.loaded = true;
+      ed.opened = new WeakSet();
+      if (ed.name === "projects" || ed.name === "journey") await ensureLoaded("skills");
+      render(ed);
+      setStatus(ed, "");
+    } catch {
+      setStatus(ed, "불러오지 못했어요. 네트워크 연결을 확인해 주세요.", "error");
+      addReloadButton(ed, "다시 시도");
+    } finally {
+      ed.loading = false;
+      changed(ed);
+    }
+  }
+
+  function addReloadButton(ed, label) {
+    ed.ui.statusActions.append(h("button", {
+      type: "button",
+      class: "btn btn-ghost",
+      text: label,
+      on: { click: () => reload(ed) },
+    }));
+  }
+
+  function reload(ed) {
+    if (isDirty(ed) && !window.confirm(
+      "새로 불러오면 이 탭에서 저장하지 않은 수정이 사라져요. 계속할까요?\n(필요하면 먼저 \"고급: JSON 직접 편집\"에서 복사해 두세요)",
+    )) return;
+    load(ed);
+  }
+
+  async function save(ed) {
+    if (!ed.loaded || ed.saving) return;
+    clearErrors(ed);
+
+    const ctx = await ruleContext(ed.name);
+    const problem = Rules.validate(ed.name, ed.data, ctx);
+    if (problem) {
+      showError(ed, problem);
+      setStatus(ed, `저장하지 못했어요. ${problem}`, "error");
+      return;
+    }
+
+    ed.saving = true;
+    changed(ed);
+    setStatus(ed, "저장 중…");
+    const sent = JSON.stringify(ed.data);
+    try {
+      const res = await App.authFetch(`${App.apiBase}/content/${ed.name}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "If-Match": ed.etag },
+        body: sent,
+      });
+      if (res.status === 401) {
+        setStatus(ed, "로그인이 만료됐어요. 다시 로그인해 주세요.", "error");
+        App.sessionExpired();
+        return;
+      }
+      if (res.status === 200) {
+        const body = await res.json();
+        ed.etag = body.etag || res.headers.get("ETag") || ed.etag;
+        ed.original = sent;
+        setStatus(
+          ed,
+          body.cacheInvalidated === false ? "저장했어요. 사이트에는 몇 분 뒤 반영될 수 있어요." : "저장했어요.",
+          "ok",
+        );
+        return;
+      }
+      const reason = await readMessage(res);
+      if (res.status === 400) {
+        showError(ed, reason);
+        setStatus(ed, `저장하지 못했어요. ${reason || "입력 내용을 확인해 주세요."}`, "error");
+      } else if (res.status === 409) {
+        setStatus(ed, "다른 곳에서 먼저 저장됐어요. 새로 불러올까요? (지금 화면의 수정은 서버에 덮어쓰지 않았어요)", "error");
+        addReloadButton(ed, "새로 불러오기");
+      } else if (res.status === 413) {
+        setStatus(ed, "파일이 너무 커요. 500KB 이하가 되도록 줄여 주세요.", "error");
+      } else {
+        setStatus(ed, `저장하지 못했어요 (HTTP ${res.status}${reason ? `: ${reason}` : ""}).`, "error");
+      }
+    } catch {
+      setStatus(ed, "저장하지 못했어요. 네트워크 연결을 확인해 주세요.", "error");
+    } finally {
+      ed.saving = false;
+      changed(ed);
+    }
+  }
+
+  /* =========================================================
+     오류 표시: "projects[2].link[1].href: 이유" → 그 칸 옆
+     ========================================================= */
+  function clearErrors(ed) {
+    ed.panel.querySelectorAll(".field-error").forEach((node) => { node.textContent = ""; node.hidden = true; });
+    ed.panel.querySelectorAll("[aria-invalid]").forEach((node) => node.removeAttribute("aria-invalid"));
+  }
+
+  function showError(ed, message) {
+    if (!message) return;
+    const match = /^([A-Za-z0-9_.[\]-]+): (.+)$/.exec(message);
+    if (!match) return;
+    let path = match[1];
+    let target = null;
+    while (path) {
+      target = ed.form.querySelector(`[data-path="${CSS.escape(path)}"]`);
+      if (target) break;
+      const shorter = path.replace(/(\[\d+\]|\.[^.[\]]+)$/, "");
+      if (shorter === path) break;
+      path = shorter;
+    }
+    if (!target) return;
+    for (let node = target.parentElement; node; node = node.parentElement) {
+      if (node.tagName === "DETAILS") node.open = true;
+    }
+    const box = target.querySelector(":scope > .field-error, :scope > .item-body > .field-error");
+    if (box) {
+      box.textContent = match[2];
+      box.hidden = false;
+    }
+    const input = target.querySelector("input, select, textarea, button");
+    if (input) {
+      input.setAttribute("aria-invalid", "true");
+      input.focus({ preventScroll: true });
+    }
+    target.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+
+  /* =========================================================
+     필드 그리기
+     ========================================================= */
+  // 값 넣기: 선택 항목이 비면 키를 지움 (nullable이면 null), 필수 항목은 "" 그대로 두어 검증에서 알려 줌
+  function setValue(obj, f, value) {
+    if (value === "" || value === undefined) {
+      if (f.required) obj[f.key] = "";
+      else if (f.nullable) obj[f.key] = null;
+      else delete obj[f.key];
+    } else {
+      obj[f.key] = value;
+    }
+  }
+
+  function fieldShell(f, path, control, extra, labelFor) {
+    const id = labelFor || (control && control.id ? control.id : nextId());
+    const hintId = f.hint ? nextId() : null;
+    const errorId = nextId();
+    if (control && (control.tagName === "INPUT" || control.tagName === "SELECT" || control.tagName === "TEXTAREA")) {
+      control.setAttribute("aria-describedby", [hintId, errorId].filter(Boolean).join(" "));
+      if (f.required) control.setAttribute("aria-required", "true");
+    }
+    const labelTag = f.type === "keys" || f.type === "images" ? "span" : "label";
+    const label = f.type === "bool" ? null : h(labelTag, { class: "field-label", for: labelTag === "label" ? id : undefined },
+      f.label, f.required ? h("span", { class: "req", text: " *", "aria-hidden": "true" }) : null,
+      h("code", { class: "field-key", text: f.key }));
+    return h("div", { class: `field field-${f.type}`, dataset: { path } },
+      label,
+      control,
+      extra,
+      f.hint ? h("p", { class: "field-hint", id: hintId, text: f.hint }) : null,
+      h("p", { class: "field-error", id: errorId, hidden: true, role: "alert" }));
+  }
+
+  function renderField(ed, obj, f, parentPath) {
+    const path = `${parentPath}.${f.key}`;
+    const id = nextId();
+    const onEdit = () => {
+      const row = ed.form.querySelector(`[data-path="${CSS.escape(path)}"] > .field-error`);
+      if (row && !row.hidden) { row.hidden = true; row.textContent = ""; }
+      changed(ed);
+    };
+
+    switch (f.type) {
+      case "text":
+      case "url":
+      case "date": {
+        const input = h("input", {
+          id,
+          type: "text",
+          value: obj[f.key] == null ? "" : String(obj[f.key]),
+          placeholder: f.type === "date" ? DATE_HINT : (f.type === "url" ? "https://" : undefined),
+          inputmode: f.type === "url" ? "url" : (f.type === "date" ? "numeric" : undefined),
+          autocomplete: "off",
+          spellcheck: f.type === "text" ? undefined : "false",
+          on: { input: (e) => { setValue(obj, f, e.target.value.trim() === "" ? "" : e.target.value); onEdit(); } },
+        });
+        return fieldShell(f, path, input);
+      }
+      case "textarea": {
+        const area = h("textarea", {
+          id,
+          rows: f.rows || 3,
+          value: obj[f.key] == null ? "" : String(obj[f.key]),
+          on: { input: (e) => { setValue(obj, f, e.target.value.trim() === "" ? "" : e.target.value); onEdit(); } },
+        });
+        return fieldShell(f, path, area);
+      }
+      case "lines": {
+        const area = h("textarea", {
+          id,
+          rows: f.rows || 4,
+          value: Array.isArray(obj[f.key]) ? obj[f.key].join("\n") : "",
+          on: {
+            input: (e) => {
+              const lines = e.target.value.split("\n").map((l) => l.replace(/\r$/, "")).filter((l) => l.trim() !== "");
+              if (lines.length || has(obj, f.key)) obj[f.key] = lines;
+              onEdit();
+            },
+          },
+        });
+        return fieldShell(f, path, area);
+      }
+      case "select": {
+        const current = obj[f.key];
+        const options = f.options.map(([value, label]) => [String(value), label]);
+        if (current != null && current !== "" && !options.some(([v]) => v === String(current))) {
+          options.push([String(current), `${current} (지금 값)`]);
+        }
+        const select = h("select", {
+          id,
+          on: {
+            change: (e) => {
+              const v = e.target.value;
+              setValue(obj, f, v === "" ? "" : (f.int ? Number(v) : v));
+              onEdit();
+            },
+          },
+        },
+        f.required ? null : h("option", { value: "", text: "(선택 안 함)" }),
+        options.map(([value, label]) => h("option", { value, text: label })));
+        select.value = current == null ? "" : String(current);
+        return fieldShell(f, path, select);
+      }
+      case "bool": {
+        const input = h("input", {
+          id,
+          type: "checkbox",
+          checked: obj[f.key] === true,
+          on: {
+            change: (e) => {
+              if (e.target.checked) obj[f.key] = true;
+              else if (has(obj, f.key)) obj[f.key] = false;
+              onEdit();
+            },
+          },
+        });
+        const label = h("label", { class: "check-row", for: id }, input,
+          h("span", {}, h("span", { class: "check-label", text: f.label }), h("code", { class: "field-key", text: f.key })));
+        return fieldShell(f, path, label);
+      }
+      case "int": {
+        const input = h("input", {
+          id,
+          type: "number",
+          min: f.min,
+          max: f.max,
+          step: 1,
+          inputmode: "numeric",
+          value: obj[f.key] == null ? "" : String(obj[f.key]),
+          on: {
+            input: (e) => {
+              const v = e.target.value.trim();
+              setValue(obj, f, v === "" ? "" : Number(v));
+              onEdit();
+            },
+          },
+        });
+        return fieldShell(f, path, input);
+      }
+      case "keys":
+        return renderKeys(ed, obj, f, path, onEdit);
+      case "list":
+        return renderList(ed, obj, f, path);
+      case "details":
+        return renderDetails(ed, obj, f, path);
+      case "image":
+        if (f.onlyIfPresent && !has(obj, f.key)) return null;
+        return renderImage(ed, obj, f, path, onEdit);
+      case "images":
+        return renderImages(ed, obj, f, path);
+      default:
+        return null;
+    }
+  }
+
+  function renderFields(ed, obj, fields, path) {
+    return fields.map((f) => renderField(ed, obj, f, path)).filter(Boolean);
+  }
+
+  /* ----- 기술 키 고르기 (skills.json 키 중에서만) ----- */
+  function renderKeys(ed, obj, f, path, onEdit) {
+    const options = skillOptions();
+    const group = h("fieldset", { class: "key-group" }, h("legend", { class: "sr-only", text: f.label }));
+    if (!options) {
+      group.append(h("p", { class: "notice", text: "기술 목록(skills)을 불러오지 못해 고를 수 없어요. 지금 값은 그대로 유지돼요." }));
+      return fieldShell(f, path, group);
+    }
+    const current = Array.isArray(obj[f.key]) ? obj[f.key] : [];
+    const known = new Set(options.map((o) => o.key));
+    const all = options.concat(current.filter((k) => !known.has(k)).map((k) => ({ key: k, label: k, missing: true })));
+    const byCategory = new Map();
+    all.forEach((o) => {
+      const cat = o.missing ? "skills.json에 없는 키 (해제해야 저장돼요)" : o.category;
+      if (!byCategory.has(cat)) byCategory.set(cat, []);
+      byCategory.get(cat).push(o);
+    });
+    byCategory.forEach((items, cat) => {
+      group.append(h("p", { class: "key-cat", text: cat }), h("div", { class: "key-chips" }, items.map((o) => {
+        const id = nextId();
+        return h("label", { class: `key-chip${o.missing ? " is-missing" : ""}`, for: id },
+          h("input", {
+            id,
+            type: "checkbox",
+            checked: current.includes(o.key),
+            on: {
+              change: (e) => {
+                const list = Array.isArray(obj[f.key]) ? obj[f.key] : [];
+                if (e.target.checked) { if (!list.includes(o.key)) list.push(o.key); }
+                else list.splice(list.indexOf(o.key), 1);
+                if (list.length || has(obj, f.key)) obj[f.key] = list;
+                onEdit();
+              },
+            },
+          }),
+          h("span", { text: o.label === o.key ? o.key : `${o.label} · ${o.key}` }));
+      })));
+    });
+    return fieldShell(f, path, group);
+  }
+
+  /* ----- 카드 목록: 추가 / 삭제 / 위·아래 ----- */
+  function renderList(ed, owner, f, path) {
+    const box = h("div", { class: "field field-list", dataset: { path } });
+    const draw = () => {
+      const arr = Array.isArray(owner[f.key]) ? owner[f.key] : null;
+      const items = arr || [];
+      const header = h("div", { class: "list-head" },
+        h("span", { class: "field-label" }, f.label, f.root ? null : h("code", { class: "field-key", text: f.key }),
+          h("span", { class: "list-count", text: ` ${items.length}개` })),
+        h("button", {
+          type: "button",
+          class: "btn btn-ghost",
+          text: "+ 추가",
+          disabled: items.length >= (f.maxItems || 1000),
+          on: {
+            click: () => {
+              if (!Array.isArray(owner[f.key])) owner[f.key] = [];
+              const fresh = f.item.blank();
+              owner[f.key].push(fresh);
+              ed.opened.add(fresh);
+              draw();
+              changed(ed);
+              const last = box.querySelector(":scope > .list-items > .item-card:last-child input, :scope > .list-items > .item-card:last-child select");
+              if (last) last.focus();
+            },
+          },
+        }));
+      const list = h("div", { class: "list-items" }, items.map((item, i) => itemCard(ed, items, i, f.item, `${path}[${i}]`, draw)));
+      box.replaceChildren(header,
+        f.hint ? h("p", { class: "field-hint", text: f.hint }) : null,
+        list,
+        h("p", { class: "field-error", hidden: true, role: "alert" }));
+    };
+    draw();
+    return box;
+  }
+
+  function itemCard(ed, arr, i, schema, path, redraw) {
+    const item = arr[i];
+    const titleText = () => `${i + 1}. ${schema.title(item) || "(새 항목)"}`;
+    const summary = h("summary", { class: "item-summary", text: titleText() });
+    const move = (to) => {
+      if (to < 0 || to >= arr.length) return;
+      [arr[i], arr[to]] = [arr[to], arr[i]];
+      redraw();
+      changed(ed);
+    };
+    const tools = h("div", { class: "item-tools" },
+      h("button", { type: "button", class: "btn btn-ghost", text: "↑ 위로", disabled: i === 0, on: { click: () => move(i - 1) } }),
+      h("button", { type: "button", class: "btn btn-ghost", text: "↓ 아래로", disabled: i === arr.length - 1, on: { click: () => move(i + 1) } }),
+      h("button", {
+        type: "button",
+        class: "btn btn-ghost btn-danger",
+        text: "삭제",
+        on: {
+          click: () => {
+            if (!window.confirm(`"${schema.title(item) || "새 항목"}" 항목을 삭제할까요?\n(저장 버튼을 눌러야 사이트에 반영돼요)`)) return;
+            arr.splice(i, 1);
+            redraw();
+            changed(ed);
+          },
+        },
+      }));
+    const card = h("details", {
+      class: "item-card",
+      dataset: { path },
+      open: ed.opened.has(item),
+      on: {
+        toggle: (e) => { if (e.target === card) { if (card.open) ed.opened.add(item); else ed.opened.delete(item); } },
+        input: () => { summary.textContent = titleText(); },
+        change: () => { summary.textContent = titleText(); },
+      },
+    }, summary, h("div", { class: "item-body" }, tools, renderFields(ed, item, schema.fields, path),
+      h("p", { class: "field-error", hidden: true, role: "alert" })));
+    return card;
+  }
+
+  /* ----- Journey 상세: 문장 또는 {heading, items} 묶음 ----- */
+  function renderDetails(ed, owner, f, path) {
+    const box = h("div", { class: "field field-list", dataset: { path } });
+    const draw = () => {
+      const items = Array.isArray(owner[f.key]) ? owner[f.key] : [];
+      const add = (value) => {
+        if (!Array.isArray(owner[f.key])) owner[f.key] = [];
+        owner[f.key].push(value);
+        draw();
+        changed(ed);
+      };
+      const rows = items.map((item, i) => {
+        const ipath = `${path}[${i}]`;
+        const isGroup = typeof item !== "string";
+        const move = (to) => {
+          if (to < 0 || to >= items.length) return;
+          [items[i], items[to]] = [items[to], items[i]];
+          draw();
+          changed(ed);
+        };
+        const tools = h("div", { class: "item-tools" },
+          h("span", { class: "list-count", text: `${i + 1}. ${isGroup ? "묶음" : "문장"}` }),
+          h("button", { type: "button", class: "btn btn-ghost", text: "↑", "aria-label": "위로", disabled: i === 0, on: { click: () => move(i - 1) } }),
+          h("button", { type: "button", class: "btn btn-ghost", text: "↓", "aria-label": "아래로", disabled: i === items.length - 1, on: { click: () => move(i + 1) } }),
+          h("button", {
+            type: "button",
+            class: "btn btn-ghost btn-danger",
+            text: "삭제",
+            on: {
+              click: () => {
+                if (!window.confirm("이 상세 내용을 삭제할까요?")) return;
+                items.splice(i, 1);
+                draw();
+                changed(ed);
+              },
+            },
+          }));
+        let body;
+        if (isGroup) {
+          body = renderFields(ed, item, [
+            T("heading", "소제목", { required: true }),
+            LINES("items", "항목", { maxItems: 30, max: LONG, hint: "한 줄 = 한 항목" }),
+          ], ipath);
+        } else {
+          const id = nextId();
+          body = h("div", { class: "field", dataset: { path: ipath } },
+            h("label", { class: "sr-only", for: id, text: `상세 문장 ${i + 1}` }),
+            h("textarea", {
+              id,
+              rows: 2,
+              value: item,
+              on: { input: (e) => { items[i] = e.target.value; changed(ed); } },
+            }),
+            h("p", { class: "field-error", hidden: true, role: "alert" }));
+        }
+        // 문장은 안쪽 칸이 같은 경로를 가지므로 바깥 줄에는 경로를 두지 않음
+        return h("div", { class: "detail-row", dataset: isGroup ? { path: ipath } : {} }, tools, body,
+          isGroup ? h("p", { class: "field-error", hidden: true, role: "alert" }) : null);
+      });
+      const full = items.length >= (f.maxItems || 30);
+      box.replaceChildren(
+        h("div", { class: "list-head" },
+          h("span", { class: "field-label" }, f.label, h("code", { class: "field-key", text: f.key })),
+          h("span", { class: "list-actions" },
+            h("button", { type: "button", class: "btn btn-ghost", text: "+ 문장", disabled: full, on: { click: () => add("") } }),
+            h("button", { type: "button", class: "btn btn-ghost", text: "+ 묶음", disabled: full, on: { click: () => add({ heading: "", items: [] }) } }))),
+        f.hint ? h("p", { class: "field-hint", text: f.hint }) : null,
+        h("div", { class: "list-items" }, rows),
+        h("p", { class: "field-error", hidden: true, role: "alert" }));
+    };
+    draw();
+    return box;
+  }
+
+  /* =========================================================
+     사진
+     ========================================================= */
+  const previews = new Map();  // 업로드한 경로 → 미리보기용 blob: 주소
+
+  function thumb(src) {
+    const url = previews.get(src) || (typeof src === "string" && /^\/[^/]/.test(src) ? src : "");
+    return url ? h("img", { class: "thumb", src: url, alt: "", loading: "lazy", decoding: "async" }) : h("span", { class: "thumb thumb-empty", text: "미리보기 없음" });
+  }
+
+  class UserError extends Error {}
+
+  function loadWithImg(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { resolve({ source: img, width: img.naturalWidth, height: img.naturalHeight, done: () => URL.revokeObjectURL(url) }); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new UserError("이 사진 형식은 열 수 없어요. JPG/PNG로 바꿔서 올려주세요.")); };
+      img.src = url;
+    });
+  }
+
+  async function decode(file) {
+    if (typeof createImageBitmap === "function") {
+      try {
+        const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+        return { source: bitmap, width: bitmap.width, height: bitmap.height, done: () => bitmap.close() };
+      } catch { /* 아래 <img>로 한 번 더 시도 */ }
+    }
+    return loadWithImg(file);
+  }
+
+  function canvasBlob(canvas, type, quality) {
+    return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+  }
+
+  // 긴 변 1600px 이하로 다시 그려 webp로 (다시 그리면서 EXIF·GPS 정보가 빠짐)
+  async function prepareImage(file) {
+    if (!file || !/^image\//.test(file.type || "")) {
+      throw new UserError("이미지 파일이 아니에요. JPG/PNG로 바꿔서 올려주세요.");
+    }
+    const img = await decode(file);
+    try {
+      if (!img.width || !img.height) throw new UserError("이 사진 형식은 열 수 없어요. JPG/PNG로 바꿔서 올려주세요.");
+      const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      canvas.getContext("2d").drawImage(img.source, 0, 0, canvas.width, canvas.height);
+      let blob = await canvasBlob(canvas, "image/webp", 0.82);
+      if (!blob || blob.type !== "image/webp") blob = await canvasBlob(canvas, "image/jpeg", 0.85);  // webp를 못 만드는 브라우저
+      if (!blob) throw new UserError("사진을 변환하지 못했어요. JPG/PNG로 바꿔서 올려주세요.");
+      if (blob.size > 5 * 1024 * 1024) throw new UserError("줄인 뒤에도 5MB를 넘어요. 더 작은 사진으로 올려주세요.");
+      return blob;
+    } finally {
+      img.done();
+    }
+  }
+
+  function postToS3(url, fields, blob, onProgress) {
+    return new Promise((resolve, reject) => {
+      const form = new FormData();
+      Object.entries(fields).forEach(([k, v]) => form.append(k, v));
+      form.append("file", blob, blob.type === "image/webp" ? "photo.webp" : "photo.jpg");
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", url);
+      xhr.upload.addEventListener("progress", (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); });
+      xhr.addEventListener("load", () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`S3 ${xhr.status}`))));
+      xhr.addEventListener("error", () => reject(new Error("network")));
+      xhr.send(form);
+    });
+  }
+
+  // 사진 올리기 위젯: 성공하면 onDone("/uploads/...")
+  function uploader(folder, onDone) {
+    const id = nextId();
+    const progress = h("progress", { max: 1, value: 0, hidden: true, "aria-label": "업로드 진행" });
+    const status = h("p", { class: "upload-status", role: "status", "aria-live": "polite" });
+    const input = h("input", {
+      id,
+      type: "file",
+      accept: "image/*",
+      class: "file-input",
+      on: {
+        change: async () => {
+          const file = input.files && input.files[0];
+          input.value = "";
+          if (!file) return;
+          input.disabled = true;
+          status.classList.remove("is-error", "is-ok");
+          progress.hidden = false;
+          progress.value = 0;
+          try {
+            status.textContent = "사진을 줄이는 중…";
+            const blob = await prepareImage(file);
+            status.textContent = "업로드 준비 중…";
+            const res = await App.authFetch(`${App.apiBase}/uploads`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ folder, contentType: blob.type }),
+            });
+            if (res.status === 401) { App.sessionExpired(); throw new UserError("로그인이 만료됐어요. 다시 로그인해 주세요."); }
+            if (!res.ok) {
+              const reason = await readMessage(res);
+              throw new UserError(`업로드를 시작하지 못했어요 (HTTP ${res.status}${reason ? `: ${reason}` : ""}).`);
+            }
+            const ticket = await res.json();
+            status.textContent = "올리는 중…";
+            await postToS3(ticket.url, ticket.fields, blob, (ratio) => { progress.value = ratio; });
+            progress.value = 1;
+            previews.set(ticket.path, URL.createObjectURL(blob));
+            status.textContent = `올렸어요 (${Math.round(blob.size / 1024)}KB). 저장 버튼을 눌러야 사이트에 반영돼요.`;
+            status.classList.add("is-ok");
+            onDone(ticket.path);
+          } catch (error) {
+            status.textContent = error instanceof UserError ? error.message : "사진을 올리지 못했어요. 잠시 후 다시 시도해 주세요.";
+            status.classList.add("is-error");
+            progress.hidden = true;
+          } finally {
+            input.disabled = false;
+          }
+        },
+      },
+    });
+    return h("div", { class: "uploader" },
+      h("label", { class: "btn btn-ghost upload-btn", for: id, text: "사진 올리기" }),
+      input,
+      progress,
+      status,
+      h("p", { class: "field-hint", text: "긴 변 1600px 이하 WebP로 줄이고 위치 정보(EXIF·GPS)를 지운 뒤 올려요. 사진만 올리고 저장하지 않으면 사이트에 반영되지 않아요." }));
+  }
+
+  function renderImage(ed, obj, f, path, onEdit) {
+    const id = nextId();
+    const preview = h("span", { class: "thumb-wrap" }, thumb(obj[f.key]));
+    const input = h("input", {
+      id,
+      type: "text",
+      value: obj[f.key] || "",
+      spellcheck: "false",
+      autocomplete: "off",
+      on: {
+        input: (e) => { setValue(obj, f, e.target.value.trim()); preview.replaceChildren(thumb(obj[f.key])); onEdit(); },
+      },
+    });
+    const up = uploader(f.folder, (newPath) => {
+      obj[f.key] = newPath;
+      input.value = newPath;
+      preview.replaceChildren(thumb(newPath));
+      changed(ed);
+    });
+    return fieldShell(f, path, h("div", { class: "image-row" }, preview, input), up, id);
+  }
+
+  function renderImages(ed, owner, f, path) {
+    const box = h("div", { class: "field field-images", dataset: { path } });
+    const draw = () => {
+      const photos = Array.isArray(owner[f.key]) ? owner[f.key] : [];
+      const rows = photos.map((src, i) => {
+        const id = nextId();
+        const preview = h("span", { class: "thumb-wrap" }, thumb(src));
+        const move = (to) => {
+          if (to < 0 || to >= photos.length) return;
+          [photos[i], photos[to]] = [photos[to], photos[i]];
+          draw();
+          changed(ed);
+        };
+        return h("div", { class: "image-row", dataset: { path: `${path}[${i}]` } },
+          preview,
+          h("label", { class: "sr-only", for: id, text: `사진 ${i + 1} 경로` }),
+          h("input", {
+            id,
+            type: "text",
+            value: src,
+            spellcheck: "false",
+            autocomplete: "off",
+            on: { input: (e) => { photos[i] = e.target.value.trim(); preview.replaceChildren(thumb(photos[i])); changed(ed); } },
+          }),
+          h("span", { class: "image-tools" },
+            h("button", { type: "button", class: "btn btn-ghost", text: "↑", "aria-label": `사진 ${i + 1} 위로`, disabled: i === 0, on: { click: () => move(i - 1) } }),
+            h("button", { type: "button", class: "btn btn-ghost", text: "↓", "aria-label": `사진 ${i + 1} 아래로`, disabled: i === photos.length - 1, on: { click: () => move(i + 1) } }),
+            h("button", {
+              type: "button",
+              class: "btn btn-ghost btn-danger",
+              text: "빼기",
+              "aria-label": `사진 ${i + 1} 빼기`,
+              on: {
+                click: () => {
+                  if (!window.confirm("이 사진을 목록에서 뺄까요?")) return;
+                  photos.splice(i, 1);
+                  draw();
+                  changed(ed);
+                },
+              },
+            })),
+          h("p", { class: "field-error", hidden: true, role: "alert" }));
+      });
+      const full = photos.length >= (f.maxItems || 10);
+      box.replaceChildren(
+        h("div", { class: "list-head" },
+          h("span", { class: "field-label" }, f.label, h("code", { class: "field-key", text: f.key }),
+            h("span", { class: "list-count", text: ` ${photos.length}/${f.maxItems || 10}` }))),
+        h("div", { class: "image-list" }, rows),
+        full ? h("p", { class: "field-hint", text: `사진은 최대 ${f.maxItems || 10}장이에요.` }) : uploader(f.folder, (newPath) => {
+          if (!Array.isArray(owner[f.key])) owner[f.key] = [];
+          owner[f.key].push(newPath);
+          draw();
+          changed(ed);
+        }),
+        h("p", { class: "field-error", hidden: true, role: "alert" }));
+    };
+    draw();
+    return box;
+  }
+
+  /* =========================================================
+     탭 화면 (머리말 + 폼 + 고급 JSON + 저장 줄)
+     ========================================================= */
+  function render(ed) {
+    const schema = SCHEMAS[ed.name];
+    let content;
+    if (schema.list) {
+      content = renderList(ed, { items: ed.data }, {
+        key: "items",
+        label: LABEL[ed.name],
+        item: schema.list,
+        maxItems: schema.maxItems,
+        root: true,
+      }, ed.name);
+      // 맨 위 목록은 data 자체: 래퍼 객체의 items가 ed.data를 가리키도록 유지
+      content.dataset.path = ed.name;
+    } else {
+      content = h("div", { class: "field-stack", dataset: { path: ed.name } }, renderFields(ed, ed.data, schema.fields, ed.name),
+        h("p", { class: "field-error", hidden: true, role: "alert" }));
+    }
+    ed.form.replaceChildren(content);
+    if (ed.ui.jsonBox.open) ed.ui.jsonText.value = JSON.stringify(ed.data, null, 2);
+  }
+
+  const LABEL = { profile: "프로필", projects: "프로젝트", journey: "Journey 항목", skills: "기술 분야", posts: "글" };
+
+  function build(name) {
+    const panel = document.getElementById(`tab-${name}`);
+    if (!panel) return;
+    const schema = SCHEMAS[name];
+    const ed = { name, panel, loaded: false, loading: false, saving: false, etag: null, original: null, data: null, opened: new WeakSet() };
+
+    const status = h("p", { class: "status", role: "status", "aria-live": "polite" });
+    const statusActions = h("div", { class: "status-actions" });
+    const save = h("button", { type: "button", class: "btn btn-primary", text: "저장", disabled: true, on: { click: () => save_(ed) } });
+    const dirty = h("span", { class: "dirty-note", text: "저장 안 됨", hidden: true });
+    const form = h("div", { class: "editor-form" });
+
+    const jsonText = h("textarea", { class: "json-text", rows: 18, spellcheck: "false", "aria-label": `${LABEL[name]} JSON` });
+    const jsonStatus = h("p", { class: "status", role: "status", "aria-live": "polite" });
+    const jsonBox = h("details", {
+      class: "card json-edit",
+      on: { toggle: () => { if (jsonBox.open && ed.loaded) { jsonText.value = JSON.stringify(ed.data, null, 2); jsonStatus.textContent = ""; } } },
+    },
+    h("summary", { text: "고급: JSON 직접 편집" }),
+    h("p", { class: "muted", text: "적용하기 전에 저장 때와 같은 규칙으로 검사해요. 적용한 뒤에도 저장 버튼을 눌러야 사이트에 반영돼요." }),
+    jsonText,
+    h("div", { class: "save-bar" },
+      h("button", {
+        type: "button",
+        class: "btn btn-ghost",
+        text: "이 JSON 적용",
+        on: {
+          click: async () => {
+            if (!ed.loaded) return;
+            let parsed;
+            try {
+              parsed = JSON.parse(jsonText.value);
+            } catch (error) {
+              jsonStatus.textContent = `JSON 형식이 아니에요: ${error.message}`;
+              jsonStatus.className = "status is-error";
+              return;
+            }
+            const problem = Rules.validate(name, parsed, await ruleContext(name));
+            if (problem) {
+              jsonStatus.textContent = `적용하지 않았어요. ${problem}`;
+              jsonStatus.className = "status is-error";
+              return;
+            }
+            ed.data = parsed;
+            ed.opened = new WeakSet();
+            render(ed);
+            changed(ed);
+            jsonStatus.textContent = "적용했어요. 저장 버튼을 눌러야 사이트에 반영돼요.";
+            jsonStatus.className = "status is-ok";
+          },
+        },
+      }),
+      h("button", {
+        type: "button",
+        class: "btn btn-ghost",
+        text: "화면 내용으로 되돌리기",
+        on: { click: () => { if (ed.loaded) jsonText.value = JSON.stringify(ed.data, null, 2); jsonStatus.textContent = ""; } },
+      })),
+    jsonStatus);
+
+    panel.replaceChildren(
+      h("section", { class: "card editor-head" },
+        h("div", { class: "editor-title" },
+          h("h2", { text: TAB_TITLE[name] }),
+          h("button", { type: "button", class: "btn btn-ghost", text: "새로 불러오기", on: { click: () => reload(ed) } })),
+        h("p", { class: "muted", text: schema.note }),
+        h("p", { class: "muted small", text: "* 표시는 필수 항목이에요. 회색 글씨는 파일 안의 키 이름이에요." })),
+      h("div", { class: "card" }, form),
+      jsonBox,
+      h("div", { class: "save-bar sticky-save" }, save, dirty, h("div", { class: "status-wrap" }, status, statusActions)));
+
+    ed.form = form;
+    ed.ui = { status, statusActions, save, dirty, jsonBox, jsonText };
+    editors[name] = ed;
+
+    App.registerTab(name, {
+      isDirty: () => isDirty(ed),
+      onShow: () => { if (!ed.loaded && !ed.loading) ensureLoaded(name); },
+      exportUnsaved: () => clone(ed.data),
+    });
+  }
+
+  const TAB_TITLE = { profile: "프로필", projects: "프로젝트", journey: "Journey", skills: "기술", posts: "Blog" };
+  const save_ = (ed) => save(ed);
+
+  ["profile", "projects", "journey", "skills", "posts"].forEach(build);
+})();

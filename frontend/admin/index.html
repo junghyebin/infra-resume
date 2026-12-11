@@ -5,22 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <!--
-    스크립트·스타일은 이 사이트 파일만, API 호출은 설정 API와 Cognito 로그인 도메인만 허용.
+    스크립트·스타일은 이 사이트 파일만, API 호출은 관리자 API·Cognito 로그인 도메인·사진 업로드용 S3 주소만 허용.
+    img-src의 blob:은 올린 사진 미리보기용. form-action은 사진 업로드(presigned POST) 주소만.
     (frame-ancestors는 meta 태그에서 동작하지 않아 넣지 않음: 필요하면 CloudFront 응답 헤더로)
   -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://7ahtg8jg9d.execute-api.ap-northeast-2.amazonaws.com https://hyebinjung-admin.auth.ap-northeast-2.amazoncognito.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self' https://7ahtg8jg9d.execute-api.ap-northeast-2.amazonaws.com https://hyebinjung-admin.auth.ap-northeast-2.amazoncognito.com https://infra-resume-junghyebin.s3.ap-northeast-2.amazonaws.com; base-uri 'none'; form-action https://infra-resume-junghyebin.s3.ap-northeast-2.amazonaws.com">
   <meta name="referrer" content="no-referrer">
-  <title>설정 관리 · 관리자</title>
+  <title>사이트 관리 · 관리자</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="admin.css?v=20261211c">
-  <script src="admin.js?v=20261211c" defer></script>
+  <link rel="stylesheet" href="admin.css?v=20261211d">
+  <!-- 순서 중요: validate.js(규칙) → admin.js(로그인·탭, window.AdminApp) → editor.js(편집 폼) -->
+  <script src="validate.js?v=20261211d" defer></script>
+  <script src="admin.js?v=20261211d" defer></script>
+  <script src="editor.js?v=20261211d" defer></script>
 </head>
 <body>
   <main class="admin">
     <header class="admin-head">
       <div>
         <p class="eyebrow">관리자 전용</p>
-        <h1 id="page-title" tabindex="-1">사이트 설정</h1>
+        <h1 id="page-title" tabindex="-1">사이트 관리</h1>
       </div>
       <div class="account" id="account" hidden>
         <span class="account-info">
@@ -37,11 +41,23 @@
       <p class="muted">설정을 바꾸려면 관리자 계정으로 로그인해 주세요. 로그인은 Cognito 화면에서 진행돼요.</p>
       <button type="button" class="btn btn-primary" id="login-btn">로그인</button>
       <p class="status" id="login-status" role="status" aria-live="polite"></p>
+      <button type="button" class="btn btn-ghost" id="copy-unsaved" hidden>저장하지 못한 수정 내용 복사 (JSON)</button>
+      <textarea class="json-text" id="unsaved-box" rows="10" readonly hidden aria-label="저장하지 못한 수정 내용"></textarea>
       <noscript><p class="status is-error">이 페이지는 JavaScript가 필요해요.</p></noscript>
     </section>
 
-    <!-- 설정 화면 (로그인 후) -->
-    <div id="settings-view" hidden>
+    <!-- 로그인 후: 탭 (설정은 여기, 나머지 탭 내용은 editor.js가 채움) -->
+    <div id="app-view" hidden>
+      <div class="tabs" role="tablist" aria-label="편집할 내용">
+        <button type="button" role="tab" id="tabbtn-settings" aria-controls="tab-settings" aria-selected="true" data-tab="settings">설정<span class="tab-dirty" hidden><span aria-hidden="true"> ●</span><span class="sr-only"> (저장 안 됨)</span></span></button>
+        <button type="button" role="tab" id="tabbtn-profile" aria-controls="tab-profile" aria-selected="false" tabindex="-1" data-tab="profile">프로필<span class="tab-dirty" hidden><span aria-hidden="true"> ●</span><span class="sr-only"> (저장 안 됨)</span></span></button>
+        <button type="button" role="tab" id="tabbtn-projects" aria-controls="tab-projects" aria-selected="false" tabindex="-1" data-tab="projects">프로젝트<span class="tab-dirty" hidden><span aria-hidden="true"> ●</span><span class="sr-only"> (저장 안 됨)</span></span></button>
+        <button type="button" role="tab" id="tabbtn-journey" aria-controls="tab-journey" aria-selected="false" tabindex="-1" data-tab="journey">Journey<span class="tab-dirty" hidden><span aria-hidden="true"> ●</span><span class="sr-only"> (저장 안 됨)</span></span></button>
+        <button type="button" role="tab" id="tabbtn-skills" aria-controls="tab-skills" aria-selected="false" tabindex="-1" data-tab="skills">기술<span class="tab-dirty" hidden><span aria-hidden="true"> ●</span><span class="sr-only"> (저장 안 됨)</span></span></button>
+        <button type="button" role="tab" id="tabbtn-posts" aria-controls="tab-posts" aria-selected="false" tabindex="-1" data-tab="posts">Blog<span class="tab-dirty" hidden><span aria-hidden="true"> ●</span><span class="sr-only"> (저장 안 됨)</span></span></button>
+      </div>
+
+      <div class="tab-panel" id="tab-settings" role="tabpanel" aria-labelledby="tabbtn-settings">
       <section class="card" aria-labelledby="theme-title">
         <h2 id="theme-title">시즌 테마</h2>
         <label class="check-row">
@@ -62,8 +78,16 @@
 
       <div class="save-bar">
         <button type="button" class="btn btn-primary" id="save-btn" disabled>저장</button>
+        <span class="dirty-note" id="settings-dirty" hidden>저장 안 됨</span>
         <p class="status" id="save-status" role="status" aria-live="polite"></p>
       </div>
+      </div>
+
+      <div class="tab-panel" id="tab-profile" role="tabpanel" aria-labelledby="tabbtn-profile" hidden></div>
+      <div class="tab-panel" id="tab-projects" role="tabpanel" aria-labelledby="tabbtn-projects" hidden></div>
+      <div class="tab-panel" id="tab-journey" role="tabpanel" aria-labelledby="tabbtn-journey" hidden></div>
+      <div class="tab-panel" id="tab-skills" role="tabpanel" aria-labelledby="tabbtn-skills" hidden></div>
+      <div class="tab-panel" id="tab-posts" role="tabpanel" aria-labelledby="tabbtn-posts" hidden></div>
     </div>
 
     <footer class="admin-foot">

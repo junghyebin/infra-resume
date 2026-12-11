@@ -1,7 +1,8 @@
 /*
- * 관리자 설정 페이지
+ * 관리자 페이지 — 로그인·탭·설정 탭 (콘텐츠 편집 폼은 editor.js, 검증 규칙은 validate.js)
  * - 로그인: OAuth 2.0 Authorization Code + PKCE (Cognito Hosted UI)
  * - 설정 조회: GET /settings (로그인 불필요), 저장: PUT /settings (access_token 필요)
+ * - editor.js와는 window.AdminApp 으로만 연결 (토큰은 넘기지 않고 authFetch로 대신 요청)
  *
  * 아래 값은 모두 브라우저에 공개돼도 되는 값이에요.
  * 앱 클라이언트는 비밀키 없는 공개 클라이언트라 코드에 비밀번호·비밀키가 없고,
@@ -21,8 +22,9 @@
     clientId: "nnsd7viu2q752ceregmsqsa18",
     redirectUri: "https://hyebinjung.com/admin/",
     scope: "openid email",
+    apiBase: "https://7ahtg8jg9d.execute-api.ap-northeast-2.amazonaws.com",
     settingsUrl: "https://7ahtg8jg9d.execute-api.ap-northeast-2.amazonaws.com/settings",
-    projectsUrl: "/data/projects.json",
+    projectsUrls: ["/content/projects.json", "/data/projects.json"],  // 앞에서부터 시도
     sessionMinutes: 30,  // 다시 로그인해야 하는 시간 (분)
   };
 
@@ -35,6 +37,7 @@
 
   // 로그인 세션: 메모리에만 { access, idToken, expiresAt }
   let session = null;
+  let leaving = false;
   let sessionTimer = 0;
 
   /* ---------- sessionStorage (탭을 닫으면 사라짐, 접근 실패해도 페이지는 동작) ---------- */
@@ -67,7 +70,12 @@
     loginView: $("login-view"),
     loginBtn: $("login-btn"),
     loginStatus: $("login-status"),
-    settingsView: $("settings-view"),
+    copyUnsaved: $("copy-unsaved"),
+    unsavedBox: $("unsaved-box"),
+    appView: $("app-view"),
+    tabButtons: Array.from(document.querySelectorAll("[role=tab][data-tab]")),
+    tabPanels: Array.from(document.querySelectorAll("[role=tabpanel]")),
+    settingsDirty: $("settings-dirty"),
     christmas: $("christmas-toggle"),
     projectsMessage: $("projects-message"),
     projectList: $("project-list"),
@@ -225,6 +233,8 @@
   }
 
   function logout() {
+    if (anyDirty() && !window.confirm("저장하지 않은 수정이 있어요. 그래도 로그아웃할까요?")) return;
+    leaving = true;  // 이미 물어봤으니 페이지 떠날 때 다시 묻지 않음
     clearAll();
     const params = new URLSearchParams({
       client_id: CONFIG.clientId,
@@ -233,20 +243,97 @@
     location.assign(`${CONFIG.cognitoDomain}/logout?${params}`);
   }
 
+  /* ---------- 탭 ---------- */
+  // 탭마다 { isDirty(), onShow(), exportUnsaved() } — 설정 탭은 여기서, 콘텐츠 탭은 editor.js가 등록
+  const tabs = new Map();
+  let currentTab = "settings";
+
+  function anyDirty() {
+    return Array.from(tabs.values()).some((t) => t.isDirty && t.isDirty());
+  }
+
+  function refreshDirty() {
+    el.tabButtons.forEach((button) => {
+      const t = tabs.get(button.dataset.tab);
+      const mark = button.querySelector(".tab-dirty");
+      if (mark) mark.hidden = !(t && t.isDirty && t.isDirty());
+    });
+  }
+
+  function selectTab(name, focus) {
+    if (name === currentTab) return;
+    const cur = tabs.get(currentTab);
+    if (cur && cur.isDirty && cur.isDirty()
+      && !window.confirm("이 탭에 저장하지 않은 수정이 있어요. 다른 탭으로 이동할까요?\n(수정 내용은 이 탭에 그대로 남아 있어요)")) {
+      return;
+    }
+    currentTab = name;
+    el.tabButtons.forEach((button) => {
+      const on = button.dataset.tab === name;
+      button.setAttribute("aria-selected", String(on));
+      button.tabIndex = on ? 0 : -1;
+      if (on && focus) button.focus();
+    });
+    el.tabPanels.forEach((panel) => { panel.hidden = panel.id !== `tab-${name}`; });
+    const next = tabs.get(name);
+    if (next && next.onShow) next.onShow();
+  }
+
+  function bindTabs() {
+    el.tabButtons.forEach((button, index) => {
+      button.addEventListener("click", () => selectTab(button.dataset.tab, false));
+      button.addEventListener("keydown", (e) => {
+        let to = null;
+        if (e.key === "ArrowRight") to = (index + 1) % el.tabButtons.length;
+        else if (e.key === "ArrowLeft") to = (index - 1 + el.tabButtons.length) % el.tabButtons.length;
+        else if (e.key === "Home") to = 0;
+        else if (e.key === "End") to = el.tabButtons.length - 1;
+        if (to === null) return;
+        e.preventDefault();
+        selectTab(el.tabButtons[to].dataset.tab, true);
+      });
+    });
+  }
+
+  /* ---------- 로그인 화면: 저장 못 한 수정 복사 ---------- */
+  function unsavedJson() {
+    const out = {};
+    tabs.forEach((t, name) => {
+      if (t.isDirty && t.isDirty() && t.exportUnsaved) out[name] = t.exportUnsaved();
+    });
+    return JSON.stringify(out, null, 2);
+  }
+
+  async function copyUnsaved() {
+    const text = unsavedJson();
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus(el.loginStatus, "저장하지 못한 수정 내용을 복사했어요. 다시 로그인한 뒤 '고급: JSON 직접 편집'에 붙여 넣을 수 있어요.", "ok");
+    } catch {
+      el.unsavedBox.value = text;
+      el.unsavedBox.hidden = false;
+      el.unsavedBox.select();
+      setStatus(el.loginStatus, "자동 복사가 안 돼서 아래 칸에 표시했어요. 직접 복사해 주세요.", "error");
+    }
+  }
+
   /* ---------- 화면 전환 ---------- */
   function showLogin(message) {
     clearInterval(sessionTimer);
-    el.settingsView.hidden = true;
+    el.appView.hidden = true;
     el.account.hidden = true;
     el.loginView.hidden = false;
     el.loginBtn.disabled = false;
-    el.title.textContent = "사이트 설정";
+    el.copyUnsaved.hidden = !anyDirty();
+    el.title.textContent = "사이트 관리";
     if (message) setStatus(el.loginStatus, message, "error");
   }
 
   function showSettings(session) {
     el.loginView.hidden = true;
-    el.settingsView.hidden = false;
+    el.copyUnsaved.hidden = true;
+    el.unsavedBox.hidden = true;
+    el.appView.hidden = false;
     const email = emailFromIdToken(session.idToken || "");
     el.email.textContent = email ? `${email}` : "로그인됨";
     el.account.hidden = false;
@@ -258,6 +345,25 @@
   /* ---------- 설정 불러오기 ---------- */
   let serverHidden = [];     // 서버에 저장된 hiddenProjects
   let knownProjectIds = null; // projects.json을 불러왔으면 id 목록, 실패하면 null
+  let settingsOk = false;     // 현재 설정을 불러왔는지
+  let savedSnapshot = "";     // 마지막으로 불러오거나 저장한 설정 (바뀌었는지 비교용)
+  let settingsSaving = false;
+
+  function settingsSnapshot() {
+    return JSON.stringify({ hidden: collectHidden().sort(), theme: el.christmas.checked });
+  }
+
+  function settingsIsDirty() {
+    return settingsOk && settingsSnapshot() !== savedSnapshot;
+  }
+
+  function onSettingsChange() {
+    const dirty = settingsIsDirty();
+    el.saveBtn.disabled = !dirty || settingsSaving;
+    el.settingsDirty.hidden = !dirty;
+    if (dirty) setStatus(el.saveStatus, "");
+    refreshDirty();
+  }
 
   function parseProjects(data) {
     const list = Array.isArray(data) ? data : (data && Array.isArray(data.projects) ? data.projects : null);
@@ -301,17 +407,25 @@
     return res.json();
   }
 
+  async function fetchFirst(urls) {
+    let lastError = null;
+    for (const url of urls) {
+      try { return await fetchJson(url); } catch (error) { lastError = error; }
+    }
+    throw lastError;
+  }
+
   async function loadData() {
     el.saveBtn.disabled = true;
+    settingsOk = false;
     setStatus(el.saveStatus, "현재 설정을 불러오는 중…");
 
     const [settingsResult, projectsResult] = await Promise.allSettled([
       fetchJson(CONFIG.settingsUrl),
-      fetchJson(CONFIG.projectsUrl),
+      fetchFirst(CONFIG.projectsUrls),
     ]);
 
     // 1) 현재 설정
-    let settingsOk = false;
     if (settingsResult.status === "fulfilled" && settingsResult.value && typeof settingsResult.value === "object") {
       const s = settingsResult.value;
       serverHidden = Array.isArray(s.hiddenProjects) ? s.hiddenProjects.filter((id) => typeof id === "string") : [];
@@ -333,8 +447,9 @@
     }
 
     if (settingsOk) {
-      el.saveBtn.disabled = false;
+      savedSnapshot = settingsSnapshot();
       setStatus(el.saveStatus, "");
+      onSettingsChange();
     } else {
       // 현재 값을 모르는 채로 저장하면 기존 설정을 덮어쓸 수 있어 저장을 막음
       setStatus(el.saveStatus, "현재 설정을 불러오지 못했어요. 새로고침해서 다시 시도해 주세요.", "error");
@@ -366,6 +481,7 @@
       christmasTheme: el.christmas.checked,
     };
 
+    settingsSaving = true;
     el.saveBtn.disabled = true;
     setStatus(el.saveStatus, "저장 중…");
 
@@ -392,28 +508,61 @@
       }
 
       serverHidden = body.hiddenProjects;
+      savedSnapshot = JSON.stringify({ hidden: body.hiddenProjects.slice().sort(), theme: body.christmasTheme });
       setStatus(el.saveStatus, "저장했어요.", "ok");
     } catch {
       setStatus(el.saveStatus, "저장하지 못했어요. 네트워크 연결을 확인해 주세요.", "error");
     } finally {
-      if (!el.settingsView.hidden) el.saveBtn.disabled = false;
+      settingsSaving = false;
+      const dirty = settingsIsDirty();
+      el.saveBtn.disabled = !dirty;
+      el.settingsDirty.hidden = !dirty;
+      refreshDirty();
     }
   }
+
+  /* ---------- editor.js 연결 ---------- */
+  // 로그인 토큰을 붙여 관리자 API 호출. 세션이 끝났으면 401 응답처럼 돌려줌 (토큰 자체는 밖으로 안 넘김)
+  async function authFetch(url, options = {}) {
+    const current = getSession();
+    if (!current) return new Response(null, { status: 401 });
+    const headers = new Headers(options.headers || {});
+    headers.set("Authorization", `Bearer ${current.access}`);
+    return fetch(url, { ...options, headers, cache: "no-store" });
+  }
+
+  window.AdminApp = Object.freeze({
+    apiBase: CONFIG.apiBase,
+    authFetch,
+    sessionExpired: () => expired(),
+    registerTab: (name, handlers) => { tabs.set(name, handlers); refreshDirty(); },
+    refreshDirty,
+  });
 
   /* ---------- 시작 ---------- */
   async function init() {
     el.loginBtn.addEventListener("click", startLogin);
     el.logoutBtn.addEventListener("click", logout);
     el.saveBtn.addEventListener("click", save);
-    el.christmas.addEventListener("change", () => setStatus(el.saveStatus, ""));
-    el.projectList.addEventListener("change", () => setStatus(el.saveStatus, ""));
+    el.christmas.addEventListener("change", onSettingsChange);
+    el.projectList.addEventListener("change", onSettingsChange);
+    el.copyUnsaved.addEventListener("click", copyUnsaved);
+    tabs.set("settings", { isDirty: settingsIsDirty });
+    bindTabs();
+
+    // 저장 안 한 수정이 있으면 페이지를 떠날 때 확인
+    window.addEventListener("beforeunload", (e) => {
+      if (leaving || !anyDirty()) return;
+      e.preventDefault();
+      e.returnValue = "";
+    });
 
     // 다른 페이지로 나가면 로그인 정보도 버림 → 뒤로 가기로 돌아와도(bfcache) 로그인 화면
     window.addEventListener("pagehide", () => { session = null; });
     window.addEventListener("pageshow", (e) => { if (e.persisted) { clearAll(); showLogin(); } });
     // 탭을 다시 볼 때 바로 시간 확인 (백그라운드 탭에서는 타이머가 늦게 돌 수 있음)
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && !el.settingsView.hidden) updateSessionLeft();
+      if (!document.hidden && !el.appView.hidden) updateSessionLeft();
     });
 
     LEGACY_KEYS.forEach((key) => store.remove(key));

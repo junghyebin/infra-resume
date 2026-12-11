@@ -49,9 +49,8 @@ resource "aws_cognito_user_pool_client" "admin_web" {
   allowed_oauth_scopes                 = ["openid", "email"]
   supported_identity_providers         = ["COGNITO"]
 
-  # 폴더 주소(/admin/)로 전환 중: 확인이 끝나면 /admin/index.html 은 지울 예정
-  callback_urls = ["https://hyebinjung.com/admin/", "https://hyebinjung.com/admin/index.html"]
-  logout_urls   = ["https://hyebinjung.com/admin/", "https://hyebinjung.com/admin/index.html"]
+  callback_urls = ["https://hyebinjung.com/admin/"]
+  logout_urls   = ["https://hyebinjung.com/admin/"]
 
   explicit_auth_flows           = ["ALLOW_REFRESH_TOKEN_AUTH"]
   prevent_user_existence_errors = "ENABLED"
