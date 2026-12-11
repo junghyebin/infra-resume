@@ -14,6 +14,9 @@
       "**복구:** S3 백업으로 삭제한 데이터를 8.6초 만에 복구, 50/50 해시 일치",
       "**보안:** SPF로 위조 메일 550 거부, DMZ → 내부 접근 가능 포트 4개 → 0개"
     ],
+    "link": [
+      { "label": "발표자료", "href": "/lab/lab-project-report.pdf", "icon": "pdf" }
+    ],
     "featured": false,
     "detail": "lab/",
     "color": 2
