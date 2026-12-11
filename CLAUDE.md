@@ -92,6 +92,7 @@
   - CloudFront Function `infra/functions/rewrite.js`(viewer-request, `infra/frontend.tf`): `/`로 끝나면 S3에 `index.html` 붙여 요청, `/x`(마지막 부분에 점 없음)와 `/x/index.html`은 `/x/`로 301(쿼리스트링 유지), 확장자 있는 파일·루트 `/`·`/content/`·`/data/`·`/uploads/`는 그대로
   - 새 하위 페이지는 `frontend/<폴더>/index.html`로 만들면 자동으로 `/<폴더>/` 주소가 됨
 - 배포: `main`에 push하면 GitHub Actions(`.github/workflows/frontend.yml`)가 `frontend/`를 S3에 sync하고 CloudFront 캐시를 무효화. 새 파일은 반드시 `frontend/` 안에
+  - sync 다음 단계에서 `*.html`만 `Cache-Control: no-cache`로 다시 올림 → 브라우저가 HTML을 매번 확인하므로 `?v=`만 올리면 새 CSS·JS 적용 (배포 역할은 PutObject만 있어 S3 안 복사 방식은 안 됨)
   - sync는 `--delete`라서 `--exclude "content/*" --exclude "uploads/*"`를 꼭 유지 (관리자가 고친 내용·올린 사진이 지워지지 않게). GitHub 배포 역할은 content/에 쓰지 않음
 
 ## 5. Content API (관리자 전용, `infra/content.tf` + `backend/`)
