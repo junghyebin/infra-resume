@@ -268,5 +268,27 @@ document.querySelectorAll('.tabgroup').forEach(function(g){
   document.querySelectorAll('.reveal').forEach(function(el){ro.observe(el)});
 })();
 </script>
+<script src="/detail-render.js?v=20261211a" data-detail="hackathon" defer></script>
+<!-- detail-diagrams:start (convert_details.py가 만듦, 직접 고치지 말 것) -->
+<template id="diagram-hackathon-1">
+<svg viewBox="0 0 900 360" role="img" aria-label="As-Is와 To-Be 비교: 두 AZ가 NAT 1대를 공유하던 구조에서, AZ별 NAT 1대와 라우팅 테이블 분리 구조로 변경">
+<style>.n{fill:var(--panel2);stroke:var(--line-strong);stroke-width:1.5}.t{fill:var(--heading);font:600 14px var(--font)}.s{fill:var(--mute);font:12px var(--font)}.l{stroke:var(--mute);stroke-width:1.6;fill:none}.ok{stroke:var(--accent)}.x{stroke:var(--bad);stroke-dasharray:5 4}.h{fill:var(--mute);font:700 12px var(--font);letter-spacing:.08em}.hb{fill:var(--bad)}.ha{fill:var(--accent)}</style>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker></defs>
+<text class="h hb" x="20" y="24">AS-IS · NAT 1대 공유</text>
+<rect class="n" x="20" y="40" width="190" height="64" rx="10"/><text class="t" x="115" y="68" text-anchor="middle">app-a 서브넷 (AZ-a)</text><text class="s" x="115" y="88" text-anchor="middle">같은 라우팅 테이블</text>
+<rect class="n" x="20" y="250" width="190" height="64" rx="10"/><text class="t" x="115" y="278" text-anchor="middle">app-c 서브넷 (AZ-c)</text><text class="s" x="115" y="298" text-anchor="middle">같은 라우팅 테이블</text>
+<rect class="n" x="290" y="120" width="170" height="110" rx="10" style="stroke:var(--bad)"/><text class="t" x="375" y="162" text-anchor="middle">NAT 1대</text><text class="s" x="375" y="184" text-anchor="middle">public subnet a</text><text class="s" x="375" y="204" text-anchor="middle" style="fill:var(--bad)">장애 = 두 AZ 모두 중단</text>
+<path class="l" d="M210 72 L290 150" marker-end="url(#ar)"/><path class="l" d="M210 282 L290 200" marker-end="url(#ar)"/>
+<text class="h ha" x="520" y="24">TO-BE · AZ별 NAT + 자동 전환</text>
+<rect class="n" x="520" y="40" width="170" height="64" rx="10"/><text class="t" x="605" y="68" text-anchor="middle">워커 서브넷 (AZ-a)</text><text class="s" x="605" y="88" text-anchor="middle">private-rt-a</text>
+<rect class="n" x="520" y="250" width="170" height="64" rx="10"/><text class="t" x="605" y="278" text-anchor="middle">워커 서브넷 (AZ-c)</text><text class="s" x="605" y="298" text-anchor="middle">private-rt-b</text>
+<rect class="n" x="750" y="40" width="130" height="64" rx="10" style="stroke:var(--accent)"/><text class="t" x="815" y="68" text-anchor="middle">NAT A</text><text class="s" x="815" y="88" text-anchor="middle">public subnet a</text>
+<rect class="n" x="750" y="250" width="130" height="64" rx="10" style="stroke:var(--accent)"/><text class="t" x="815" y="278" text-anchor="middle">NAT B</text><text class="s" x="815" y="298" text-anchor="middle">public subnet c</text>
+<path class="l ok" d="M690 72 L748 72" marker-end="url(#ar)"/><path class="l ok" d="M690 282 L748 282" marker-end="url(#ar)"/>
+<path class="l x" d="M690 90 C730 150 730 210 748 262" marker-end="url(#ar)"/><text class="s" x="722" y="176" text-anchor="end">A 장애 시 B로 전환</text>
+<text class="s" x="700" y="345" text-anchor="middle">Lambda가 라우트(0.0.0.0/0)의 대상을 반대편 NAT의 ENI로 교체</text>
+</svg>
+</template>
+<!-- detail-diagrams:end -->
 </body>
 </html>

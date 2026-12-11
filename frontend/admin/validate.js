@@ -285,6 +285,113 @@ window.ContentRules = (() => {
     opt(data, "github", "profile", https);
   }
 
+  // ---------- details/<id>.json (프로젝트 상세 페이지) ----------
+  const DETAIL_NAME_RE = /^details-([a-z0-9-]{1,40})$/;
+  const DETAIL_KEYS = ["title", "subtitle", "meta", "blocks"];
+  const BLOCK_KEYS = {
+    heading: [["type", "level", "text", "id"], ["text"]],
+    paragraph: [["type", "text"], ["text"]],
+    list: [["type", "ordered", "items"], ["items"]],
+    table: [["type", "header", "rows"], []],
+    code: [["type", "lang", "text"], ["text"]],
+    image: [["type", "src", "alt", "caption"], ["src", "alt"]],
+    details: [["type", "summary", "blocks"], ["summary"]],
+    diagram: [["type", "name"], ["name"]],
+  };
+  const BLOCK_TYPES = Object.keys(BLOCK_KEYS);
+  const MAX_BLOCKS = 300;
+  const CODE_MAX = 10000;
+  const LANG_RE = /^[a-z0-9+-]{1,20}$/;
+  const INLINE_LINK_RE = /\[([^\]]*)\]\(([^)]*)\)/g;
+  const SITE_PATH_RE = /^\/[A-Za-z0-9._~\/%-]*$/;
+
+  function detailId(name) {
+    const m = DETAIL_NAME_RE.exec(name || "");
+    return m ? m[1] : null;
+  }
+
+  function inlineText(value, path, maxLen = LONG) {
+    text(value, path, maxLen);
+    for (const m of value.matchAll(INLINE_LINK_RE)) {
+      const href = m[2];
+      if (href.startsWith("/") && !href.startsWith("//")) {
+        if (href.includes("..") || !SITE_PATH_RE.test(href) || chars(href) > 300) fail(path, `링크 '${href}' 는 사이트 안 경로(/폴더/…)여야 합니다`);
+      } else {
+        try { https(href, path); } catch (error) {
+          if (error instanceof ValidationError) fail(path, `링크 '${href}' 는 https:// 또는 /경로 만 됩니다`);
+          throw error;
+        }
+      }
+    }
+  }
+
+  function blocks(value, path, depth, counter) {
+    list(value, path, MAX_BLOCKS);
+    value.forEach((b, i) => {
+      const bpath = `${path}[${i}]`;
+      counter.n += 1;
+      if (counter.n > MAX_BLOCKS) fail(path, `블록은 모두 합쳐 ${MAX_BLOCKS}개까지입니다`);
+      if (!isObj(b)) fail(bpath, "객체여야 합니다");
+      choice(b.type, `${bpath}.type`, BLOCK_TYPES);
+      const [allowed, required] = BLOCK_KEYS[b.type];
+      obj(b, bpath, allowed, required);
+      if (b.type === "heading") {
+        if (b.level !== 2 && b.level !== 3) fail(`${bpath}.level`, "2 또는 3 이어야 합니다");
+        text(b.text, `${bpath}.text`);
+        opt(b, "id", bpath, key);
+      } else if (b.type === "paragraph") {
+        inlineText(b.text, `${bpath}.text`);
+      } else if (b.type === "list") {
+        opt(b, "ordered", bpath, bool);
+        list(b.items, `${bpath}.items`, 100);
+        b.items.forEach((item, k) => inlineText(item, `${bpath}.items[${k}]`));
+      } else if (b.type === "table") {
+        const header = has(b, "header") ? b.header : [];
+        const rows = has(b, "rows") ? b.rows : [];
+        list(header, `${bpath}.header`, 12);
+        header.forEach((cell, k) => inlineText(cell, `${bpath}.header[${k}]`, SHORT));
+        list(rows, `${bpath}.rows`, 100);
+        rows.forEach((row, r) => {
+          list(row, `${bpath}.rows[${r}]`, 12);
+          if (header.length && row.length !== header.length) fail(`${bpath}.rows[${r}]`, `칸 수가 머리글(${header.length}칸)과 같아야 합니다`);
+          row.forEach((cell, k) => inlineText(cell, `${bpath}.rows[${r}][${k}]`));
+        });
+        if (!header.length && !rows.length) fail(bpath, "표가 비어 있습니다");
+      } else if (b.type === "code") {
+        text(b.text, `${bpath}.text`, CODE_MAX);
+        if (has(b, "lang") && (typeof b.lang !== "string" || !LANG_RE.test(b.lang))) fail(`${bpath}.lang`, "영문 소문자·숫자 20자 이하여야 합니다");
+      } else if (b.type === "image") {
+        image(b.src, `${bpath}.src`);
+        text(b.alt, `${bpath}.alt`);
+        opt(b, "caption", bpath, inlineText, SHORT * 2);
+      } else if (b.type === "details") {
+        if (depth > 0) fail(bpath, "접기 안에 접기는 넣을 수 없습니다");
+        text(b.summary, `${bpath}.summary`);
+        blocks(has(b, "blocks") ? b.blocks : [], `${bpath}.blocks`, depth + 1, counter);
+      } else if (b.type === "diagram") {
+        key(b.name, `${bpath}.name`);
+      }
+    });
+  }
+
+  function details(data, name, projectIds) {
+    const pid = detailId(name);
+    if (projectIds && !projectIds.has(pid)) fail("name", `'${pid}' 는 projects.json 에 없는 프로젝트입니다`);
+    obj(data, "details", DETAIL_KEYS, ["title"]);
+    text(data.title, "details.title");
+    opt(data, "subtitle", "details", text);
+    if (has(data, "meta")) {
+      list(data.meta, "details.meta", 20);
+      data.meta.forEach((m, i) => {
+        const mpath = `details.meta[${i}]`;
+        obj(m, mpath, ["label", "value"], ["label", "value"]);
+        text(m.label, `${mpath}.label`, 60);
+        text(m.value, `${mpath}.value`, 400);
+      });
+    }
+    blocks(has(data, "blocks") ? data.blocks : [], "details.blocks", 0, { n: 0 });
+  }
+
   // ---------- 공개 함수 ----------
   function skillKeysOf(skillsData) {
     const out = new Set();
@@ -308,9 +415,10 @@ window.ContentRules = (() => {
   }
 
   /** 오류가 없으면 null, 있으면 "경로: 이유" 문자열 */
-  function validate(name, data, { skillKeys = null, usedTags = null } = {}) {
+  function validate(name, data, { skillKeys = null, usedTags = null, projectIds = null } = {}) {
     try {
-      if (name === "projects") projects(data, skillKeys);
+      if (detailId(name)) details(data, name, projectIds);
+      else if (name === "projects") projects(data, skillKeys);
       else if (name === "journey") journey(data);
       else if (name === "skills") skills(data, usedTags);
       else if (name === "posts") posts(data);
@@ -324,5 +432,5 @@ window.ContentRules = (() => {
     }
   }
 
-  return Object.freeze({ NAMES, MAX_BYTES, validate, skillKeysOf, tagsOf, byteLength });
+  return Object.freeze({ NAMES, MAX_BYTES, BLOCK_TYPES, validate, detailId, skillKeysOf, tagsOf, byteLength });
 })();

@@ -294,6 +294,147 @@ def test_get_admin_missing_file_is_404(get_admin, s3):
     assert get_admin.lambda_handler(event("posts"), None)["statusCode"] == 404
 
 
+# ---------- 상세 페이지 details-<id> ----------
+DETAIL_IDS = sorted(p.stem for p in (DATA_DIR / "details").glob("*.json"))
+
+
+def load_detail(pid):
+    return json.loads((DATA_DIR / "details" / f"{pid}.json").read_text(encoding="utf-8"))
+
+
+@pytest.fixture
+def s3_details(s3):
+    for pid in DETAIL_IDS:
+        s3.put_object(Bucket=BUCKET, Key=f"content/details/{pid}.json", Body=cc.dumps(load_detail(pid)))
+    return s3
+
+
+def detail_etag(s3, pid):
+    return s3.head_object(Bucket=BUCKET, Key=f"content/details/{pid}.json")["ETag"]
+
+
+def put_detail(put, s3, pid, data, if_match=None):
+    return put.lambda_handler(event(f"details-{pid}", data, if_match or detail_etag(s3, pid)), None)
+
+
+def small_detail(**blocks_or_keys):
+    doc = {"title": "제목", "blocks": [{"type": "paragraph", "text": "문단"}]}
+    doc.update(blocks_or_keys)
+    return doc
+
+
+def test_detail_files_exist_for_every_detail_page():
+    with_detail = {p["id"] for p in load("projects") if p.get("detail")}
+    assert set(DETAIL_IDS) == with_detail
+
+
+@pytest.mark.parametrize("pid", DETAIL_IDS)
+def test_current_details_are_valid(pid):
+    cc.validate(f"details-{pid}", load_detail(pid), project_ids={p["id"] for p in load("projects")})
+
+
+def test_detail_name_mapping():
+    assert cc.s3_key("details-lab") == "content/details/lab.json"
+    assert cc.s3_key("projects") == "content/projects.json"
+    for bad in ("details-", "details-Lab", "details-../x", "details-a/b", "detail-lab", "details-" + "a" * 41):
+        assert not cc.is_name(bad)
+
+
+def test_detail_put_saves_and_invalidates_only_that_file(put, s3_details):
+    data = load_detail("lab")
+    data["title"] = "새 제목"
+    response = put_detail(put, s3_details, "lab", data)
+    assert response["statusCode"] == 200
+    obj = s3_details.get_object(Bucket=BUCKET, Key="content/details/lab.json")
+    assert obj["CacheControl"] == "no-cache"
+    assert json.loads(obj["Body"].read())["title"] == "새 제목"
+    assert put.cloudfront.paths == ["/content/details/lab.json"]
+
+
+def test_detail_get_admin(get_admin, s3_details):
+    response = get_admin.lambda_handler(event("details-crc"), None)
+    assert response["statusCode"] == 200
+    body = json.loads(response["body"])
+    assert body["name"] == "details-crc"
+    assert body["content"] == load_detail("crc")
+    assert body["etag"] == detail_etag(s3_details, "crc")
+
+
+def test_detail_get_admin_missing_is_404(get_admin, s3):
+    assert get_admin.lambda_handler(event("details-lab"), None)["statusCode"] == 404
+
+
+def test_detail_etag_mismatch_is_409(put, s3_details):
+    assert put_detail(put, s3_details, "lab", load_detail("lab"), '"stale"')["statusCode"] == 409
+
+
+def test_detail_unknown_project_is_400(put, s3_details):
+    response = put.lambda_handler(event("details-nope", small_detail(), "*"), None)
+    assert response["statusCode"] == 400
+    assert "projects.json" in message(response)
+
+
+def test_detail_create_with_star(put, s3):
+    pid = "lab"  # s3 fixture에는 details 파일이 없음
+    response = put.lambda_handler(event(f"details-{pid}", small_detail(), "*"), None)
+    assert response["statusCode"] == 200
+    assert s3.head_object(Bucket=BUCKET, Key=f"content/details/{pid}.json")
+    # 이미 있으면 * 로 덮어쓸 수 없음
+    again = put.lambda_handler(event(f"details-{pid}", small_detail(), "*"), None)
+    assert again["statusCode"] == 409
+
+
+def test_star_cannot_create_main_files(put, s3):
+    s3.delete_object(Bucket=BUCKET, Key="content/posts.json")
+    assert put.lambda_handler(event("posts", [], "*"), None)["statusCode"] == 409
+
+
+@pytest.mark.parametrize("block,where", [
+    ({"type": "video", "src": "x"}, "type"),
+    ({"type": "heading", "level": 1, "text": "x"}, "level"),
+    ({"type": "heading", "level": 2, "text": "x", "id": "Bad Id"}, "id"),
+    ({"type": "paragraph", "text": "[글](javascript:alert(1))"}, "text"),
+    ({"type": "paragraph", "text": "[글](http://example.com)"}, "text"),
+    ({"type": "paragraph", "text": "[글](//evil.com)"}, "text"),
+    ({"type": "paragraph", "text": "[글](/../etc)"}, "text"),
+    ({"type": "paragraph", "text": "x", "html": "<b>"}, "허용되지 않은 키"),
+    ({"type": "list", "items": []}, "items"),
+    ({"type": "table", "header": ["a", "b"], "rows": [["1"]]}, "rows[0]"),
+    ({"type": "table", "header": [], "rows": []}, "비어"),
+    ({"type": "code", "text": "x", "lang": "Bad Lang"}, "lang"),
+    ({"type": "code", "text": "x" * 10001}, "text"),
+    ({"type": "image", "src": "https://evil.com/a.jpg", "alt": "a"}, "src"),
+    ({"type": "image", "src": "/uploads/projects/a.webp", "alt": ""}, "alt"),
+    ({"type": "details", "summary": "s", "blocks": [{"type": "details", "summary": "t", "blocks": []}]}, "접기"),
+    ({"type": "diagram", "name": "../x"}, "name"),
+])
+def test_bad_block_is_400(put, s3_details, block, where):
+    response = put_detail(put, s3_details, "lab", small_detail(blocks=[block]))
+    assert response["statusCode"] == 400
+    assert where in message(response)
+
+
+def test_good_blocks_pass():
+    doc = small_detail(subtitle="부제", meta=[{"label": "기간", "value": "2026.12"}], blocks=[
+        {"type": "heading", "level": 2, "text": "구성", "id": "arch"},
+        {"type": "heading", "level": 3, "text": "작은 제목"},
+        {"type": "paragraph", "text": "**굵게** `코드` [링크](https://example.com) [파일](/lab/report.pdf)\n둘째 줄"},
+        {"type": "list", "ordered": True, "items": ["하나", "둘"]},
+        {"type": "table", "header": ["a", "b"], "rows": [["1", "2"]]},
+        {"type": "code", "lang": "bash", "text": "$ ls"},
+        {"type": "image", "src": "/uploads/projects/0a1b.webp", "alt": "사진", "caption": "설명"},
+        {"type": "details", "summary": "더 보기", "blocks": [{"type": "list", "items": ["메모"]}]},
+        {"type": "diagram", "name": "lab-1"},
+    ])
+    cc.validate("details-lab", doc, project_ids={"lab"})
+
+
+def test_too_many_blocks_is_rejected():
+    doc = small_detail(blocks=[{"type": "paragraph", "text": "x"}] * (cc.MAX_BLOCKS + 1))
+    with pytest.raises(cc.ValidationError):
+        cc.validate("details-lab", doc)
+
+
 # ---------- 사진 업로드 presigned POST ----------
 def presign_event(body):
     return {

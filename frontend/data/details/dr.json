@@ -1,0 +1,255 @@
+{
+  "title": "AWS 고가용성(HA) 아키텍처 구축과 장애 주입 검증",
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "한정 수량 향수 쇼핑몰을 가정해 서울 리전 2개 AZ(2a·2c)에 EKS·RDS Multi-AZ 서비스를 구축하고, 트래픽·파드·노드·AZ·DB 장애를 일으켜 서비스 연속성과 주문 정합성을 검증했습니다. 저는 **데이터베이스 파트를 메인**으로 맡았습니다."
+    },
+    {
+      "type": "paragraph",
+      "text": "DB 장애 수치는 결과 요약표 기준입니다. 다른 측정 회차에서는 전환 55초·중단 21초였습니다."
+    },
+    {
+      "type": "paragraph",
+      "text": "**주제 변경:** 처음에는 하이브리드 DR(재해 복구)로 시작했지만, 10/14 1차 멘토링 후 AWS 안의 고가용성(HA)으로 주제를 바꿨습니다. 리전 전체 장애는 재해 복구 영역이라 범위에서 제외했습니다."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "담당 범위",
+      "id": "role"
+    },
+    {
+      "type": "table",
+      "header": [
+        "구분",
+        "내용"
+      ],
+      "rows": [
+        [
+          "**데이터베이스**\n메인 (박진호님 보조)",
+          "RDS Multi-AZ 구성, 용도별 계정·권한 분리, 백업 자동화, 장애 전환·정합성 검증"
+        ],
+        [
+          "**장애 시나리오 시연**",
+          "박진호님과 공동"
+        ],
+        [
+          "다른 파트",
+          "컨테이너 박진호·양희연, IaC 오영빈·김영배, 보안 정재우·오영빈, 모니터링 정재우, 개발 양희연"
+        ]
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": "요청 경로: 사용자 → Route 53 → ALB → EKS 앱 파드(2a·2c) → RDS Primary 2c ⇄ Standby 2a (동기 복제)"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "DB 자동 장애 전환",
+      "id": "s1"
+    },
+    {
+      "type": "paragraph",
+      "text": "주문을 계속 넣는 중에 Primary DB를 강제로 멈춰, 앱 재시작 없이 서비스가 이어지는지 확인했습니다."
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "**PROBLEM** 주문 처리 중 Primary DB가 멈추는 장애",
+        "**SOLUTION** RDS Multi-AZ: Standby 2a 자동 승격, 엔드포인트 유지",
+        "**RESULT** 약 35초 만에 전환, 파드 재시작 0회, 알림 메일 수신"
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**장애 주입:** `reboot --force-failover`로 Primary(2c) 강제 장애, 주문 연속 요청 스크립트로 부하",
+        "**측정:** RDS 이벤트 기록과 앱 응답 로그의 시각을 대조해 전환 시간과 실제 주문 불가 시간을 따로 측정 (기준 120초 이내)",
+        "**알림:** EventBridge → Lambda(beaver-rds 이벤트만, failover·failure·storage 부족 키워드만 발행) → SNS → 관리자 메일"
+      ]
+    },
+    {
+      "type": "table",
+      "header": [
+        "성능 테스트",
+        "방법",
+        "결과"
+      ],
+      "rows": [
+        [
+          "쓰기 성능",
+          "INSERT 1,000건, DB 기록 시각 차이",
+          "건당 9.6ms (Standby 복제 포함)"
+        ],
+        [
+          "동시성",
+          "단독 1명 vs 동시 10명 (2,000건)",
+          "초당 300건(단독 대비 약 3배), 누락 0"
+        ]
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "주문 정합성과 백업·복원",
+      "id": "s2"
+    },
+    {
+      "type": "paragraph",
+      "text": "\"성공 응답을 받았는데 DB에 없는 주문\"이 있는지, 실수로 지운 테이블을 되살릴 수 있는지 확인했습니다."
+    },
+    {
+      "type": "table",
+      "header": [
+        "항목",
+        "방법",
+        "결과"
+      ],
+      "rows": [
+        [
+          "데이터 정합성",
+          "장애 중 주문 384건 요청, 성공 응답 ↔ DB 주문·재고 건별 대조",
+          "성공 364 = DB 364건, 유실·중복 0건, 실패 건은 정상 롤백, 음수 재고 0건"
+        ],
+        [
+          "실수 삭제 복원",
+          "orders 삭제 → 테스트 DB에 S3 덤프 복원",
+          "2.3초, 삭제 전후 체크섬 일치"
+        ],
+        [
+          "백업 자동화",
+          "10/25 22시 첫 자동 실행, 기록값 ↔ 실제 덤프 대조",
+          "13초, 8,054B, RESULT Y, SHA256·크기 일치"
+        ]
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": "364건 대조는 전환 55초·실패 20건이었던 측정 회차의 결과입니다."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "설계 판단",
+      "id": "s3"
+    },
+    {
+      "type": "paragraph",
+      "text": "무엇을 했는지보다 왜 그렇게 정했는지를 정리했습니다."
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**RDS Multi-AZ 선택:** 감시·승격·전환을 직접 구현하는 대신 AWS 자동 전환을 택했습니다. 엔드포인트 주소가 유지되어 앱은 재연결만 하면 됩니다.",
+        "**전환 시간을 두 기준으로 측정:** 인프라 기준(RDS 전환)과 사용자가 느끼는 중단(주문 불가)을 구분하려고 두 로그를 시각 대조했습니다.",
+        "**백업 주기 조정:** 멘토 피드백으로 매시 정각에서 매일 22시로 바꿨습니다. 최근 데이터는 RDS PITR(7일)이 맡고 S3는 외부 사본으로 역할을 나눴습니다. S3 객체는 주 168개에서 7개로 줄었고, 손실 허용 범위는 1시간에서 24시간이 됐습니다.",
+        "**백업 실패를 \"신호 없음\"으로 감지:** 실행 결과를 Y/S/N으로 기록하고, 하루(86,400초) 동안 신호가 없으면 CloudWatch 알람과 SNS 메일을 보냅니다. 실패 로그조차 남지 않는 \"실행 자체가 안 된\" 경우도 잡기 위해서입니다.",
+        "**최소 권한과 Blast Radius:** appuser(shop DML)와 백업 계정(읽기·덤프)은 쓰는 파드에만 K8s Secret으로 주입합니다. 모든 DB를 제어하는 admin만 Secrets Manager로 분리해 7일 자동 교체하고, CloudTrail로 조회 기록을 남깁니다. 3306 포트는 EKS 노드만 접근할 수 있습니다.",
+        "**트러블슈팅 (ALB):** Target Group이 Unhealthy → Security Group 유형·허용 포트 점검 → 접근 정책 수정 → ALB를 통한 Flask 응답 확인"
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "프로젝트 전체 결과 (팀 공통)",
+      "id": "team"
+    },
+    {
+      "type": "table",
+      "header": [
+        "시나리오",
+        "검증 기준",
+        "측정 결과"
+      ],
+      "rows": [
+        [
+          "트래픽 급증",
+          "확장·축소 중 서비스 중단 없음",
+          "CPU 408%에서 파드 확장, 부하 해소 후 2개로 복귀, probe 실패 없음"
+        ],
+        [
+          "파드 장애",
+          "복구 60초 이내",
+          "88/88건 성공, 새 파드 생성 후 2/2 복구"
+        ],
+        [
+          "노드 장애",
+          "복구 60초 이내, 복구 후 실패 0건",
+          "59초 복구, 복구 후 실패 0건 (장애 구간 포함 성공률 94.54%)"
+        ],
+        [
+          "AZ 장애",
+          "남은 AZ가 전량 처리",
+          "50초 복구, 복구 후 실패 0건 (장애 구간 포함 성공률 91.01%)"
+        ],
+        [
+          "DB 장애",
+          "주문 유실·중복·음수 재고 0건",
+          "유실·중복·음수 재고 0건"
+        ]
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": "[시나리오 시연 영상 보기 ↗](https://youtu.be/9dFDZbt7a9o) · [GitHub 저장소 ↗](https://github.com/ktcloud-basic-team02/hybrid-cloud-dr) · [발표 자료(PDF) ↗](/ha/ha-project-report.pdf)"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "한계와 다음 개선 과제",
+      "id": "limits"
+    },
+    {
+      "type": "paragraph",
+      "text": "**백업 손실 범위** 일일 백업으로 바꾸면서 S3 기준 손실 범위가 24시간으로 늘었습니다. 최근 데이터는 PITR(7일)로 보완하고, binlog 적용은 다음 과제로 남겼습니다."
+    },
+    {
+      "type": "paragraph",
+      "text": "**IaC** CloudFormation 배포 자동화를 시험했지만, 전체 인프라를 IaC로 만든 환경 위에서 검증하는 데까지는 진행하지 못했습니다(팀 자체 평가)."
+    },
+    {
+      "type": "paragraph",
+      "text": "**리소스 최적화** 기능 구현에 집중해 파드 자원 배분 등 최적화가 부족했습니다."
+    },
+    {
+      "type": "paragraph",
+      "text": "**측정값** 시연 환경에서 측정한 값이며, 측정 회차마다 전환·중단 시간이 달랐습니다."
+    }
+  ],
+  "subtitle": "PROJECT · KT CLOUD 기본 프로젝트 (팀 6인) · 2026.10",
+  "meta": [
+    {
+      "label": "기술",
+      "value": "Amazon RDS Multi-AZ · MySQL 8.4 · Amazon EKS · Kubernetes CronJob · S3 · EventBridge · Lambda · SNS · CloudWatch"
+    },
+    {
+      "label": "DB FAILOVER",
+      "value": "~35초 — RDS Primary 강제 장애 후 자동 전환, 파드 재시작 0회"
+    },
+    {
+      "label": "ORDER LOSS",
+      "value": "0건 — 장애 중 주문 유실·중복·음수 재고 0건"
+    },
+    {
+      "label": "RESTORE",
+      "value": "2.3초 — 삭제한 orders 테이블을 S3 덤프로 복원, 체크섬 일치"
+    },
+    {
+      "label": "DOWNTIME",
+      "value": "~16초 — DB 전환 중 실제로 주문이 안 된 시간"
+    },
+    {
+      "label": "WRITE",
+      "value": "9.6ms — INSERT 1건, Standby 동기 복제 포함"
+    },
+    {
+      "label": "TEAM",
+      "value": "6명 — 파트별 메인·보조 분담"
+    }
+  ]
+}

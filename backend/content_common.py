@@ -310,13 +310,141 @@ def _profile(data):
     _opt(data, "github", "profile", _https)
 
 
-def validate(name, data, skill_keys=None, used_tags=None):
+# ---------- details/<id>.json (프로젝트 상세 페이지) ----------
+DETAIL_NAME_RE = re.compile(r"^details-([a-z0-9-]{1,40})$")
+DETAIL_KEYS = {"title", "subtitle", "meta", "blocks"}
+BLOCK_KEYS = {
+    "heading": ({"type", "level", "text", "id"}, ("text",)),
+    "paragraph": ({"type", "text"}, ("text",)),
+    "list": ({"type", "ordered", "items"}, ("items",)),
+    "table": ({"type", "header", "rows"}, ()),
+    "code": ({"type", "lang", "text"}, ("text",)),
+    "image": ({"type", "src", "alt", "caption"}, ("src", "alt")),
+    "details": ({"type", "summary", "blocks"}, ("summary",)),
+    "diagram": ({"type", "name"}, ("name",)),
+}
+BLOCK_TYPES = tuple(BLOCK_KEYS)
+MAX_BLOCKS = 300
+CODE_MAX = 10000
+LANG_RE = re.compile(r"^[a-z0-9+-]{1,20}$")
+INLINE_LINK_RE = re.compile(r"\[([^\]]*)\]\(([^)]*)\)")
+SITE_PATH_RE = re.compile(r"^/[A-Za-z0-9._~/%-]*$")
+
+
+def detail_id(name):
+    """'details-lab' → 'lab', 그 외 None."""
+    m = DETAIL_NAME_RE.match(name or "")
+    return m.group(1) if m else None
+
+
+def is_name(name):
+    return name in NAMES or detail_id(name) is not None
+
+
+def s3_key(name):
+    pid = detail_id(name)
+    return f"content/details/{pid}.json" if pid else f"content/{name}.json"
+
+
+def _inline(value, path, max_len=LONG):
+    """문단 글: **굵게**, `코드`, [글](https://… 또는 /경로) 만 꾸밈으로 읽음 → 링크 주소만 검사."""
+    _text(value, path, max_len)
+    for m in INLINE_LINK_RE.finditer(value):
+        href = m.group(2)
+        if href.startswith("/") and not href.startswith("//"):
+            if ".." in href or not SITE_PATH_RE.match(href) or len(href) > 300:
+                _fail(path, f"링크 '{href}' 는 사이트 안 경로(/폴더/…)여야 합니다")
+        else:
+            try:
+                _https(href, path)
+            except ValidationError:
+                _fail(path, f"링크 '{href}' 는 https:// 또는 /경로 만 됩니다")
+
+
+def _blocks(blocks, path, depth, counter):
+    _list(blocks, path, MAX_BLOCKS)
+    for i, b in enumerate(blocks):
+        bpath = f"{path}[{i}]"
+        counter[0] += 1
+        if counter[0] > MAX_BLOCKS:
+            _fail(path, f"블록은 모두 합쳐 {MAX_BLOCKS}개까지입니다")
+        if not isinstance(b, dict):
+            _fail(bpath, "객체여야 합니다")
+        _choice(b.get("type"), f"{bpath}.type", BLOCK_TYPES)
+        allowed, required = BLOCK_KEYS[b["type"]]
+        _obj(b, bpath, allowed, required)
+        t = b["type"]
+        if t == "heading":
+            if b.get("level") not in (2, 3) or isinstance(b.get("level"), bool):
+                _fail(f"{bpath}.level", "2 또는 3 이어야 합니다")
+            _text(b["text"], f"{bpath}.text")
+            _opt(b, "id", bpath, _key)
+        elif t == "paragraph":
+            _inline(b["text"], f"{bpath}.text")
+        elif t == "list":
+            _opt(b, "ordered", bpath, _bool)
+            _list(b["items"], f"{bpath}.items", 100)
+            for k, item in enumerate(b["items"]):
+                _inline(item, f"{bpath}.items[{k}]")
+        elif t == "table":
+            header = b.get("header", [])
+            _list(header, f"{bpath}.header", 12)
+            for k, cell in enumerate(header):
+                _inline(cell, f"{bpath}.header[{k}]", SHORT)
+            _list(b.get("rows", []), f"{bpath}.rows", 100)
+            width = len(header)
+            for r, row in enumerate(b.get("rows", [])):
+                _list(row, f"{bpath}.rows[{r}]", 12)
+                if width and len(row) != width:
+                    _fail(f"{bpath}.rows[{r}]", f"칸 수가 머리글({width}칸)과 같아야 합니다")
+                for k, cell in enumerate(row):
+                    _inline(cell, f"{bpath}.rows[{r}][{k}]")
+            if not header and not b.get("rows"):
+                _fail(bpath, "표가 비어 있습니다")
+        elif t == "code":
+            _text(b["text"], f"{bpath}.text", CODE_MAX)
+            if "lang" in b and (not isinstance(b["lang"], str) or not LANG_RE.match(b["lang"])):
+                _fail(f"{bpath}.lang", "영문 소문자·숫자 20자 이하여야 합니다")
+        elif t == "image":
+            _image(b["src"], f"{bpath}.src")
+            _text(b["alt"], f"{bpath}.alt")
+            _opt(b, "caption", bpath, _inline, SHORT * 2)
+        elif t == "details":
+            if depth > 0:
+                _fail(bpath, "접기 안에 접기는 넣을 수 없습니다")
+            _text(b["summary"], f"{bpath}.summary")
+            _blocks(b.get("blocks", []), f"{bpath}.blocks", depth + 1, counter)
+        elif t == "diagram":
+            _key(b["name"], f"{bpath}.name")
+
+
+def _details(data, name, project_ids):
+    pid = detail_id(name)
+    if project_ids is not None and pid not in project_ids:
+        _fail("name", f"'{pid}' 는 projects.json 에 없는 프로젝트입니다")
+    _obj(data, "details", DETAIL_KEYS, ("title",))
+    _text(data["title"], "details.title")
+    _opt(data, "subtitle", "details", _text)
+    if "meta" in data:
+        _list(data["meta"], "details.meta", 20)
+        for i, m in enumerate(data["meta"]):
+            mpath = f"details.meta[{i}]"
+            _obj(m, mpath, {"label", "value"}, ("label", "value"))
+            _text(m["label"], f"{mpath}.label", 60)
+            _text(m["value"], f"{mpath}.value", 400)
+    _blocks(data.get("blocks", []), "details.blocks", 0, [0])
+
+
+def validate(name, data, skill_keys=None, used_tags=None, project_ids=None):
     """name 파일 내용 data를 검사. 문제가 있으면 ValidationError.
 
     skill_keys: projects 검사용, 현재 skills.json의 기술 키 집합 (None이면 확인 생략)
     used_tags: skills 검사용, 현재 projects.json이 쓰는 기술 키 집합
+    project_ids: details-<id> 검사용, 현재 projects.json의 id 집합 (None이면 확인 생략)
     """
-    if name == "projects":
+    if detail_id(name):
+        _details(data, name, project_ids)
+    elif name == "projects":
         _projects(data, skill_keys)
     elif name == "journey":
         _journey(data)

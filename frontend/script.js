@@ -1706,9 +1706,14 @@ const site = {
       });
       pages[key].catch(function () { delete pages[key]; });  // 실패하면 다음에 다시 시도
     }
-    pages[key].then(function (html) {
+    // 블록 JSON(content/details → data/details)이 있으면 그걸로 그리고, 없으면 페이지의 <main> 그대로
+    const json = window.DetailRender ? window.DetailRender.load(p.id) : Promise.resolve(null);
+    const page = pages[key].catch(function (error) {
+      return json.then(function (doc) { if (!doc) throw error; return ""; });  // 페이지는 실패해도 JSON이 있으면 표시 (구성도만 빠짐)
+    });
+    Promise.all([page, json]).then(function (res) {
       if (my !== token) return;  // 그 사이 다른 프로젝트를 열었으면 버림
-      body.replaceChildren(buildDetail(html, url));
+      body.replaceChildren(buildDetail(res[0], url, res[1]));
       body.scrollTop = 0;
     }).catch(function (error) {
       if (my !== token) return;
@@ -1777,11 +1782,12 @@ const site = {
     scope.querySelectorAll("script").forEach(function (s) { s.remove(); });
   }
 
-  function buildDetail(html, url) {
-    const doc = new DOMParser().parseFromString(html, "text/html");
-    const main = doc.querySelector("main");
+  function buildDetail(html, url, json) {
+    const doc = new DOMParser().parseFromString(html || "", "text/html");
+    const main = json ? window.DetailRender.render(json, { templates: doc }) : doc.querySelector("main");
     if (!main) throw new Error("상세 페이지에 <main>이 없습니다");
-    const css = Array.from(doc.querySelectorAll("head style")).map(function (s) { return s.textContent; }).join("\n");
+    let css = Array.from(doc.querySelectorAll("head style")).map(function (s) { return s.textContent; }).join("\n");
+    if (json) css += "\n" + window.DetailRender.CSS;
     fixUrls(main, url.href);
 
     host = el("div", "detail-host");

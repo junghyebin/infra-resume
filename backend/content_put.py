@@ -1,6 +1,7 @@
 """관리자 PUT /content/{name}: 검증 후 content/{name}.json 저장 + 그 파일만 CloudFront 캐시 무효화.
 
-- name: projects|journey|skills|posts|profile 만 (그 외 400)
+- name: projects|journey|skills|posts|profile 또는 details-<프로젝트 id> (→ content/details/<id>.json), 그 외 400
+- details-<id> 는 아직 파일이 없으면 If-Match: * 로 새로 만들 수 있음 (S3 IfNoneMatch=* 로 동시 생성 방지)
 - If-Match 헤더 필수(없으면 400), S3 현재 ETag와 다르면 409 (동시 편집 덮어쓰기 방지)
   비교 후 S3 조건부 쓰기(IfMatch)로 한 번 더 막음 → 그 사이 다른 저장이 끼어들어도 409
 - 파일 500KB 초과 413, 검증 실패 400
@@ -46,6 +47,7 @@ def read_json(key):
 
 
 def put_if_match(key, body, etag):
+    """etag가 None이면 새 파일 (이미 있으면 실패)."""
     args = {
         "Bucket": BUCKET,
         "Key": key,
@@ -54,6 +56,8 @@ def put_if_match(key, body, etag):
         "CacheControl": "no-cache",
     }
     try:
+        if etag is None:
+            return s3.put_object(IfNoneMatch="*", **args)
         return s3.put_object(IfMatch=etag, **args)
     except ParamValidationError:
         # IfMatch를 모르는 예전 boto3 (로컬 테스트 등): 앞의 ETag 비교만으로 보호
@@ -61,11 +65,12 @@ def put_if_match(key, body, etag):
 
 
 def invalidate(name):
+    path = "/" + cc.s3_key(name)
     try:
         cloudfront.create_invalidation(
             DistributionId=DISTRIBUTION_ID,
             InvalidationBatch={
-                "Paths": {"Quantity": 1, "Items": [f"/content/{name}.json"]},
+                "Paths": {"Quantity": 1, "Items": [path]},
                 "CallerReference": f"content-{name}-{uuid.uuid4()}",
             },
         )
@@ -78,7 +83,7 @@ def invalidate(name):
 
 def lambda_handler(event, context):
     name = (event.get("pathParameters") or {}).get("name")
-    if name not in cc.NAMES:
+    if not cc.is_name(name):
         return cc.respond(400, {"message": "허용되지 않은 파일입니다"})
 
     if_match = cc.header(event, "if-match")
@@ -93,16 +98,23 @@ def lambda_handler(event, context):
     except json.JSONDecodeError:
         return cc.respond(400, {"message": "JSON 형식이 아닙니다"})
 
-    key = f"content/{name}.json"
+    key = cc.s3_key(name)
+    is_detail = cc.detail_id(name) is not None
     etag = current_etag(key)
     if etag is None:
-        return cc.respond(409, {"message": f"{key} 이 없어요 (seed 스크립트를 먼저 실행하세요)"})
-    if cc.normalize_etag(if_match) != cc.normalize_etag(etag):
+        if not (is_detail and if_match.strip() == "*"):
+            return cc.respond(409, {"message": f"{key} 이 없어요 (seed 스크립트를 먼저 실행하세요)"})
+    elif if_match.strip() == "*" or cc.normalize_etag(if_match) != cc.normalize_etag(etag):
         return cc.respond(409, {"message": "그 사이 다른 곳에서 수정됐어요. 새로 불러온 뒤 다시 저장해 주세요", "etag": etag})
 
     # 다른 파일과 맞춰 보는 검사: projects의 tags ↔ skills의 기술 키
-    skill_keys = used_tags = None
-    if name == "projects":
+    skill_keys = used_tags = project_ids = None
+    if is_detail:
+        projects = read_json("content/projects.json")
+        if projects is None:
+            return cc.respond(409, {"message": "content/projects.json 이 없어 프로젝트 id를 확인할 수 없어요"})
+        project_ids = {p.get("id") for p in projects if isinstance(p, dict)}
+    elif name == "projects":
         skills = read_json("content/skills.json")
         if skills is None:
             return cc.respond(409, {"message": "content/skills.json 이 없어 기술 키를 확인할 수 없어요"})
@@ -111,7 +123,7 @@ def lambda_handler(event, context):
         used_tags = cc.tags_of(read_json("content/projects.json"))
 
     try:
-        cc.validate(name, data, skill_keys=skill_keys, used_tags=used_tags)
+        cc.validate(name, data, skill_keys=skill_keys, used_tags=used_tags, project_ids=project_ids)
     except cc.ValidationError as error:
         return cc.respond(400, {"message": str(error)})
 

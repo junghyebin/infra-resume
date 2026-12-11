@@ -21,7 +21,12 @@
   - 결과는 `window.siteData`가 넘겨주는 `data.settings`. 숨긴 프로젝트는 로더에서 `data.projects`에서 빼 둠 → 카드·로드맵·칩 빈 원·At a glance·Now·Featured·팝업에 한꺼번에 반영 (각 화면 코드에서 따로 거르지 말 것)
   - `#projects/<숨긴 id>`로 들어오면 팝업 없이 `#projects`. 모두 숨기면 "곧 새 프로젝트로 찾아올게요" 문구 (`EMPTY_PROJECTS`)
 - `frontend/admin/` (관리자 전용 설정 페이지): Cognito Authorization Code + PKCE 로그인, 토큰은 메모리에만(새로고침·Ctrl+F5·페이지 이동 시 로그아웃, sessionStorage엔 PKCE verifier·state만 잠깐, refresh_token 저장 안 함), 로그인 후 `sessionMinutes`(30분) 지나면 자동 로그아웃, 매번 `prompt=login`으로 재입력, `PUT /settings`로 저장. 리다이렉트 주소는 `https://hyebinjung.com/admin/` 하나 (`infra/auth.tf` callback·logout과 일치). 외부 데이터는 textContent로만, CSP·noindex 메타 유지. 푸터 방문자 수 앞의 작은 "Admin" 링크로 연결
-- `frontend/lab/`, `frontend/hackathon/` (프로젝트 상세 페이지: 단독으로도 열리고, 팝업이 `main`을 가져와 보여줌. 삭제 금지)
+- `frontend/lab/`, `crc/`, `minwon/`, `hackathon/`, `ha/` (프로젝트 상세 페이지: 단독으로도 열리고 팝업에도 표시. 삭제 금지)
+  - 내용 원본 = `content/details/<프로젝트 id>.json` → 없으면 `data/details/<id>.json` → 둘 다 없으면 페이지에 적힌 원래 `<main>` (원본 `<main>`은 대체용으로 파일에 남김)
+  - 형식 `{title, subtitle?, meta?[{label,value}], blocks[]}`, 블록 8종만: heading{level 2|3,text,id?} · paragraph{text} · list{ordered?,items} · table{header,rows} · code{lang?,text} · image{src,alt,caption?} · details{summary,blocks}(1단계) · diagram{name}. 글 꾸밈은 `**굵게**`·`` `코드` ``·`[글](https://… 또는 /경로)`·줄바꿈만
+  - `frontend/detail-render.js`가 단독 페이지(`<script … data-detail="<id>" defer>`)와 팝업(`script.js`의 `buildDetail`) 모두 그림. textContent로만, h2마다 섹션 카드(`.case`, id = 목차 링크)
+  - diagram의 SVG·HTML 구성도는 각 페이지 `index.html` 끝 `<template id="diagram-<name>">`에 (관리자는 이동·삭제만)
+  - `infra/scripts/convert_details.py`: 원래 `<main>` → `data/details/*.json` + 템플릿 갱신, 원본과 블록·글자 수 비교·바뀐 부분 목록 출력 (`--dry-run`)
 
 ## 2. Design Concept & Layout Strategy
 - **대상:** 인프라·보안 엔지니어 지원자의 이력서 사이트. 내용이 잘 읽히는 것이 최우선, 채용 담당자가 봐도 단정하고 신뢰감 있게
@@ -107,9 +112,10 @@
   - `GET /content/{name}` (`content_get_admin.py`): `{name, etag, content}` + `ETag` 헤더. 권한 content/* GetObject
   - `PUT /content/{name}` (`content_put.py`): `If-Match` 필수(없으면 400), 현재 ETag와 다르면 409(+ S3 조건부 쓰기 IfMatch), 500KB 초과 413, 검증 실패 400. 저장 `application/json`·`Cache-Control: no-cache`, `/content/{name}.json`만 무효화. 권한 content/* Get·Put + 이 배포 CreateInvalidation
   - `POST /uploads` (`uploads_presign.py`): `{folder: blog|projects, contentType: image/jpeg|image/webp}` → presigned POST, `uploads/{folder}/{UUID}.{jpg|webp}`, 1B~5MB, 5분. 권한 uploads/* PutObject. 사이트 버킷 CORS는 사이트 주소의 POST만
-  - name은 `projects|journey|skills|posts|profile`만(그 외 400). PUT·POST는 라우트별 스로틀링 초당 1건(`backend.tf` stage `route_settings`)
+  - name은 `projects|journey|skills|posts|profile` 또는 `details-<프로젝트 id>`(→ `content/details/<id>.json`, id는 S3 projects.json에 있어야 함)만(그 외 400). details는 파일이 없을 때 `If-Match: *`로 새로 만들 수 있음(S3 IfNoneMatch). 라우트·IAM은 그대로(`content/*`가 포함) PUT·POST는 라우트별 스로틀링 초당 1건(`backend.tf` stage `route_settings`)
   - 감사 로그: `{by: username, file, etag, at}`를 CloudWatch에 출력
 - 검증(`backend/content_common.py`, 표준 라이브러리만, seed 스크립트도 같이 씀): 허용된 키만, 짧은 문구 200자·문단 2000자, 날짜 `YYYY-MM`/`YYYY-MM-DD`, 링크 `https://`만(프로젝트 링크는 사이트 안 파일 `/폴더/파일.pdf` 등도 허용), 이미지 `/blog/img/`·`/lab/img/`·`/uploads/(blog|projects)/` + 안전한 파일명, `id`는 `[a-z0-9-]` 1~40자·중복 금지, `detail`은 `lab/` 형태만, projects `tags`는 현재 S3 `content/skills.json` 키만, skills에서 프로젝트가 쓰는 키 삭제 금지, 파일 500KB
+  - details 블록: 종류별 허용 키만, 블록 합계 300개, 접기 안 접기 금지, 문단 안 링크는 https:// 또는 `/경로`(`..` 금지), table 행 칸 수 = 머리글 칸 수, code 10000자, image는 위 이미지 규칙 + alt 필수, diagram name은 id 형식
   - 데이터 형식에 키를 새로 추가하면 `content_common.py`의 허용 키와 `tests/test_content.py`도 함께 고칠 것
 - 사이트 버킷: 버전 관리 켜짐, 이전 버전 90일 뒤 삭제
 - 관리자 편집 화면 (`frontend/admin/`): 탭 = 설정 / 프로필 / 프로젝트 / Journey / 기술 / Blog
@@ -121,5 +127,5 @@
   - 사진(Blog entries의 photos/photo): canvas로 긴 변 1600px 이하 webp(0.82, 안 되면 jpeg)로 다시 그려 EXIF·GPS 제거 → `POST /uploads` → S3 presigned POST(XHR 진행 표시) → `/uploads/...` 경로를 칸에 넣음. 저장해야 반영
   - CSP: connect-src·form-action에 업로드용 `https://infra-resume-junghyebin.s3.ap-northeast-2.amazonaws.com`만, img-src에 미리보기용 `blob:`만 추가. 그 외 넓히지 말 것
   - 입력값은 textContent/value로만(innerHTML 금지), 375px에서 가로 스크롤 없음
-- 처음 옮기기: `python infra/scripts/seed_content.py` (없는 파일만, `--force`일 때만 덮어씀, `--dry-run` 확인)
+- 처음 옮기기: `python infra/scripts/seed_content.py` (data/details/*.json 포함, 없는 파일만, `--force`일 때만 덮어씀, `--dry-run` 확인)
 - 테스트: `pytest -m "not smoke"` (moto로 content_put 검증·409·400, uploads_presign 조건)

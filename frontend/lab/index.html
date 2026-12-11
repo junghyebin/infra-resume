@@ -324,5 +324,24 @@ document.querySelectorAll('.tabgroup').forEach(function(g){
   document.querySelectorAll('.reveal').forEach(function(el){ro.observe(el)});
 })();
 </script>
+<script src="/detail-render.js?v=20261211a" data-detail="lab" defer></script>
+<!-- detail-diagrams:start (convert_details.py가 만듦, 직접 고치지 말 것) -->
+<template id="diagram-lab-1">
+<svg viewBox="0 0 900 330" role="img" aria-label="구성도: 인터넷과 Cloudflare DNS, DMZ 서버, 내부 서버, AWS S3, Slack">
+<style>.n{fill:var(--panel2);stroke:var(--line-strong);stroke-width:1.5}.t{fill:var(--heading);font:600 15px var(--font)}.s{fill:var(--mute);font:12.5px var(--font)}.l{stroke:var(--mute);stroke-width:1.6;fill:none}.ok{stroke:var(--ok)}.x{stroke:var(--bad);stroke-dasharray:5 4}</style>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker></defs>
+<rect class="n" x="20" y="30" width="190" height="70" rx="10"/><text class="t" x="115" y="60" text-anchor="middle">인터넷 / Cloudflare DNS</text><text class="s" x="115" y="82" text-anchor="middle">SPF · DMARC 레코드</text>
+<rect class="n" x="290" y="30" width="250" height="150" rx="10"/><text class="t" x="415" y="58" text-anchor="middle">dmz  192.168.120.131</text><text class="s" x="415" y="80" text-anchor="middle">Postfix (SPF 검사)</text><text class="s" x="415" y="98" text-anchor="middle">fail2ban (SSH 차단)</text><text class="s" x="415" y="116" text-anchor="middle">nftables · node_exporter</text><text class="s" x="415" y="134" text-anchor="middle">사내 포털 (Flask · :8080)</text><text class="s" x="415" y="162" text-anchor="middle" style="fill:var(--warn)">외부에 열린 영역</text>
+<rect class="n" x="290" y="230" width="250" height="84" rx="10"/><text class="t" x="415" y="258" text-anchor="middle">internal  192.168.120.145</text><text class="s" x="415" y="282" text-anchor="middle">Prometheus · Grafana · 백업</text><text class="s" x="415" y="300" text-anchor="middle">nftables (dmz 접근 차단)</text>
+<rect class="n" x="650" y="30" width="230" height="70" rx="10"/><text class="t" x="765" y="60" text-anchor="middle">AWS S3 (버전 관리)</text><text class="s" x="765" y="82" text-anchor="middle">삭제 권한 없는 IAM 사용자</text>
+<rect class="n" x="650" y="230" width="230" height="84" rx="10"/><text class="t" x="765" y="262" text-anchor="middle">Slack</text><text class="s" x="765" y="284" text-anchor="middle">백업 실패 · 서버 다운 알림</text>
+<path class="l" d="M210 65 L288 65" marker-end="url(#ar)"/><text class="s" x="249" y="55" text-anchor="middle">25</text>
+<path class="l ok" d="M415 230 L415 182" marker-end="url(#ar)"/><text class="s" x="423" y="204">9100 수집</text><path class="l ok" d="M490 230 L490 182" marker-end="url(#ar)"/><text class="s" x="498" y="204">8080 전송</text>
+<path class="l x" d="M365 182 L365 228" marker-end="url(#ar)"/><text class="s" x="357" y="222" text-anchor="end" style="fill:var(--bad)">dmz → internal 차단</text>
+<path class="l" d="M540 275 L648 275" marker-end="url(#ar)"/>
+<path class="l" d="M540 250 C600 160 600 80 648 65" marker-end="url(#ar)"/>
+</svg>
+</template>
+<!-- detail-diagrams:end -->
 </body>
 </html>

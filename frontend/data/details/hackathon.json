@@ -1,0 +1,302 @@
+{
+  "title": "NAT 단일 장애점 제거와 통합 모니터링 체계 구축",
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "다른 팀(고객사)의 AWS 하이브리드 인프라를 받아 **3일 안에 분석·구현·검증**한 6인 팀 프로젝트입니다. 접수 마감 트래픽 폭주에도 외부 통신이 끊기지 않도록 NAT를 이중화하고, 흩어진 모니터링을 한 곳으로 모았습니다."
+    },
+    {
+      "type": "paragraph",
+      "text": "수치는 팀이 시연 환경에서 측정한 값이며, 운영 환경 전체를 대표하지 않습니다."
+    },
+    {
+      "type": "paragraph",
+      "text": "**대상 시스템:** 고객사(Ferret 6조)의 AWS(ALB·ASG)와 온프레미스(Nginx·Pretix·PostgreSQL)를 WireGuard로 연결한 하이브리드 구성입니다. 개선 대상 구간만 재현한 PoC이고, DB는 구현 범위에서 제외했습니다."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "무엇이 문제였나",
+      "id": "bg"
+    },
+    {
+      "type": "paragraph",
+      "text": "고객사 결과보고서를 분석하고 담당자 면담을 거쳐 범위를 확정했습니다. 초안에 있던 DB 이중화는 면담 결과를 반영해 제외하고, 두 가지에 집중했습니다."
+    },
+    {
+      "type": "table",
+      "header": [
+        "현황 (As-Is)",
+        "문제"
+      ],
+      "rows": [
+        [
+          "NAT 1대를 두 AZ가 공유",
+          "NAT 장애 시 두 AZ의 외부 통신이 모두 중단 → 마감 폭주 때 증설한 인스턴스가 이미지를 받지 못해 투입 실패"
+        ],
+        [
+          "AWS는 CloudWatch, 온프렘은 Prometheus로 수집 분리",
+          "지표와 알람이 두 체계로 나뉘어 장애 시 확인 경로가 둘"
+        ]
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": "제약: 월 예산 $30(실사용 $49.52로 이미 초과)이라 추가 비용을 최소화해야 했고, 하이브리드 구조와 ALB 전환 방식은 유지해야 했습니다."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "NAT 단일 장애점 제거",
+      "id": "s1"
+    },
+    {
+      "type": "paragraph",
+      "text": "AZ마다 NAT Instance를 한 대씩 두고 라우팅 테이블을 분리한 뒤, 장애가 나면 Lambda가 반대편 NAT로 라우트를 바꾸도록 했습니다."
+    },
+    {
+      "type": "diagram",
+      "name": "hackathon-1"
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "**PROBLEM** NAT 1대 공유 → 장애 시 두 AZ 외부 통신 중단",
+        "**SOLUTION** AZ별 NAT 1대 + 프라이빗 라우팅 테이블 분리",
+        "**RESULT** NAT 장애 시 약 0.3초 내 반대편 NAT로 자동 전환"
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**NAT Instance:** Amazon Linux 2023, Source/Dest Check 해제 + iptables 마스커레이딩. 관리형 NAT Gateway 대신 선택해 비용을 낮췄습니다.",
+        "**자동 Failover:** EventBridge가 EC2 상태 변경(stopping·stopped·terminated)을 감지 → Lambda가 `ReplaceRoute`로 해당 AZ의 기본 경로를 반대편 NAT ENI로 교체 → SNS·Discord로 알림",
+        "**보조 장치:** NAT 시스템 상태 검사 실패 시 CloudWatch 알람으로 인스턴스 자동 복구, S3 Gateway Endpoint로 S3 트래픽은 NAT를 거치지 않게 분리",
+        "**IaC:** VPC·서브넷·NAT·라우팅·ALB·Lambda·SNS·알람을 Terraform으로 관리"
+      ]
+    },
+    {
+      "type": "details",
+      "summary": "Failover 최소 권한 (IAM)",
+      "blocks": [
+        {
+          "type": "list",
+          "ordered": false,
+          "items": [
+            "Lambda 역할은 `sns:Publish`, 로그 기록, `ec2:ReplaceRoute`만 허용합니다.",
+            "Failback은 원래 NAT의 정상 여부를 확인한 뒤 **수동**으로 전환하도록 설계했습니다."
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "모니터링 통합",
+      "id": "s2"
+    },
+    {
+      "type": "paragraph",
+      "text": "AWS와 온프렘 지표를 Prometheus 한 곳으로 모으고, 대시보드·알림·서비스 토폴로지를 Grafana에서 이어서 볼 수 있게 했습니다."
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "**PROBLEM** CloudWatch + Prometheus 2곳, 알람은 별도 운영",
+        "**SOLUTION** Prometheus로 수집 일원화, 알림 기준은 Grafana로",
+        "**RESULT** 에러율 5% 초과 시 Grafana가 감지해 메일 자동 발송"
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**서비스 지표:** Istio Mesh 대시보드로 요청량·성공률·5xx·응답 시간 확인 / **서버 지표:** Node Exporter Full로 CPU·메모리·디스크·네트워크 확인",
+        "**장애 위치 파악:** 대시보드 상단 버튼으로 Kiali 토폴로지로 이동. 서비스 간 호출 관계를 초록·노랑·빨강으로 보여 줘, 문제 서비스를 바로 찾을 수 있습니다.",
+        "**알림 경로:** Grafana → API Gateway → Lambda → SNS → 이메일"
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "시연용 부하 테스트 콘솔"
+    },
+    {
+      "type": "paragraph",
+      "text": "마감 직전 트래픽과 장애를 반복 재현하려고 시나리오별로 값을 조정할 수 있는 콘솔을 만들었습니다(Tailscale 연동 계정으로만 접속)."
+    },
+    {
+      "type": "table",
+      "header": [
+        "시나리오",
+        "도구",
+        "기본값"
+      ],
+      "rows": [
+        [
+          "스파이크 부하",
+          "k6",
+          "5 → 3,000 req/s, 3분"
+        ],
+        [
+          "장애 주입",
+          "Fortio",
+          "에러 80%, 지연 80%(7초), 동시 35명"
+        ],
+        [
+          "카나리 분배",
+          "Istio",
+          "v1 70% · v2 20% · v3 10%"
+        ]
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "검증 결과",
+      "id": "s3"
+    },
+    {
+      "type": "paragraph",
+      "text": "장애를 일부러 주입해 전환과 알림이 실제로 동작하는지 확인했습니다."
+    },
+    {
+      "type": "table",
+      "header": [
+        "항목",
+        "기존",
+        "개선 후"
+      ],
+      "rows": [
+        [
+          "NAT 장애 대응",
+          "복구 전까지 두 AZ 외부 통신 중단",
+          "약 0.3초 내 반대편 NAT로 자동 전환"
+        ],
+        [
+          "지표 수집",
+          "CloudWatch, Prometheus 2곳",
+          "Prometheus 1곳"
+        ],
+        [
+          "장애 위치 파악",
+          "요청 수·송수신량 등 총량만 확인",
+          "Kiali에서 문제 서비스 바로 확인"
+        ],
+        [
+          "알림 경로",
+          "지표와 분리된 CloudWatch 알람",
+          "에러율 5% 초과 시 Grafana가 메일 자동 발송"
+        ]
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": "HTTP 500 에러를 주입하자 서버 오류 비율이 최고 약 **15.5%**까지 올라 기준 5%를 넘었고, 알림이 **Pending → Firing**으로 바뀌며 이메일이 도착하는 것까지 확인했습니다."
+    },
+    {
+      "type": "paragraph",
+      "text": "[시연 영상 보기 ↗](https://youtu.be/CXpMm-mIyaY) · [발표 자료(PDF) ↗](/hackathon/beaver-works-hackathon-report.pdf)"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "비용과 운영 방안",
+      "id": "s4"
+    },
+    {
+      "type": "paragraph",
+      "text": "예산이 이미 초과된 고객사 조건에 맞춰, 관리형 서비스 대신 낮은 비용으로 같은 목적을 달성하는 구성을 택했습니다."
+    },
+    {
+      "type": "table",
+      "header": [
+        "AZ 이중화 방식",
+        "월 비용"
+      ],
+      "rows": [
+        [
+          "NAT Gateway 2대",
+          "$86+"
+        ],
+        [
+          "NAT Instance 2대",
+          "약 $9.5"
+        ]
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**도입 순서:** NAT 이중화 → 모니터링 수집 통합 → 알림 전환",
+        "**정기 점검:** NAT Instance는 NAT Gateway와 달리 OS 패치가 필요하므로, NAT OS 패치와 모니터링 AMI 갱신을 주기적으로 수행",
+        "**모니터링 서버:** 모니터링 EC2가 멈추면 수집과 알림이 함께 멈추므로, AMI로 백업해 두고 장애 시 같은 구성으로 재구축"
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "한계와 다음 개선 과제",
+      "id": "limits"
+    },
+    {
+      "type": "paragraph",
+      "text": "**운영 부담** 비용을 낮추려고 NAT Instance를 택해 OS 패치 등 운영 부담이 생겼습니다. 비용과 운영 편의 사이의 트레이드오프입니다."
+    },
+    {
+      "type": "paragraph",
+      "text": "**Failback** 원래 NAT가 정상인지 확인한 뒤 수동으로 되돌립니다. 자동 Failback은 구현하지 않았습니다."
+    },
+    {
+      "type": "paragraph",
+      "text": "**모니터링 서버** 단일 EC2라 완전한 이중화는 아닙니다. 지금은 AMI 백업과 재구축으로 대응합니다."
+    },
+    {
+      "type": "paragraph",
+      "text": "**부하 한계** 부하 발생기(k6, 2GB 미만 인스턴스)는 약 1,800 req/s를 넘으면 도구가 먼저 한계에 도달할 수 있습니다."
+    },
+    {
+      "type": "paragraph",
+      "text": "**PoC 범위** 고객사 환경 전체가 아니라 개선 대상 네트워크 구간만 재현했고, DB는 범위에서 제외했습니다."
+    },
+    {
+      "type": "paragraph",
+      "text": "**측정값** Failover 시간과 에러율은 시연 환경의 값입니다. 반복 측정을 통한 분포는 확인하지 않았습니다."
+    }
+  ],
+  "subtitle": "PROJECT · KT CLOUD 해커톤 (팀) · 2026.11",
+  "meta": [
+    {
+      "label": "기술",
+      "value": "VPC · NAT Instance · Terraform · Lambda · EventBridge · SNS · Prometheus · Grafana · Istio · Kiali · k3s · k6 · Fortio"
+    },
+    {
+      "label": "FAILOVER",
+      "value": "~0.3초 — NAT 장애 시 반대편 NAT로 자동 전환"
+    },
+    {
+      "label": "NAT COST",
+      "value": "$9.5/월 — NAT Gateway 2대($86+) 대비, AZ 이중화 기준"
+    },
+    {
+      "label": "ALERT",
+      "value": "5% 초과 — 에러율 기준 초과 시 Grafana가 감지해 메일 발송"
+    },
+    {
+      "label": "INJECTED ERROR",
+      "value": "15.5% — HTTP 500 주입 시 최고 에러율 (Pending → Firing)"
+    },
+    {
+      "label": "PERIOD",
+      "value": "3일 — 2026.11.02 – 11.04, 발표·시연 영상까지"
+    },
+    {
+      "label": "TEAM",
+      "value": "6명 — Beaver Works 2조, 역할을 나누지 않고 함께 진행"
+    }
+  ]
+}

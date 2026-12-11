@@ -349,5 +349,20 @@ document.querySelectorAll('.tabgroup').forEach(function(g){
   document.querySelectorAll('.reveal').forEach(function(el){ro.observe(el)});
 })();
 </script>
+<script src="/detail-render.js?v=20261211a" data-detail="crc" defer></script>
+<!-- detail-diagrams:start (convert_details.py가 만듦, 직접 고치지 말 것) -->
+<template id="diagram-crc-1">
+<div class="card arch">
+<div class="lane"><span class="k">사이트</span>
+<ol class="chain"><li><div class="node"><small>HTTPS</small><b>방문자</b></div></li><li><div class="node"><small>ACM 인증서(us-east-1), Route 53 도메인</small><b>CloudFront</b></div></li><li><div class="node"><small>OAC</small><b>S3 (비공개)</b></div></li></ol></div>
+<div class="lane"><span class="k">방문자 수</span>
+<ol class="chain"><li><div class="node"><small>GET /count</small><b>script.js</b></div></li><li><div class="node"><small>HTTP API, 스로틀링</small><b>API Gateway</b></div></li><li><div class="node"><small>Python</small><b>Lambda</b></div></li><li><div class="node"><small>원자적 ADD</small><b>DynamoDB</b></div></li></ol></div>
+<div class="lane"><span class="k">배포</span>
+<ol class="chain"><li><div class="node"><b>GitHub push</b></div></li><li><div class="node"><b>GitHub Actions</b></div></li><li><div class="node"><small>OIDC</small><b>AWS 임시 권한</b></div></li></ol>
+<ul class="branch"><li><b>frontend/ 변경:</b> S3 동기화 + CloudFront 캐시 무효화</li><li><b>backend/ 변경:</b> 유닛 테스트 → Lambda 배포 → 스모크 테스트</li></ul></div>
+<div class="lane"><span class="k">TERRAFORM</span><p class="lane-note">위 리소스 전체를 코드로 관리 (state: S3 원격 저장 + 잠금)</p></div>
+</div>
+</template>
+<!-- detail-diagrams:end -->
 </body>
 </html>

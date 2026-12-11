@@ -1,0 +1,251 @@
+{
+  "title": "민원불패 하이브리드 자동복구 플랫폼",
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "온프레미스 민원 서비스를 KT Cloud·AWS로 보호하고, 장애 크기에 따라 **L1 파드 자가치유 → L2 서비스 재기동 → L3 AWS DR 전환**의 3단계로 자동 복구하는 플랫폼입니다. 저는 **AWS·Delivery 파트**를 맡아 AWS DR 환경을 코드로 만들고, 온프렘과 AWS DR에 같은 이미지를 배포하는 CI/CD를 구축했습니다."
+    },
+    {
+      "type": "paragraph",
+      "text": "수치는 팀이 시연 환경에서 측정한 값입니다."
+    },
+    {
+      "type": "paragraph",
+      "text": "**배경:** 2025년 국정자원 화재(시스템 709개 중단, 복구 95일)에서 백업 미흡·즉시 전환 불가·판단 주체 동반 정지를 문제로 보고, 백업과 DR을 한 구조로 묶었습니다. 감시·판단은 온프레미스 밖(AWS 관제)에 두어 센터 전체가 멈춰도 전환을 판단할 수 있게 했습니다."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "담당 범위",
+      "id": "role"
+    },
+    {
+      "type": "table",
+      "header": [
+        "구분",
+        "내용"
+      ],
+      "rows": [
+        [
+          "**AWS 기반 구축**\n백승호님과 공동",
+          "Terraform 코드 작성·tfstate 버킷 세팅, VPC 분리·EC2 apply, Ansible 세팅, KT 허브 WireGuard 연결 확인"
+        ],
+        [
+          "**Delivery**\n담당",
+          "CI(GitHub Actions)·Argo CD 구축, 온프렘·DR 동시 배포, Cloudflare 도메인 연결, CI/CD 시연 영상 제작"
+        ],
+        [
+          "다른 파트",
+          "PM·KT Cloud·복구·측정·앱 이근규, 온프렘 OpenStack·k3s 정다운, KT Edge·DR·WAF·DB·백업 최진태, AWS 관제·장애 판단·모니터링 백승호"
+        ]
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": "흐름: 사용자 → Cloudflare → KT Edge(Nginx+WAF) → 평시 온프렘 k3s / 장애 시 AWS DR k3s · 세 사이트는 KT 허브를 거치는 WireGuard 터널로 연결"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "온프렘과 AWS DR에 같은 버전으로 배포",
+      "id": "s1"
+    },
+    {
+      "type": "paragraph",
+      "text": "코드 변경 한 번이 온프렘과 AWS DR에 같은 이미지 버전으로 반영되게 만들었습니다."
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "**CI · GITHUB ACTIONS** main 머지 → 빌드 → Trivy 스캔 → GHCR 저장 → 배포 파일 sha 봇 커밋",
+        "**CD · 온프렘** Argo CD가 Git 변경 감지 → OpenStack k3s 자동 동기화 (파드 2개)",
+        "**CD · AWS DR** 1분 cron이 Git을 읽고 `kubectl apply -k` → DR k3s (파드 1개)"
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**이미지 태그:** 커밋 sha 7자리를 이미지 태그와 `APP_VERSION`으로 주입. 화면에서 온프렘·DR이 같은 버전(예: sha-a9f34da)인지 바로 확인",
+        "**배포 파일 자동 갱신:** 빌드 후 deploy 파일의 sha를 교체해 변경이 있을 때만 봇이 커밋·push, `[skip ci]`로 무한 루프 방지",
+        "**이미지 보안:** 하드코딩된 비밀값을 환경변수로 옮기고(기본값 없음), multi-stage 빌드와 non-root(uid 10001) 실행. Trivy는 CRITICAL·HIGH를 경고로 표시",
+        "**도메인:** Cloudflare A 레코드(DNS only)로 AWS DR 고정 IP(EIP)에 연결, AWS DR의 nginx가 k3s NodePort 30080으로 전달"
+      ]
+    },
+    {
+      "type": "table",
+      "header": [
+        "항목",
+        "결과"
+      ],
+      "rows": [
+        [
+          "머지부터 양쪽 반영",
+          "3~4분"
+        ],
+        [
+          "GitHub Actions",
+          "빌드 1분 3초 + sha 갱신 7초, 빌드 → 스캔 → 저장 자동 실행"
+        ],
+        [
+          "배포 버전",
+          "온프렘·AWS DR 모두 sha-a9f34da"
+        ],
+        [
+          "롤백",
+          "sha만 되돌려 재빌드 없이 복구"
+        ]
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": "[CI/CD 자동 배포 시연 영상 보기 ↗](https://youtu.be/j-Qwlk8F5x4)"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "AWS DR 환경 코드화와 하이브리드 연결",
+      "id": "s2"
+    },
+    {
+      "type": "paragraph",
+      "text": "계정부터 서버까지 코드로 관리해, 누가 실행해도 같은 환경을 재현하고 변경 이력을 추적할 수 있게 했습니다."
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**Terraform 계정·state:** 팀 전용 프로필(fig)로 개인 계정과 분리하고 MFA는 패스키로 등록. state는 S3 backend(버전 관리·암호화)에 두고 `use_lockfile`로 동시 실행 시 꼬임 방지",
+        "**네트워크·서버:** DR 전용 VPC(10.51.0.0/16)와 퍼블릭 서브넷, EC2 t3.small · Rocky 8(x86), gp3 디스크 암호화, EIP로 재시작해도 주소 유지. SG는 SSH·WireGuard만 개방",
+        "**WireGuard:** 온프렘(10.200.0.2)과 AWS DR(10.200.0.4)이 KT 허브(10.200.0.1) 하나에만 연결되는 Hub-and-Spoke 구조",
+        "**Ansible role:** swap 2GB(fstab 등록), WireGuard 키 생성(없을 때만) → wg0.conf 배포 → 자동 시작. 실행 결과 failed=0, 설정 후 ping 손실 0%"
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "설계 판단",
+      "id": "s3"
+    },
+    {
+      "type": "paragraph",
+      "text": "무엇을 했는지보다 왜 그렇게 정했는지를 정리했습니다."
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "**sha 태그 하나로 두 사이트 맞추기:** 온프렘과 DR이 같은 이미지 버전을 쓰게 하고, 롤백도 sha만 되돌리면 되게 해 재빌드 시간을 없앴습니다.",
+        "**DR은 Argo CD 대신 1분 cron:** DR 서버 메모리가 작아 Argo CD를 올리지 않고, 1분마다 Git을 읽어 적용하는 가벼운 방식을 택했습니다.",
+        "**Harbor 대신 GHCR 직접 pull:** 온프렘 OpenStack 자원이 부족해 사설 저장소를 두지 않았습니다.",
+        "**x86 Rocky 8 선택:** ARM 커널은 WireGuard 모듈을 지원하지 않아 x86을 택하고 ELRepo의 kmod-wireguard를 설치했습니다.",
+        "**DR 전용 VPC 분리:** DR 환경을 별도 VPC로 나눠 네트워크 장애를 격리했습니다. 삭제할 때는 peer → 허브 → apply 순서를 지킵니다.",
+        "**Ansible은 몇 번을 돌려도 같은 결과:** 키는 없을 때만 만들어 개인키가 서버 밖으로 나가지 않게 했습니다.",
+        "**무중단 DNS 전환:** DNS 레코드를 먼저 만들어 둔 뒤 변경하는 순서로, 서비스 중단 없이 전환했습니다."
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "프로젝트 전체 결과 (팀 공통)",
+      "id": "team"
+    },
+    {
+      "type": "table",
+      "header": [
+        "계층",
+        "목표",
+        "실측 결과"
+      ],
+      "rows": [
+        [
+          "L1 파드 자가치유",
+          "무중단 복구",
+          "크래시 10초 · 삭제 8초 · Argo CD 15초"
+        ],
+        [
+          "L2 서비스 복구",
+          "60초 이내",
+          "45~48초 (감지 30초 + 조치 약 18초)"
+        ],
+        [
+          "L3 DR 전환",
+          "60초 이내 · RPO 0건",
+          "35~45초 · RPO 0건"
+        ],
+        [
+          "L3 평시 원복",
+          "60초 이내 · RPO 0건",
+          "28~37초 · RPO 0건"
+        ]
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "DB: 온프렘 → db-01 → AWS DR GTID 복제, 복제 지연 0초 · 오류 0",
+        "백업: Full 매일 02:30, Binlog 15분마다 AWS DR을 거쳐 S3에 암호화(AES256) 저장, 4일 연속 확인",
+        "Edge: Nginx + WAF 차단 모드, SQL Injection 요청은 403으로 거부"
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": "[팀 시연 영상 보기 ↗](https://youtu.be/oWAY5qsOkGA) · [GitHub 저장소 ↗](https://github.com/prgrmany/team6-hybrid-autorecovery-platform) · [발표 자료(PDF) ↗](/minwon/minwon-project-report.pdf)"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "한계와 다음 개선 과제",
+      "id": "limits"
+    },
+    {
+      "type": "paragraph",
+      "text": "**DR 배포 방식** DR은 1분 cron, 온프렘은 Argo CD로 방식이 다릅니다. 자원 여유가 생기면 DR에도 Argo CD를 두어 GitOps로 통일할 계획입니다."
+    },
+    {
+      "type": "paragraph",
+      "text": "**이미지 저장소** GHCR에서 직접 pull하므로 GHCR 장애 시 배포가 영향을 받습니다. 자원 확보 시 온프렘 Harbor로 옮길 계획입니다."
+    },
+    {
+      "type": "paragraph",
+      "text": "**HTTPS** 지금은 Cloudflare DNS only입니다. 프록시 ON + SSL/TLS, 80/443을 Cloudflare IP 대역으로만 제한하는 것이 다음 단계입니다."
+    },
+    {
+      "type": "paragraph",
+      "text": "**KT Edge 단일점** 진입점과 WireGuard 허브를 Edge 한 대가 맡고 있어, Edge·허브 이중화가 남은 과제입니다(팀 공통)."
+    }
+  ],
+  "subtitle": "PROJECT · KT CLOUD 팀 프로젝트 (팀 5인) · 2026.11",
+  "meta": [
+    {
+      "label": "기술",
+      "value": "Terraform · Ansible · WireGuard · GitHub Actions · Argo CD · GHCR · Trivy · Cloudflare · k3s"
+    },
+    {
+      "label": "DELIVERY",
+      "value": "3~4분 — main 머지부터 온프렘·AWS DR 양쪽 반영까지"
+    },
+    {
+      "label": "SAME VERSION",
+      "value": "1개 이미지 — 온프렘·DR이 같은 sha 태그 이미지로 실행"
+    },
+    {
+      "label": "ROLLBACK",
+      "value": "0회 재빌드 — 배포 파일의 sha만 되돌려 이전 버전으로 복구"
+    },
+    {
+      "label": "CI",
+      "value": "1:03+ 7초 — 이미지 빌드 1분 3초 + 배포 파일 sha 갱신 7초"
+    },
+    {
+      "label": "TEAM RTO",
+      "value": "<60초 — 팀 공통: 전 계층 복구 60초 이내 · RPO 0건"
+    },
+    {
+      "label": "TEAM",
+      "value": "5명 — 파트 5개로 나누고, 기반 인프라 구축은 분담"
+    }
+  ]
+}
