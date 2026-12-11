@@ -178,9 +178,10 @@ def test_bad_link_is_400(put, s3, href):
     assert call_put(put, s3, "projects", data)["statusCode"] == 400
 
 
-def test_site_file_link_is_allowed(put, s3):
+@pytest.mark.parametrize("href", ["/minwon/report.pdf", "/lab/사내 IT 인프라 구축·운영.pdf"])
+def test_site_file_link_is_allowed(put, s3, href):
     data = load("projects")
-    data[0]["link"] = [{"label": "발표자료", "href": "/minwon/report.pdf", "icon": "pdf"}]
+    data[0]["link"] = [{"label": "발표자료", "href": href, "icon": "pdf"}]
     assert call_put(put, s3, "projects", data)["statusCode"] == 200
 
 

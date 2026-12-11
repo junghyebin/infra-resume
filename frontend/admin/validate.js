@@ -16,7 +16,7 @@ window.ContentRules = (() => {
   const DATE_RE = /^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$/;
   const DETAIL_RE = /^[a-z0-9-]{1,40}\/$/;
   const IMAGE_RE = /^\/(blog\/img|lab\/img|uploads\/(blog|projects))\/[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.(jpg|jpeg|png|webp)$/;
-  const SITE_FILE_RE = /^\/[a-z0-9-]{1,40}\/[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.(pdf|jpg|jpeg|png|webp)$/;
+  const SITE_FILE_RE = /^\/[a-z0-9-]{1,40}\/[A-Za-z0-9가-힣][A-Za-z0-9가-힣 ._\u00b7-]{0,120}\.(pdf|jpg|jpeg|png|webp)$/;
   const EMAIL_RE = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,}$/;
   const CONTROL_RE = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/;
   const UNSAFE_URL_RE = /[\s"'<>\\]/;

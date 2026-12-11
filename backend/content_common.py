@@ -20,8 +20,9 @@ IMAGE_RE = re.compile(
     r"^/(blog/img|lab/img|uploads/(blog|projects))/"
     r"[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.(jpg|jpeg|png|webp)$"
 )
-# 프로젝트 링크에만 허용하는 사이트 안 파일 (예: /minwon/minwon-project-report.pdf)
-SITE_FILE_RE = re.compile(r"^/[a-z0-9-]{1,40}/[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.(pdf|jpg|jpeg|png|webp)$")
+# 프로젝트 링크에만 허용하는 사이트 안 파일 (예: /minwon/minwon-project-report.pdf, /lab/사내 IT 인프라 구축·운영.pdf)
+# 파일 이름: 영문·숫자·한글로 시작, 공백·가운뎃점(·)·._- 허용
+SITE_FILE_RE = re.compile(r"^/[a-z0-9-]{1,40}/[A-Za-z0-9가-힣][A-Za-z0-9가-힣 ._\u00b7-]{0,120}\.(pdf|jpg|jpeg|png|webp)$")
 EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,}$")
 CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 UNSAFE_URL_RE = re.compile(r"[\s\"'<>\\]")

@@ -15,7 +15,7 @@
       "**보안:** SPF로 위조 메일 550 거부, DMZ → 내부 접근 가능 포트 4개 → 0개"
     ],
     "link": [
-      { "label": "발표자료", "href": "/lab/lab-project-report.pdf", "icon": "pdf" }
+      { "label": "발표자료", "href": "/lab/사내 IT 인프라 구축·운영.pdf", "icon": "pdf" }
     ],
     "featured": false,
     "detail": "lab/",
