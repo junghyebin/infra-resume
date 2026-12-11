@@ -1,5 +1,5 @@
 {
-  "title": "사내 IT 인프라 홈랩",
+  "title": "사내 IT 인프라 구축·운영",
   "blocks": [
     {
       "type": "paragraph",
@@ -11,7 +11,7 @@
     },
     {
       "type": "paragraph",
-      "text": "이 페이지의 터미널 화면은 홈랩에서 **실제로 실행했던 결과를 기록한 것**입니다. 방문자가 직접 메일을 보내거나 서버에 접속하는 데모가 아니며, 홈랩은 외부에서 접근할 수 없는 사설망(192.168.120.0/24)에서 돌아갑니다."
+      "text": "이 페이지의 터미널 화면은 VMware 가상 환경에서 **실제로 실행했던 결과를 기록한 것**입니다. 방문자가 직접 메일을 보내거나 서버에 접속하는 데모가 아니며, 이 가상 환경은 외부에서 접근할 수 없는 사설망(192.168.120.0/24)에서 돌아갑니다."
     },
     {
       "type": "heading",
@@ -538,7 +538,7 @@
   "meta": [
     {
       "label": "기술",
-      "value": "VMware 홈랩 · AWS S3 · Prometheus · Grafana · Postfix · fail2ban · nftables · Flask · SQLite"
+      "value": "VMware 가상 환경 · AWS S3 · Prometheus · Grafana · Postfix · fail2ban · nftables · Flask · SQLite"
     },
     {
       "label": "RECOVERY",

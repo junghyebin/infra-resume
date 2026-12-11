@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>사내 IT 인프라 홈랩 · 구축 및 검증 결과</title>
+<title>사내 IT 인프라 구축·운영 · 검증 결과</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="description" content="VMware 홈랩으로 만든 사내 IT 인프라(DMZ 메일, 보안, 백업, 모니터링, 사내 포털)의 구축 과정과 적용 전후 검증 결과">
+<meta name="description" content="VMware 가상 환경에 만든 사내 IT 인프라(DMZ 메일, 보안, 백업, 모니터링, 사내 포털)의 구축 과정과 적용 전후 검증 결과">
 <script>
 /* 본 사이트와 같은 시간대(19~7시)면 밤 테마 — index.html의 data-night-start/end와 맞춤 */
 (function(){var h=new Date().getHours();if(h>=19||h<7)document.documentElement.setAttribute('data-theme','night')})();
@@ -121,9 +121,9 @@ footer{margin-top:64px;color:var(--mute);font-size:13px;border-top:1px solid var
 <main>
 <section class="hero">
 <span class="eyebrow">PROJECT · PERSONAL · 2026.12</span>
-<h1>사내 IT 인프라 홈랩</h1>
+<h1>사내 IT 인프라 구축·운영</h1>
 <p class="lead">메일, 보안, 백업, 모니터링까지 <b>회사 IT 환경을 직접 만들어 보고</b>, 적용 전과 후를 숫자와 화면으로 확인했습니다.</p>
-<div class="badges"><span class="badge">VMware 홈랩</span><span class="badge">AWS S3</span><span class="badge">Prometheus · Grafana</span><span class="badge">Postfix · fail2ban · nftables</span><span class="badge">Flask · SQLite</span></div>
+<div class="badges"><span class="badge">VMware 가상 환경</span><span class="badge">AWS S3</span><span class="badge">Prometheus · Grafana</span><span class="badge">Postfix · fail2ban · nftables</span><span class="badge">Flask · SQLite</span></div>
 <div class="bento">
 <div class="stat hl"><div class="k">RECOVERY</div><div class="v">8.6<small>초</small></div><div class="d">삭제한 데이터 복구 시간 (파일 50개 기준)</div></div>
 <div class="stat hl"><div class="k">INTEGRITY</div><div class="v">50/50</div><div class="d">복구 후 sha256 해시 일치</div></div>
@@ -133,7 +133,7 @@ footer{margin-top:64px;color:var(--mute);font-size:13px;border-top:1px solid var
 <div class="stat"><div class="k">ACCESS</div><div class="v">403</div><div class="d">직원 계정이 관리자 화면에 접근했을 때</div></div>
 </div>
 <p class="footnote">복구 시간은 파일 50개(약 2.7KB)로 측정한 값이라 실제 운영 데이터 규모의 복구 시간을 대표하지 않습니다.</p>
-<div class="note">이 페이지의 터미널 화면은 홈랩에서 <b>실제로 실행했던 결과를 기록한 것</b>입니다. 방문자가 직접 메일을 보내거나 서버에 접속하는 데모가 아니며, 홈랩은 외부에서 접근할 수 없는 사설망(192.168.120.0/24)에서 돌아갑니다.</div>
+<div class="note">이 페이지의 터미널 화면은 VMware 가상 환경에서 <b>실제로 실행했던 결과를 기록한 것</b>입니다. 방문자가 직접 메일을 보내거나 서버에 접속하는 데모가 아니며, 이 가상 환경은 외부에서 접근할 수 없는 사설망(192.168.120.0/24)에서 돌아갑니다.</div>
 </section>
 
 <section id="arch" class="block reveal">
