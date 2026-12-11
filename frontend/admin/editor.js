@@ -1,5 +1,6 @@
 /*
- * 콘텐츠 편집 탭 (프로필 / 프로젝트 / Journey / 기술 / Blog)
+ * 콘텐츠 편집 탭 (프로필 / 프로젝트 / Journey / 기술 / Blog / 상세 페이지)
+ * - 상세 페이지 탭: 프로젝트 하나를 골라 content/details/<id>.json(API 이름 details-<id>)을 블록 단위로 편집
  * - GET /content/{name} 으로 불러오고, 받은 ETag를 PUT 할 때 If-Match로 보냄
  * - 폼 구성은 backend/content_common.py 의 검증 규칙과 같은 키·형식만 사용 (규칙을 새로 만들지 않음)
  * - 저장 전 validate.js(같은 규칙)로 먼저 검사하고, 서버 오류(400)도 해당 칸 옆에 표시
@@ -99,6 +100,8 @@
         ],
       }, { maxItems: 5 }),
       T("detail", "상세 페이지 폴더", { max: 41, hint: "사이트 안 폴더 주소 (예: lab/). 비우면 간단 팝업" }),
+      { key: "detail-edit", type: "action", label: "상세 페이지 편집", run: (p) => openDetailFromProject(p),
+        hint: "\"상세 페이지\" 탭에서 이 프로젝트의 제목·머리 정보·본문 블록을 고쳐요. 사이트에는 상세 페이지 폴더가 있는 프로젝트만 보여요." },
       BOOL("featured", "Featured 후보", { hint: "켜진 것 중 시작이 가장 최근인 프로젝트가 About Me에 표시" }),
       SEL("color", "로드맵 색 번호", [1, 2, 3, 4, 5, 6, 7, 8].map((n) => [n, String(n)]), { int: true }),
     ],
@@ -192,7 +195,105 @@
     ],
   };
 
+  /* ----- 상세 페이지 블록 (content_common.py BLOCK_KEYS와 같은 키) ----- */
+  const INLINE_HINT = "**굵게**, `코드`, [글](https://… 또는 /경로) 를 쓸 수 있어요.";
+  const BLOCK_LABEL = {
+    heading: "제목", paragraph: "문단", list: "목록", table: "표", code: "코드", image: "사진", details: "접기", diagram: "구성도",
+  };
+  const short = (text, n = 60) => {
+    const t = String(text || "").replace(/\s+/g, " ").trim();
+    return t.length > n ? `${t.slice(0, n)}…` : t;
+  };
+  const BLOCKS = (key, label, depth, o = {}) => ({ key, label, type: "blocks", depth, ...o });
+  const BLOCK_SCHEMAS = {
+    heading: {
+      blank: () => ({ type: "heading", level: 2, text: "" }),
+      preview: (b) => `${b.level === 2 ? "§ " : ""}${b.text || ""}`,
+      fields: [
+        SEL("level", "크기", [[2, "큰 제목 (새 섹션 카드 시작)"], [3, "작은 제목"]], { required: true, int: true }),
+        T("text", "제목", { required: true }),
+        T("id", "목차 id", { max: 40, hint: "페이지 위 목차 링크(#id)와 맞출 때만. 영문 소문자·숫자·하이픈(-)" }),
+      ],
+    },
+    paragraph: {
+      blank: () => ({ type: "paragraph", text: "" }),
+      preview: (b) => b.text,
+      fields: [TA("text", "문단", { required: true, rows: 4, max: LONG, hint: `${INLINE_HINT} 줄바꿈은 그대로 보여요.` })],
+    },
+    list: {
+      blank: () => ({ type: "list", items: [] }),
+      preview: (b) => (b.items || [])[0],
+      fields: [
+        BOOL("ordered", "번호 목록 (1. 2. 3.)"),
+        LINES("items", "항목", { required: true, rows: 5, maxItems: 100, max: LONG, hint: `한 줄 = 한 항목. ${INLINE_HINT}` }),
+      ],
+    },
+    table: {
+      blank: () => ({ type: "table", header: ["", ""], rows: [["", ""]] }),
+      preview: (b) => (b.header || []).join(" | "),
+      fields: [{ key: "rows", label: "표", type: "table" }],
+    },
+    code: {
+      blank: () => ({ type: "code", text: "" }),
+      preview: (b) => (b.text || "").split("\n")[0],
+      fields: [
+        T("lang", "언어", { max: 20, hint: "선택. 예: bash, hcl, python (영문 소문자)" }),
+        TA("text", "코드·터미널 화면", { required: true, rows: 8, mono: true, hint: "적은 그대로(공백·줄바꿈 포함) 어두운 상자에 보여요." }),
+      ],
+    },
+    image: {
+      blank: () => ({ type: "image", src: "", alt: "" }),
+      preview: (b) => b.alt || b.src,
+      thumb: (b) => b.src,
+      fields: [
+        IMAGE("src", "사진", { required: true, folder: "projects", hint: "사진을 올리거나 경로(/uploads/projects/…, /lab/img/…)를 적어요." }),
+        T("alt", "대체 텍스트", { required: true, hint: "사진을 볼 수 없는 사람에게 읽어 주는 설명 (필수)" }),
+        T("caption", "사진 아래 설명", { max: 400, hint: INLINE_HINT }),
+      ],
+    },
+    details: {
+      blank: () => ({ type: "details", summary: "", blocks: [] }),
+      preview: (b) => `${b.summary || ""} (${(b.blocks || []).length}개)`,
+      fields: [
+        T("summary", "접힌 제목", { required: true, hint: "누르면 펼쳐지는 줄 (예: 구현 메모와 한계)" }),
+        BLOCKS("blocks", "펼친 내용", 1, { hint: "접기 안에는 접기를 넣을 수 없어요." }),
+      ],
+    },
+    diagram: {
+      blank: null,  // 새로 만들 수 없음 (그림은 상세 페이지 HTML의 <template>에 있음)
+      preview: (b) => b.name,
+      fields: [{
+        key: "name",
+        type: "note",
+        text: (b) => `구성도 "${b.name}" — 그림은 상세 페이지 HTML의 <template id="diagram-${b.name}">에 있어서 여기서는 위·아래 이동과 삭제만 할 수 있어요.`,
+      }],
+    },
+  };
+  const UNKNOWN_BLOCK = { preview: () => "", fields: [{ key: "type", type: "note", text: () => "알 수 없는 블록이에요. 삭제하거나 고급 JSON에서 고쳐 주세요." }] };
+  const blockSchema = (b) => {
+    const base = (b && BLOCK_SCHEMAS[b.type]) || UNKNOWN_BLOCK;
+    return {
+      ...base,
+      title: (x) => `[${BLOCK_LABEL[x && x.type] || "?"}] ${short(base.preview(x || {}))}`,
+    };
+  };
+
+  const DETAIL_DOC_FIELDS = [
+    T("title", "제목", { required: true }),
+    T("subtitle", "작은 머리글", { hint: "제목 위 초록 글씨 (예: PROJECT · PERSONAL · 2026.12)" }),
+    LIST("meta", "머리 정보 (제목 아래 칸)", {
+      title: (m) => [m.label, m.value].filter(Boolean).join(": "),
+      blank: () => ({ label: "", value: "" }),
+      fields: [T("label", "이름", { required: true, max: 60 }), T("value", "내용", { required: true, max: 400, hint: INLINE_HINT })],
+    }, { maxItems: 20 }),
+    BLOCKS("blocks", "본문 블록", 0, { hint: "목록 순서 = 화면 순서. 큰 제목(2단계)마다 섹션 카드가 새로 시작돼요. 블록은 모두 합쳐 300개까지." }),
+  ];
+
   const SCHEMAS = {
+    details: {
+      note: "프로젝트를 고르면 그 상세 페이지 내용(content/details/<id>.json)을 블록 단위로 고칠 수 있어요. 저장하면 단독 페이지와 프로젝트 팝업에 함께 반영돼요.",
+      fields: DETAIL_DOC_FIELDS,
+    },
     profile: {
       note: "About Me 히어로와 About 카드에 쓰이는 문구예요.",
       fields: [
@@ -243,6 +344,10 @@
       const ok = await ensureLoaded("projects");
       return { usedTags: ok ? Rules.tagsOf(savedData("projects")) : null };
     }
+    if (name === "details") {
+      const ok = await ensureLoaded("projects");
+      return { projectIds: ok ? new Set(savedData("projects").map((p) => p && p.id)) : null };
+    }
     return {};
   }
 
@@ -284,13 +389,32 @@
     }
   }
 
+  // API 이름: 보통 탭 이름, 상세 페이지 탭은 details-<프로젝트 id>
+  const fileOf = (ed) => ed.file || ed.name;
+
   async function load(ed) {
+    const file = fileOf(ed);
+    if (ed.name === "details" && !ed.file) return;
     ed.loading = true;
     setStatus(ed, "불러오는 중…");
     ed.ui.save.disabled = true;
+    let note = "";
     try {
-      const res = await App.authFetch(`${App.apiBase}/content/${ed.name}`);
+      const res = await App.authFetch(`${App.apiBase}/content/${file}`);
+      if (fileOf(ed) !== file) return;  // 그 사이 다른 프로젝트를 골랐으면 버림
       if (res.status === 401) { App.sessionExpired(); return; }
+      if (res.status === 404 && ed.name === "details") {
+        // 아직 상세 내용이 없는 프로젝트: 빈 문서로 시작, 저장하면 If-Match: * 로 새로 만듦
+        const project = (savedData("projects") || []).find((p) => p && `details-${p.id}` === file);
+        ed.etag = "*";
+        ed.original = JSON.stringify({ title: (project && project.title) || "", blocks: [] });
+        ed.data = JSON.parse(ed.original);
+        ed.loaded = true;
+        ed.opened = new WeakSet();
+        render(ed);
+        note = "아직 상세 내용이 없어요. 작성한 뒤 저장하면 새로 만들어져요.";
+        return;
+      }
       if (!res.ok) {
         const reason = await readMessage(res);
         setStatus(ed, `불러오지 못했어요 (HTTP ${res.status}${reason ? `: ${reason}` : ""}).`, "error");
@@ -298,6 +422,7 @@
         return;
       }
       const body = await res.json();
+      if (fileOf(ed) !== file) return;
       ed.etag = body.etag;
       ed.original = JSON.stringify(body.content);
       ed.data = JSON.parse(ed.original);
@@ -307,11 +432,15 @@
       render(ed);
       setStatus(ed, "");
     } catch {
+      if (fileOf(ed) !== file) return;
       setStatus(ed, "불러오지 못했어요. 네트워크 연결을 확인해 주세요.", "error");
       addReloadButton(ed, "다시 시도");
     } finally {
-      ed.loading = false;
-      changed(ed);
+      if (fileOf(ed) === file) {
+        ed.loading = false;
+        if (note) setStatus(ed, note);
+        changed(ed);
+      }
     }
   }
 
@@ -335,8 +464,9 @@
     if (!ed.loaded || ed.saving) return;
     clearErrors(ed);
 
+    const file = fileOf(ed);
     const ctx = await ruleContext(ed.name);
-    const problem = Rules.validate(ed.name, ed.data, ctx);
+    const problem = Rules.validate(file, ed.data, ctx);
     if (problem) {
       showError(ed, problem);
       setStatus(ed, `저장하지 못했어요. ${problem}`, "error");
@@ -348,7 +478,7 @@
     setStatus(ed, "저장 중…");
     const sent = JSON.stringify(ed.data);
     try {
-      const res = await App.authFetch(`${App.apiBase}/content/${ed.name}`, {
+      const res = await App.authFetch(`${App.apiBase}/content/${file}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", "If-Match": ed.etag },
         body: sent,
@@ -489,6 +619,8 @@
       case "textarea": {
         const area = h("textarea", {
           id,
+          class: f.mono ? "mono" : undefined,
+          spellcheck: f.mono ? "false" : undefined,
           rows: f.rows || 3,
           value: obj[f.key] == null ? "" : String(obj[f.key]),
           on: { input: (e) => { setValue(obj, f, e.target.value.trim() === "" ? "" : e.target.value); onEdit(); } },
@@ -578,6 +710,17 @@
         return renderImage(ed, obj, f, path, onEdit);
       case "images":
         return renderImages(ed, obj, f, path);
+      case "blocks":
+        return renderBlocks(ed, obj, f, path);
+      case "table":
+        return renderTable(ed, obj, parentPath);
+      case "note":
+        return h("div", { class: "field", dataset: { path } }, h("p", { class: "notice", text: f.text(obj) }),
+          h("p", { class: "field-error", hidden: true, role: "alert" }));
+      case "action":
+        return h("div", { class: "field field-action" },
+          h("button", { type: "button", class: "btn btn-ghost", text: `${f.label} →`, on: { click: () => f.run(obj) } }),
+          f.hint ? h("p", { class: "field-hint", text: f.hint }) : null);
       default:
         return null;
     }
@@ -660,6 +803,7 @@
           },
         }));
       const list = h("div", { class: "list-items" }, items.map((item, i) => itemCard(ed, items, i, f.item, `${path}[${i}]`, draw)));
+
       box.replaceChildren(...kids(header,
         f.hint ? h("p", { class: "field-hint", text: f.hint }) : null,
         list,
@@ -728,6 +872,143 @@
     }, summary, h("div", { class: "item-body" }, tools, renderFields(ed, item, schema.fields, path),
       h("p", { class: "field-error", hidden: true, role: "alert" })));
     return card;
+  }
+
+  /* ----- 상세 페이지 블록 목록: 종류 골라 추가 / 위·아래 / 삭제 ----- */
+  function renderBlocks(ed, owner, f, path) {
+    const box = h("div", { class: "field field-list field-blocks", dataset: { path } });
+    const draw = () => {
+      const items = Array.isArray(owner[f.key]) ? owner[f.key] : [];
+      const types = Object.keys(BLOCK_SCHEMAS).filter((t) => BLOCK_SCHEMAS[t].blank && !(t === "details" && f.depth > 0));
+      const typeId = nextId();
+      const posId = nextId();
+      const pick = h("select", { id: typeId }, types.map((t) => h("option", { value: t, text: BLOCK_LABEL[t] })));
+      const where = h("select", { id: posId },
+        h("option", { value: String(items.length), text: "맨 끝에" }),
+        h("option", { value: "0", text: "맨 앞에" }),
+        items.map((b, i) => h("option", { value: String(i + 1), text: `${i + 1}번 뒤에 · ${short(blockSchema(b).title(b), 30)}` })));
+      const add = h("button", {
+        type: "button",
+        class: "btn btn-ghost",
+        text: "+ 블록 추가",
+        disabled: items.length >= 300,
+        on: {
+          click: () => {
+            if (!Array.isArray(owner[f.key])) owner[f.key] = [];
+            const fresh = BLOCK_SCHEMAS[pick.value].blank();
+            const at = Math.min(Math.max(Number(where.value) || 0, 0), owner[f.key].length);
+            owner[f.key].splice(at, 0, fresh);
+            ed.opened.add(fresh);
+            draw();
+            changed(ed);
+            const card = box.querySelectorAll(":scope > .list-items > .item-card")[at];
+            const target = card && card.querySelector(".item-body input, .item-body select, .item-body textarea");
+            if (target) {
+              target.focus();
+              card.scrollIntoView({ block: "nearest" });
+            }
+          },
+        },
+      });
+      const list = h("div", { class: "list-items" }, items.map((b, i) => itemCard(ed, items, i, blockSchema(b), `${path}[${i}]`, draw)));
+      box.replaceChildren(...kids(
+        h("div", { class: "list-head" },
+          h("span", { class: "field-label" }, f.label, h("code", { class: "field-key", text: f.key }),
+            h("span", { class: "list-count", text: ` ${items.length}개` }))),
+        f.hint ? h("p", { class: "field-hint", text: f.hint }) : null,
+        list,
+        h("div", { class: "block-add" },
+          h("label", { class: "sr-only", for: typeId, text: "추가할 블록 종류" }), pick,
+          h("label", { class: "sr-only", for: posId, text: "추가할 위치" }), where,
+          add),
+        h("p", { class: "field-error", hidden: true, role: "alert" })));
+      notifySummary(box);
+    };
+    draw();
+    return box;
+  }
+
+  /* ----- 표: 머리글 + 행, 행·열 추가/삭제 ----- */
+  function renderTable(ed, block, path) {
+    const MAX_COLS = 12;
+    const MAX_ROWS = 100;
+    const box = h("div", { class: "field field-table", dataset: { path: `${path}.rows` } });
+    const draw = () => {
+      if (!Array.isArray(block.header)) block.header = [];
+      if (!Array.isArray(block.rows)) block.rows = [];
+      const header = block.header;
+      const rows = block.rows;
+      const cols = Math.max(header.length, ...rows.map((r) => (Array.isArray(r) ? r.length : 0)), 1);
+      // 칸 수 맞추기 (모자란 칸은 빈 칸으로)
+      while (header.length < cols) header.push("");
+      rows.forEach((r, i) => { if (!Array.isArray(rows[i])) rows[i] = []; while (rows[i].length < cols) rows[i].push(""); });
+
+      const cell = (arr, c, label, isHead) => h("td", {},
+        h("textarea", {
+          class: isHead ? "cell cell-head" : "cell",
+          rows: 1,
+          value: arr[c] == null ? "" : String(arr[c]),
+          "aria-label": label,
+          on: { input: (e) => { arr[c] = e.target.value; changed(ed); notifySummary(box); } },
+        }));
+      const removeCol = (c) => {
+        const used = [header[c], ...rows.map((r) => r[c])].some((v) => String(v || "").trim());
+        if (used && !window.confirm(`${c + 1}번째 열을 삭제할까요? (안의 글도 지워져요)`)) return;
+        header.splice(c, 1);
+        rows.forEach((r) => r.splice(c, 1));
+        draw();
+        changed(ed);
+      };
+      const removeRow = (r) => {
+        if (rows[r].some((v) => String(v || "").trim()) && !window.confirm(`${r + 1}번째 행을 삭제할까요?`)) return;
+        rows.splice(r, 1);
+        draw();
+        changed(ed);
+      };
+      const moveRow = (r, to) => {
+        if (to < 0 || to >= rows.length) return;
+        [rows[r], rows[to]] = [rows[to], rows[r]];
+        draw();
+        changed(ed);
+      };
+      const table = h("table", { class: "table-edit" },
+        h("thead", {}, h("tr", {},
+          header.map((_, c) => cell(header, c, `머리글 ${c + 1}열`, true)),
+          h("td", { class: "cell-tools", text: "" }))),
+        h("tbody", {}, rows.map((row, r) => h("tr", {},
+          row.map((_, c) => cell(row, c, `${r + 1}행 ${c + 1}열`, false)),
+          h("td", { class: "cell-tools" },
+            h("button", { type: "button", class: "btn btn-ghost", text: "↑", "aria-label": `${r + 1}행 위로`, disabled: r === 0, on: { click: () => moveRow(r, r - 1) } }),
+            h("button", { type: "button", class: "btn btn-ghost", text: "↓", "aria-label": `${r + 1}행 아래로`, disabled: r === rows.length - 1, on: { click: () => moveRow(r, r + 1) } }),
+            h("button", { type: "button", class: "btn btn-ghost btn-danger", text: "행 삭제", "aria-label": `${r + 1}행 삭제`, on: { click: () => removeRow(r) } }))))),
+        h("tfoot", {}, h("tr", {},
+          header.map((_, c) => h("td", {}, h("button", {
+            type: "button",
+            class: "btn btn-ghost btn-danger",
+            text: "열 삭제",
+            "aria-label": `${c + 1}열 삭제`,
+            disabled: header.length <= 1,
+            on: { click: () => removeCol(c) },
+          }))),
+          h("td", {}))));
+      box.replaceChildren(...kids(
+        h("span", { class: "field-label" }, "표", h("code", { class: "field-key", text: "header · rows" }),
+          h("span", { class: "list-count", text: ` ${rows.length}행 × ${header.length}열` })),
+        h("div", { class: "table-scroll" }, table),
+        h("div", { class: "list-actions" },
+          h("button", {
+            type: "button", class: "btn btn-ghost", text: "+ 행", disabled: rows.length >= MAX_ROWS,
+            on: { click: () => { rows.push(header.map(() => "")); draw(); changed(ed); } },
+          }),
+          h("button", {
+            type: "button", class: "btn btn-ghost", text: "+ 열", disabled: header.length >= MAX_COLS,
+            on: { click: () => { header.push(""); rows.forEach((r) => r.push("")); draw(); changed(ed); } },
+          })),
+        h("p", { class: "field-hint", text: `첫 줄은 머리글이에요. 칸 안 줄바꿈은 그대로 보여요. ${INLINE_HINT}` }),
+        h("p", { class: "field-error", hidden: true, role: "alert" })));
+    };
+    draw();
+    return box;
   }
 
   /* ----- Journey 상세: 문장 또는 {heading, items} 묶음 ----- */
@@ -1050,7 +1331,7 @@
     if (ed.ui.jsonBox.open) ed.ui.jsonText.value = JSON.stringify(ed.data, null, 2);
   }
 
-  const LABEL = { profile: "프로필", projects: "프로젝트", journey: "Journey 항목", skills: "기술 분야", posts: "글" };
+  const LABEL = { profile: "프로필", projects: "프로젝트", journey: "Journey 항목", skills: "기술 분야", posts: "글", details: "상세 페이지" };
 
   function build(name) {
     const panel = document.getElementById(`tab-${name}`);
@@ -1089,7 +1370,7 @@
               jsonStatus.className = "status is-error";
               return;
             }
-            const problem = Rules.validate(name, parsed, await ruleContext(name));
+            const problem = Rules.validate(fileOf(ed), parsed, await ruleContext(name));
             if (problem) {
               jsonStatus.textContent = `적용하지 않았어요. ${problem}`;
               jsonStatus.className = "status is-error";
@@ -1112,30 +1393,97 @@
       })),
     jsonStatus);
 
+    const pickerId = nextId();
+    const picker = name === "details" ? h("select", { id: pickerId, on: { change: () => openDetail(picker.value) } }) : null;
+    const pageLink = name === "details" ? h("a", { class: "btn btn-ghost", target: "_blank", rel: "noopener", hidden: true, text: "사이트에서 보기 ↗" }) : null;
+
     panel.replaceChildren(...kids(
       h("section", { class: "card editor-head" },
         h("div", { class: "editor-title" },
           h("h2", { text: TAB_TITLE[name] }),
           h("button", { type: "button", class: "btn btn-ghost", text: "새로 불러오기", on: { click: () => reload(ed) } })),
         h("p", { class: "muted", text: schema.note }),
+        picker ? h("div", { class: "detail-picker" },
+          h("label", { class: "field-label", for: pickerId, text: "프로젝트" }), picker, pageLink) : null,
         h("p", { class: "muted small", text: "* 표시는 필수 항목이에요. 회색 글씨는 파일 안의 키 이름이에요." })),
       h("div", { class: "card" }, form),
       jsonBox,
       h("div", { class: "save-bar sticky-save" }, save, dirty, h("div", { class: "status-wrap" }, status, statusActions))));
 
     ed.form = form;
-    ed.ui = { status, statusActions, save, dirty, jsonBox, jsonText };
+    ed.ui = { status, statusActions, save, dirty, jsonBox, jsonText, picker, pageLink };
     editors[name] = ed;
 
     App.registerTab(name, {
       isDirty: () => isDirty(ed),
-      onShow: () => { if (!ed.loaded && !ed.loading) ensureLoaded(name); },
-      exportUnsaved: () => clone(ed.data),
+      onShow: () => {
+        if (name === "details") { fillPicker(); return; }
+        if (!ed.loaded && !ed.loading) ensureLoaded(name);
+      },
+      exportUnsaved: () => (name === "details" ? { file: ed.file, content: clone(ed.data) } : clone(ed.data)),
     });
   }
 
-  const TAB_TITLE = { profile: "프로필", projects: "프로젝트", journey: "Journey", skills: "기술", posts: "Blog" };
+  /* =========================================================
+     상세 페이지 탭: 프로젝트 고르기
+     ========================================================= */
+  async function fillPicker() {
+    const ed = editors.details;
+    if (!ed) return;
+    const ok = await ensureLoaded("projects");
+    const projects = ok ? savedData("projects") : [];
+    const picker = ed.ui.picker;
+    picker.replaceChildren(...kids(
+      h("option", { value: "", text: ok ? "(프로젝트를 고르세요)" : "(프로젝트 목록을 불러오지 못했어요)" }),
+      projects.filter((p) => p && p.id).map((p) => h("option", {
+        value: p.id,
+        text: `${p.title || p.id} · ${p.id}${p.detail ? "" : " (상세 페이지 폴더 없음)"}`,
+      }))));
+    picker.value = ed.pid || "";
+    if (!ed.pid) {
+      ed.form.replaceChildren(h("p", { class: "muted", text: "위에서 프로젝트를 고르면 상세 페이지 내용을 불러와요. 프로젝트 탭의 \"상세 페이지 편집\" 버튼으로도 열 수 있어요." }));
+      changed(ed);
+    }
+  }
+
+  function openDetail(pid) {
+    const ed = editors.details;
+    if (!ed || (pid || "") === (ed.pid || "")) return true;
+    if (isDirty(ed) && !window.confirm("지금 상세 페이지에 저장하지 않은 수정이 있어요. 다른 프로젝트를 열면 사라져요. 계속할까요?")) {
+      ed.ui.picker.value = ed.pid || "";
+      return false;
+    }
+    ed.pid = pid || null;
+    ed.file = pid ? `details-${pid}` : null;
+    ed.loaded = false;
+    ed.data = null;
+    ed.original = null;
+    ed.etag = null;
+    ed.ui.picker.value = ed.pid || "";
+    const project = (savedData("projects") || []).find((p) => p && p.id === pid);
+    ed.ui.pageLink.hidden = !(project && project.detail);
+    if (project && project.detail) ed.ui.pageLink.href = `/${project.detail}`;
+    ed.form.replaceChildren();
+    setStatus(ed, "");
+    changed(ed);
+    if (pid) load(ed);
+    else fillPicker();
+    return true;
+  }
+
+  // 프로젝트 카드의 "상세 페이지 편집": 저장된 프로젝트만 (서버가 S3 projects.json의 id로 확인)
+  function openDetailFromProject(p) {
+    const saved = savedData("projects") || [];
+    if (!p || !p.id || !saved.some((x) => x && x.id === p.id)) {
+      window.alert("이 프로젝트를 먼저 저장해 주세요. (저장된 프로젝트 id로 상세 페이지를 찾아요)");
+      return;
+    }
+    if (!App.selectTab("details")) return;
+    openDetail(p.id);
+  }
+
+  const TAB_TITLE = { profile: "프로필", projects: "프로젝트", journey: "Journey", skills: "기술", posts: "Blog", details: "상세 페이지" };
   const save_ = (ed) => save(ed);
 
-  ["profile", "projects", "journey", "skills", "posts"].forEach(build);
+  ["profile", "projects", "journey", "skills", "posts", "details"].forEach(build);
 })();

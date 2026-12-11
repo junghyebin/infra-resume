@@ -118,7 +118,9 @@
   - details 블록: 종류별 허용 키만, 블록 합계 300개, 접기 안 접기 금지, 문단 안 링크는 https:// 또는 `/경로`(`..` 금지), table 행 칸 수 = 머리글 칸 수, code 10000자, image는 위 이미지 규칙 + alt 필수, diagram name은 id 형식
   - 데이터 형식에 키를 새로 추가하면 `content_common.py`의 허용 키와 `tests/test_content.py`도 함께 고칠 것
 - 사이트 버킷: 버전 관리 켜짐, 이전 버전 90일 뒤 삭제
-- 관리자 편집 화면 (`frontend/admin/`): 탭 = 설정 / 프로필 / 프로젝트 / Journey / 기술 / Blog
+- 관리자 편집 화면 (`frontend/admin/`): 탭 = 설정 / 프로필 / 프로젝트 / Journey / 기술 / Blog / 상세 페이지
+  - 상세 페이지 탭: 프로젝트를 고르거나 프로젝트 카드의 "상세 페이지 편집"(저장된 프로젝트만, `AdminApp.selectTab`) → `details-<id>` 불러오기. 없으면(404) 빈 문서로 시작해 `If-Match: *`로 새로 만듦
+  - 제목·작은 머리글·머리 정보(meta) + 본문 블록: 종류 골라 위치(맨 끝/맨 앞/n번 뒤)에 추가, 위·아래, 삭제. 표는 행·열 추가/삭제·행 이동, 사진은 업로드(folder `projects`, alt 필수), 구성도(diagram)는 이동·삭제만(새로 추가 불가), 접기 안에는 접기 추가 불가
   - 파일: `admin.js`(로그인·세션·탭·설정 탭, `window.AdminApp`으로만 연결 — 토큰은 넘기지 않고 `authFetch`가 대신 붙임), `editor.js`(편집 폼), `validate.js`(검증 규칙), `admin.css`. 스크립트 순서 validate → admin → editor
   - **`validate.js`는 `backend/content_common.py`를 그대로 옮긴 것** (규칙·메시지 동일). 한쪽을 고치면 다른 쪽도 함께. 폼 스키마(`editor.js`의 `SCHEMAS`)도 같은 키만 사용, 규칙을 새로 만들지 말 것
   - 각 탭은 `GET /content/{name}` → ETag 기억 → 저장 시 `If-Match`. 저장 버튼은 탭마다 하나(바뀐 게 없으면 비활성, "저장 안 됨" 표시), 저장 안 한 채 탭 이동·페이지 이탈·로그아웃 시 확인

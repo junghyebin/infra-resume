@@ -260,12 +260,13 @@
     });
   }
 
+  // 이동했으면 true (같은 탭이면 그대로 true, 확인 창에서 취소하면 false)
   function selectTab(name, focus) {
-    if (name === currentTab) return;
+    if (name === currentTab) return true;
     const cur = tabs.get(currentTab);
     if (cur && cur.isDirty && cur.isDirty()
       && !window.confirm("이 탭에 저장하지 않은 수정이 있어요. 다른 탭으로 이동할까요?\n(수정 내용은 이 탭에 그대로 남아 있어요)")) {
-      return;
+      return false;
     }
     currentTab = name;
     el.tabButtons.forEach((button) => {
@@ -277,6 +278,7 @@
     el.tabPanels.forEach((panel) => { panel.hidden = panel.id !== `tab-${name}`; });
     const next = tabs.get(name);
     if (next && next.onShow) next.onShow();
+    return true;
   }
 
   function bindTabs() {
@@ -536,6 +538,7 @@
     authFetch,
     sessionExpired: () => expired(),
     registerTab: (name, handlers) => { tabs.set(name, handlers); refreshDirty(); },
+    selectTab: (name) => selectTab(name, false),  // 프로젝트 카드의 "상세 페이지 편집"에서 사용
     refreshDirty,
   });
 

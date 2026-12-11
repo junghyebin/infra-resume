@@ -223,6 +223,7 @@ h2 {
 .field input[type="text"],
 .field input[type="number"],
 .field select,
+.detail-picker select,
 .field textarea,
 .json-text {
   display: block;
@@ -624,3 +625,55 @@ h1:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* ----- 상세 페이지 탭 ----- */
+.detail-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 10px 0 4px;
+}
+.detail-picker .field-label { margin: 0; }
+.detail-picker select { flex: 1 1 240px; min-width: 0; max-width: 100%; }
+
+.field-action { display: grid; gap: 4px; }
+.field-action .btn { justify-self: start; }
+
+.block-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.block-add select { flex: 1 1 140px; min-width: 0; max-width: 100%; }
+
+textarea.mono {
+  font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+  font-size: 0.8125rem;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+/* 표 편집: 넓은 표는 이 상자 안에서만 가로 스크롤 */
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 6px 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.table-edit { border-collapse: collapse; width: 100%; }
+.table-edit td { padding: 4px; vertical-align: top; border-bottom: 1px solid var(--line); }
+.table-edit tfoot td { border-bottom: 0; }
+.table-edit .cell {
+  display: block;
+  width: 100%;
+  min-width: 120px;
+  resize: vertical;
+  font: inherit;
+  font-size: 0.875rem;
+}
+.table-edit .cell-head { font-weight: 700; background: #f7f8f9; }
+.table-edit .cell-tools { white-space: nowrap; }
+.table-edit .btn { padding: 4px 8px; font-size: 0.8125rem; }
