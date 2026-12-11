@@ -30,11 +30,14 @@
     ".dr-code{margin:12px 0;background:var(--term,#15181d);color:var(--term-text,#dde3ee);border:1px solid var(--term-line,#2a303a);border-radius:12px;padding:16px 18px;font:13px/1.6 var(--mono,monospace);overflow-x:auto;white-space:pre}",
     ".dr-figure{margin:14px 0;background:var(--panel,#fff);border:1px solid var(--line,#e6e8eb);border-radius:12px;overflow:hidden;box-shadow:var(--shadow,none)}",
     ".dr-figure a{display:block;cursor:zoom-in}",
-    ".dr-figure img{display:block;width:100%;height:auto;background:#fff}",
+    ".dr-figure img{display:block;width:auto;max-width:100%;height:auto;margin:0 auto;background:#fff}",  // 원본보다 크게 늘리지 않음
     ".dr-figure figcaption{background:var(--panel,#fff);color:var(--mute,#616a76);font-size:13.5px;padding:9px 14px;border-top:1px solid var(--line,#e6e8eb)}",
     ".dr details{margin:14px 0 4px}",
     ".dr details>:not(summary){color:var(--mute,#616a76);font-size:14px}",
     ".dr-diagram{overflow-x:auto}",
+    ".dr .tabgroup{margin:16px 0 8px}",
+    ".dr div.panel>:first-child{margin-top:0}.dr div.panel>:last-child{margin-bottom:0}",
+    ".dr div.panel .pair .dr-figure{margin:0}",
     ".dr-diagram svg{display:block;width:100%;height:auto;min-width:560px}",
     "@media (max-width:640px){.dr-meta{grid-template-columns:1fr}}"
   ].join("\n");
@@ -220,18 +223,110 @@
     main.appendChild(hero);
 
     var section = hero;
-    doc.blocks.forEach(function (b) {
+    var blocks = doc.blocks;
+    for (var i = 0; i < blocks.length; i++) {
+      var b = blocks[i];
       if (b && b.type === "heading" && b.level === 2) {
         section = el("section", "case");
         if (b.id && /^[a-z0-9-]{1,40}$/.test(b.id)) section.id = b.id;
         section.appendChild(el("h2", "", b.text));
         main.appendChild(section);
-        return;
+        continue;
+      }
+      var run = tabRun(blocks, i);
+      if (run) {
+        section.appendChild(tabGroup(run.groups, templates));
+        i = run.end - 1;
+        continue;
       }
       var node = block(b, templates);
       if (node) section.appendChild(node);
-    });
+    }
     return main;
+  }
+
+  // ----- 탭 (적용 전/후 터미널, 화면 캡처 묶음) -----
+  // "작은 제목(3단계) + 코드·사진"이 2개 이상 이어지면 원래 페이지처럼 탭으로 묶어 보여 줌 (데이터 형식은 그대로)
+  // 문단은 다음 탭 제목이나 코드·사진으로 이어질 때만 탭 안에 넣음 (탭 뒤의 결과 문단은 탭 밖에 그대로)
+  var isH3 = function (b) { return b && b.type === "heading" && b.level === 3; };
+  var isMedia = function (b) { return b && (b.type === "code" || b.type === "image"); };
+
+  function tabRun(blocks, start) {
+    var groups = [];
+    var j = start;
+    while (j < blocks.length && isH3(blocks[j])) {
+      var k = j + 1;
+      var body = [];
+      while (k < blocks.length) {
+        if (isMedia(blocks[k])) { body.push(blocks[k]); k++; continue; }
+        if (blocks[k] && blocks[k].type === "paragraph") {
+          var m = k;
+          while (m < blocks.length && blocks[m] && blocks[m].type === "paragraph") m++;
+          if (isH3(blocks[m]) || isMedia(blocks[m])) { body = body.concat(blocks.slice(k, m)); k = m; continue; }
+        }
+        break;
+      }
+      if (!body.length) break;
+      groups.push({ label: blocks[j].text, body: body });
+      j = k;
+    }
+    var media = groups.some(function (g) { return g.body.some(isMedia); });
+    return groups.length >= 2 && media ? { groups: groups, end: j } : null;
+  }
+
+  var tabSeq = 0;
+  function tabGroup(groups, templates) {
+    var hasCode = groups.some(function (g) { return g.body.some(function (b) { return b.type === "code"; }); });
+    var wrap = el("div", "tabgroup");
+    var tabs = el("div", "tabs");
+    tabs.setAttribute("role", "tablist");
+    wrap.appendChild(tabs);
+    groups.forEach(function (g, n) {
+      var pid = "dr-tab-" + (++tabSeq);
+      var btn = el("button", "tab" + (hasCode ? (n === 0 ? " b" : " a") : ""), g.label);
+      btn.type = "button";
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", n === 0 ? "true" : "false");
+      btn.setAttribute("aria-controls", pid);
+      btn.setAttribute("data-t", pid);
+      tabs.appendChild(btn);
+
+      var panel;
+      if (g.body.length === 1 && g.body[0].type === "code") {
+        panel = el("pre", "panel", g.body[0].text);  // 터미널 탭: 원래처럼 탭에 붙은 어두운 상자
+        panel.tabIndex = 0;
+      } else {
+        panel = el("div", "panel");
+        var pair = null;
+        g.body.forEach(function (b, idx) {
+          var node = block(b, templates);
+          if (!node) return;
+          var nextImg = g.body[idx + 1] && g.body[idx + 1].type === "image";
+          if (b.type === "image" && (pair || nextImg)) {  // 사진 여러 장은 나란히
+            if (!pair) { pair = el("div", "pair"); panel.appendChild(pair); }
+            pair.appendChild(node);
+            if (!nextImg) pair = null;
+            return;
+          }
+          panel.appendChild(node);
+        });
+      }
+      panel.id = pid;
+      panel.setAttribute("role", "tabpanel");
+      if (n > 0) panel.hidden = true;
+      wrap.appendChild(panel);
+    });
+    return wrap;
+  }
+
+  function bindTabs(root) {
+    root.addEventListener("click", function (e) {
+      var tab = e.target.closest && e.target.closest(".tabgroup .tab");
+      if (!tab) return;
+      var group = tab.closest(".tabgroup");
+      group.querySelectorAll(".tab").forEach(function (t) { t.setAttribute("aria-selected", t === tab ? "true" : "false"); });
+      group.querySelectorAll(".panel").forEach(function (p) { p.hidden = p.id !== tab.getAttribute("data-t"); });
+    });
   }
 
   window.DetailRender = { load: load, render: render, CSS: CSS };
@@ -254,6 +349,7 @@
     var style = el("style", "", CSS);
     document.head.appendChild(style);
     old.replaceWith(main);  // 원본 <main>은 파일에 남아 있고(JSON 없을 때 대체용), 화면에서만 바꿈
+    bindTabs(main);  // 팝업에서는 script.js의 bindDetail이 같은 방식으로 탭을 연결
 
     // 주소에 #섹션이 있으면 그 위치로
     if (location.hash.length > 1) {
