@@ -16,7 +16,7 @@
   - `data/*.json`과 함께 기다리고, 1.5초 안에 응답 없음·실패 → 기본값 `{"hiddenProjects": [], "christmasTheme": true}`
   - 결과는 `window.siteData`가 넘겨주는 `data.settings`. 숨긴 프로젝트는 로더에서 `data.projects`에서 빼 둠 → 카드·로드맵·칩 빈 원·At a glance·Now·Featured·팝업에 한꺼번에 반영 (각 화면 코드에서 따로 거르지 말 것)
   - `#projects/<숨긴 id>`로 들어오면 팝업 없이 `#projects`. 모두 숨기면 "곧 새 프로젝트로 찾아올게요" 문구 (`EMPTY_PROJECTS`)
-- `frontend/admin/` (관리자 전용 설정 페이지): Cognito Authorization Code + PKCE 로그인, 토큰은 sessionStorage만(refresh_token 저장 안 함), `PUT /settings`로 저장. 리다이렉트 주소는 `https://hyebinjung.com/admin/` (`infra/auth.tf`와 일치, 전환 중이라 Cognito에는 예전 `/admin/index.html`도 남아 있음 → 확인 후 삭제 예정). 외부 데이터는 textContent로만, CSP·noindex 메타 유지. 푸터 방문자 수 앞의 작은 "Admin" 링크로 연결
+- `frontend/admin/` (관리자 전용 설정 페이지): Cognito Authorization Code + PKCE 로그인, 토큰은 메모리에만(새로고침·Ctrl+F5·페이지 이동 시 로그아웃, sessionStorage엔 PKCE verifier·state만 잠깐, refresh_token 저장 안 함), 로그인 후 `sessionMinutes`(30분) 지나면 자동 로그아웃, 매번 `prompt=login`으로 재입력, `PUT /settings`로 저장. 리다이렉트 주소는 `https://hyebinjung.com/admin/` (`infra/auth.tf`와 일치, 전환 중이라 Cognito에는 예전 `/admin/index.html`도 남아 있음 → 확인 후 삭제 예정). 외부 데이터는 textContent로만, CSP·noindex 메타 유지. 푸터 방문자 수 앞의 작은 "Admin" 링크로 연결
 - `frontend/lab/`, `frontend/hackathon/` (프로젝트 상세 페이지: 단독으로도 열리고, 팝업이 `main`을 가져와 보여줌. 삭제 금지)
 
 ## 2. Design Concept & Layout Strategy

@@ -84,6 +84,20 @@ h2 {
   max-width: 100%;
 }
 
+.account-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+  text-align: right;
+}
+
+.session-left {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .account-email {
   min-width: 0;
   overflow-wrap: anywhere;

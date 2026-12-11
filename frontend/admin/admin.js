@@ -6,6 +6,12 @@
  * 아래 값은 모두 브라우저에 공개돼도 되는 값이에요.
  * 앱 클라이언트는 비밀키 없는 공개 클라이언트라 코드에 비밀번호·비밀키가 없고,
  * 실제 권한 검사는 API Gateway의 JWT 검사기가 서버에서 해요.
+ *
+ * 세션
+ * - 토큰은 메모리(변수)에만 보관 → 새로고침·Ctrl+F5·탭 닫기·다른 페이지로 이동하면 로그인이 풀림
+ * - sessionStorage에는 Cognito에 다녀오는 동안 필요한 PKCE verifier·state만 잠깐 저장 (돌아오면 바로 삭제)
+ * - 로그인 후 CONFIG.sessionMinutes(30분)가 지나면 자동 로그아웃 (토큰 만료가 더 빠르면 그 시각)
+ * - 로그인할 때마다 prompt=login 으로 Cognito에서 비밀번호·MFA를 다시 입력
  */
 "use strict";
 
@@ -17,15 +23,19 @@
     scope: "openid email",
     settingsUrl: "https://7ahtg8jg9d.execute-api.ap-northeast-2.amazonaws.com/settings",
     projectsUrl: "/data/projects.json",
+    sessionMinutes: 30,  // 다시 로그인해야 하는 시간 (분)
   };
 
   const KEYS = {
     verifier: "admin.pkce_verifier",
     state: "admin.oauth_state",
-    access: "admin.access_token",
-    id: "admin.id_token",
-    expiresAt: "admin.expires_at",
   };
+  // 예전 버전이 sessionStorage에 남겼을 수 있는 토큰 키 (보이면 지움)
+  const LEGACY_KEYS = ["admin.access_token", "admin.id_token", "admin.expires_at"];
+
+  // 로그인 세션: 메모리에만 { access, idToken, expiresAt }
+  let session = null;
+  let sessionTimer = 0;
 
   /* ---------- sessionStorage (탭을 닫으면 사라짐, 접근 실패해도 페이지는 동작) ---------- */
   const store = {
@@ -41,7 +51,9 @@
   };
 
   function clearAll() {
-    Object.values(KEYS).forEach((key) => store.remove(key));
+    session = null;
+    clearInterval(sessionTimer);
+    Object.values(KEYS).concat(LEGACY_KEYS).forEach((key) => store.remove(key));
   }
 
   /* ---------- 화면 요소 ---------- */
@@ -50,6 +62,7 @@
     title: $("page-title"),
     account: $("account"),
     email: $("account-email"),
+    sessionLeft: $("session-left"),
     logoutBtn: $("logout-btn"),
     loginView: $("login-view"),
     loginBtn: $("login-btn"),
@@ -111,6 +124,7 @@
         state,
         code_challenge: challenge,
         code_challenge_method: "S256",
+        prompt: "login",  // Cognito 로그인 쿠키가 남아 있어도 다시 입력
       });
       location.assign(`${CONFIG.cognitoDomain}/oauth2/authorize?${params}`);
     } catch {
@@ -157,11 +171,14 @@
       const data = await res.json();
       if (!data.access_token || !data.id_token) throw new Error("token missing");
 
-      // refresh_token은 받아도 저장하지 않음 → 만료(1시간)되면 다시 로그인
-      const expiresIn = Number(data.expires_in) || 3600;
-      store.set(KEYS.access, data.access_token);
-      store.set(KEYS.id, data.id_token);
-      store.set(KEYS.expiresAt, String(Date.now() + expiresIn * 1000));
+      // 토큰은 메모리에만, refresh_token은 받아도 버림
+      const tokenMs = (Number(data.expires_in) || 3600) * 1000;
+      const sessionMs = CONFIG.sessionMinutes * 60 * 1000;
+      session = {
+        access: data.access_token,
+        idToken: data.id_token,
+        expiresAt: Date.now() + Math.min(tokenMs, sessionMs),
+      };
       return true;
     } catch {
       setStatus(el.loginStatus, "로그인을 마치지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
@@ -169,17 +186,29 @@
     }
   }
 
-  // 만료 30초 전부터는 만료로 봄
   function getSession() {
-    const access = store.get(KEYS.access);
-    const expiresAt = Number(store.get(KEYS.expiresAt));
-    if (!access || !expiresAt || Date.now() >= expiresAt - 30_000) {
-      store.remove(KEYS.access);
-      store.remove(KEYS.id);
-      store.remove(KEYS.expiresAt);
+    if (!session || Date.now() >= session.expiresAt) {
+      session = null;
       return null;
     }
-    return { access, idToken: store.get(KEYS.id) };
+    return session;
+  }
+
+  // 남은 시간 표시 + 시간이 다 되면 자동 로그아웃 (15초마다 확인)
+  function updateSessionLeft() {
+    if (!getSession()) {
+      clearAll();
+      showLogin(`로그인 후 ${CONFIG.sessionMinutes}분이 지나 자동으로 로그아웃됐어요. 다시 로그인해 주세요.`);
+      return;
+    }
+    const minutes = Math.max(1, Math.ceil((session.expiresAt - Date.now()) / 60000));
+    el.sessionLeft.textContent = `${minutes}분 후 자동 로그아웃`;
+  }
+
+  function startSessionTimer() {
+    clearInterval(sessionTimer);
+    updateSessionLeft();
+    sessionTimer = setInterval(updateSessionLeft, 15000);
   }
 
   // id_token에서 이메일만 꺼냄. 화면 표시용일 뿐이며 서명 검증은 하지 않음 (검증은 API Gateway가 함)
@@ -206,6 +235,7 @@
 
   /* ---------- 화면 전환 ---------- */
   function showLogin(message) {
+    clearInterval(sessionTimer);
     el.settingsView.hidden = true;
     el.account.hidden = true;
     el.loginView.hidden = false;
@@ -220,6 +250,7 @@
     const email = emailFromIdToken(session.idToken || "");
     el.email.textContent = email ? `${email}` : "로그인됨";
     el.account.hidden = false;
+    startSessionTimer();
     el.title.focus();
     loadData();
   }
@@ -377,6 +408,16 @@
     el.christmas.addEventListener("change", () => setStatus(el.saveStatus, ""));
     el.projectList.addEventListener("change", () => setStatus(el.saveStatus, ""));
 
+    // 다른 페이지로 나가면 로그인 정보도 버림 → 뒤로 가기로 돌아와도(bfcache) 로그인 화면
+    window.addEventListener("pagehide", () => { session = null; });
+    window.addEventListener("pageshow", (e) => { if (e.persisted) { clearAll(); showLogin(); } });
+    // 탭을 다시 볼 때 바로 시간 확인 (백그라운드 탭에서는 타이머가 늦게 돌 수 있음)
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && !el.settingsView.hidden) updateSessionLeft();
+    });
+
+    LEGACY_KEYS.forEach((key) => store.remove(key));
+
     const params = new URLSearchParams(location.search);
 
     if (params.has("error")) {
@@ -395,8 +436,8 @@
       setStatus(el.loginStatus, "");
     }
 
-    const session = getSession();
-    if (session) showSettings(session);
+    const current = getSession();
+    if (current) showSettings(current);
     else showLogin();
   }
 

@@ -12,8 +12,8 @@
   <meta name="referrer" content="no-referrer">
   <title>설정 관리 · 관리자</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="admin.css?v=20261211b">
-  <script src="admin.js?v=20261211b" defer></script>
+  <link rel="stylesheet" href="admin.css?v=20261211c">
+  <script src="admin.js?v=20261211c" defer></script>
 </head>
 <body>
   <main class="admin">
@@ -23,7 +23,10 @@
         <h1 id="page-title" tabindex="-1">사이트 설정</h1>
       </div>
       <div class="account" id="account" hidden>
-        <span class="account-email" id="account-email"></span>
+        <span class="account-info">
+          <span class="account-email" id="account-email"></span>
+          <span class="session-left" id="session-left"></span>
+        </span>
         <button type="button" class="btn btn-ghost" id="logout-btn">로그아웃</button>
       </div>
     </header>
