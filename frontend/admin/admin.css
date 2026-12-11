@@ -1,0 +1,262 @@
+/* 관리자 설정 페이지: 메인 사이트 기본 테마와 같은 색, 장식 없음 */
+:root {
+  --bg: #ffffff;
+  --card: #ffffff;
+  --line: #e6e8eb;
+  --line-strong: #cfd4da;
+  --heading: #15181d;
+  --text: #2b2f36;
+  --muted: #616a76;
+  --accent: #1f5f46;
+  --accent-hover: #184c38;
+  --accent-tint: #e9f3ee;
+  --error: #b3261e;
+  --error-tint: #fdecea;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --gap: 20px;
+  --font: "Apple SD Gothic Neo", "Malgun Gothic", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.admin {
+  max-width: 720px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 40px 20px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+/* ----- 머리말 ----- */
+.admin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  color: var(--accent);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+h1 {
+  margin: 0;
+  color: var(--heading);
+  font-size: 1.75rem;
+  line-height: 1.3;
+}
+
+h2 {
+  margin: 0 0 8px;
+  color: var(--heading);
+  font-size: 1.125rem;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.account-email {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* ----- 카드 ----- */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+
+#settings-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.muted {
+  margin: 0 0 16px;
+  color: var(--muted);
+  max-width: 70ch;
+}
+
+.notice {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: #f1f3f5;
+  color: var(--text);
+}
+
+/* ----- 체크박스 줄 ----- */
+.check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.check-row:hover { border-color: var(--line-strong); }
+
+.check-row input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.check-row > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.check-label {
+  color: var(--heading);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.check-hint {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.project-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ----- 버튼 ----- */
+.btn {
+  appearance: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 10px 20px;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+.btn-ghost {
+  flex: none;
+  padding: 6px 14px;
+  background: transparent;
+  border-color: var(--line-strong);
+  color: var(--text);
+  font-size: 0.875rem;
+}
+
+.btn-ghost:hover { background: #f7f8f9; }
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ----- 저장 줄·상태 문구 ----- */
+.save-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.status {
+  margin: 12px 0 0;
+  min-height: 1.6em;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.save-bar .status { margin: 0; }
+
+.status.is-ok { color: var(--accent); font-weight: 500; }
+.status.is-error { color: var(--error); font-weight: 500; }
+
+/* ----- 꼬리말 ----- */
+.admin-foot {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 0.9375rem;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+/* ----- 키보드 포커스 ----- */
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.check-row:focus-within {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+h1:focus { outline: none; }
+
+/* ----- 모바일 ----- */
+@media (max-width: 640px) {
+  .admin { padding: 24px 16px 24px; }
+  h1 { font-size: 1.5rem; }
+  .card { padding: 18px; }
+  .save-bar .btn { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

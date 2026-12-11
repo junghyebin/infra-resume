@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <!--
+    스크립트·스타일은 이 사이트 파일만, API 호출은 설정 API와 Cognito 로그인 도메인만 허용.
+    (frame-ancestors는 meta 태그에서 동작하지 않아 넣지 않음: 필요하면 CloudFront 응답 헤더로)
+  -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://7ahtg8jg9d.execute-api.ap-northeast-2.amazonaws.com https://hyebinjung-admin.auth.ap-northeast-2.amazoncognito.com; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>설정 관리 · 관리자</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="admin.css?v=20261211">
+  <script src="admin.js?v=20261211" defer></script>
+</head>
+<body>
+  <main class="admin">
+    <header class="admin-head">
+      <div>
+        <p class="eyebrow">관리자 전용</p>
+        <h1 id="page-title" tabindex="-1">사이트 설정</h1>
+      </div>
+      <div class="account" id="account" hidden>
+        <span class="account-email" id="account-email"></span>
+        <button type="button" class="btn btn-ghost" id="logout-btn">로그아웃</button>
+      </div>
+    </header>
+
+    <!-- 로그인 화면 -->
+    <section class="card" id="login-view" aria-labelledby="login-title">
+      <h2 id="login-title">로그인이 필요해요</h2>
+      <p class="muted">설정을 바꾸려면 관리자 계정으로 로그인해 주세요. 로그인은 Cognito 화면에서 진행돼요.</p>
+      <button type="button" class="btn btn-primary" id="login-btn">로그인</button>
+      <p class="status" id="login-status" role="status" aria-live="polite"></p>
+      <noscript><p class="status is-error">이 페이지는 JavaScript가 필요해요.</p></noscript>
+    </section>
+
+    <!-- 설정 화면 (로그인 후) -->
+    <div id="settings-view" hidden>
+      <section class="card" aria-labelledby="theme-title">
+        <h2 id="theme-title">시즌 테마</h2>
+        <label class="check-row">
+          <input type="checkbox" id="christmas-toggle">
+          <span>
+            <span class="check-label">크리스마스 테마 켜기</span>
+            <span class="check-hint">방문자에게 보이는 기본 테마예요.</span>
+          </span>
+        </label>
+      </section>
+
+      <section class="card" aria-labelledby="projects-title">
+        <h2 id="projects-title">프로젝트 표시</h2>
+        <p class="muted">체크를 해제한 프로젝트는 사이트에서 숨겨져요.</p>
+        <p class="notice" id="projects-message" hidden></p>
+        <ul class="project-list" id="project-list"></ul>
+      </section>
+
+      <div class="save-bar">
+        <button type="button" class="btn btn-primary" id="save-btn" disabled>저장</button>
+        <p class="status" id="save-status" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <footer class="admin-foot">
+      <a href="/">← 사이트로 돌아가기</a>
+    </footer>
+  </main>
+</body>
+</html>
