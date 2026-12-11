@@ -20,7 +20,7 @@
   const nextId = () => `f${++uid}`;
 
   // 자식 목록에서 null·undefined·false 제거 (append/replaceChildren은 null을 "null" 글자로 넣음)
-  const kids = (...xs) => xs.flat().filter((x) => x != null && x !== false);
+  const kids = (...xs) => xs.flat(Infinity).filter((x) => x != null && x !== false);
 
   function h(tag, props, ...children) {
     const node = document.createElement(tag);
@@ -35,7 +35,7 @@
       else if (key in node && !key.startsWith("aria-")) node[key] = value;
       else node.setAttribute(key, value === true ? "" : String(value));
     });
-    kids(children).forEach((child) => {
+    kids(...children).forEach((child) => {
       node.append(child instanceof Node ? child : String(child));
     });
     return node;
