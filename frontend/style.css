@@ -111,6 +111,12 @@ button {
   outline-offset: 2px;
 }
 
+/* 관리자 설정으로 시즌 테마가 켜지거나 꺼질 때만 잠깐(0.5초) 색이 부드럽게 바뀌게 (script.js가 class를 붙였다 뗌) */
+html.season-switching body,
+html.season-switching body * {
+  transition: background-color 0.5s ease, color 0.5s ease, border-color 0.5s ease !important;
+}
+
 [hidden] {
   display: none !important;
 }

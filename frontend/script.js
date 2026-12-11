@@ -276,6 +276,8 @@ updateVisitorCount();
     sync();
   });
 
+  // 관리자 설정(사이트 기본값)으로 테마가 바뀔 때도 버튼 상태를 맞춤
+  new MutationObserver(sync).observe(body, { attributes: true, attributeFilter: ["class"] });
   sync();
 })();
 
@@ -423,9 +425,61 @@ updateVisitorCount();
 
 
 // =========================================================
-// 데이터 (frontend/data/*.json)
+// 관리자 설정 (GET /settings, 로그인 없음) — 방문자 수 카운터와는 별개 코드
+// - 페이지를 처음 열 때 한 번만 호출 (아래 window.siteData가 data/*.json과 함께 기다림)
+// - 1.5초 안에 응답이 없거나 실패하면 기본값으로 화면을 그림
+// - 받아 온 테마 기본값은 localStorage("season-default")에 기억 → 다음 방문 첫 화면에서 깜빡임 없이 반영
+//   (방문자 개인 선택 "season-theme"과는 다른 키)
+// =========================================================
+function loadSiteSettings() {
+  const SETTINGS_URL = "https://7ahtg8jg9d.execute-api.ap-northeast-2.amazonaws.com/settings";
+  const TIMEOUT_MS = 1500;
+  const defaults = function () { return { hiddenProjects: [], christmasTheme: true }; };
+
+  const controller = typeof AbortController === "function" ? new AbortController() : null;
+  let timer = 0;
+  const timeout = new Promise(function (resolve) {
+    timer = setTimeout(function () {
+      if (controller) controller.abort();
+      resolve(null);
+    }, TIMEOUT_MS);
+  });
+
+  const request = fetch(SETTINGS_URL, { cache: "no-store", signal: controller ? controller.signal : undefined })
+    .then(function (response) {
+      if (!response.ok) throw new Error("설정 응답 오류: " + response.status);
+      return response.json();
+    })
+    .then(function (json) {
+      const settings = defaults();
+      if (json && Array.isArray(json.hiddenProjects)) {
+        settings.hiddenProjects = json.hiddenProjects.filter(function (id) { return typeof id === "string"; });
+      }
+      if (json && typeof json.christmasTheme === "boolean") settings.christmasTheme = json.christmasTheme;
+      try {
+        localStorage.setItem("season-default", settings.christmasTheme ? "on" : "off");
+      } catch (e) { /* 저장소를 못 쓰면 다음 방문에도 기본 켜짐에서 시작 */ }
+      return settings;
+    })
+    .catch(function (error) {
+      console.warn("사이트 설정을 불러오지 못해 기본값을 씁니다:", error);
+      return null;
+    });
+
+  return Promise.race([request, timeout]).then(function (settings) {
+    clearTimeout(timer);
+    return settings || defaults();
+  });
+}
+
+
+// =========================================================
+// 데이터 (frontend/data/*.json + 관리자 설정)
 // - 페이지를 처음 열 때 한 번씩만 불러오고, 모든 화면이 같은 결과(window.siteData)를 같이 씀
 // - 파일 하나를 못 불러와도 그 값만 null → 그 데이터를 쓰는 카드에만 안내 문구, 나머지는 정상 표시
+// - 설정은 data.settings ({hiddenProjects, christmasTheme})
+// - 숨긴 프로젝트(hiddenProjects)는 여기서 data.projects에서 빼 둠
+//   → 카드·로드맵·기술 칩 빈 원·At a glance·Now·Featured·팝업(#projects/<id>)에 한꺼번에 반영
 // =========================================================
 window.siteData = (function () {
   const FILES = {
@@ -435,7 +489,7 @@ window.siteData = (function () {
     posts: "data/posts.json"
   };
   const data = {};
-  return Promise.all(Object.keys(FILES).map(function (key) {
+  const files = Promise.all(Object.keys(FILES).map(function (key) {
     return fetch(FILES[key], { cache: "no-cache" })
       .then(function (response) {
         if (!response.ok) throw new Error(FILES[key] + " 응답 오류: " + response.status);
@@ -446,9 +500,44 @@ window.siteData = (function () {
         console.error(FILES[key] + "을(를) 불러오지 못했습니다:", error);
         data[key] = null;
       });
-  })).then(function () { return data; });
+  }));
+  return Promise.all([files, loadSiteSettings()]).then(function (results) {
+    const settings = results[1];
+    data.settings = settings;
+    if (data.projects && settings.hiddenProjects.length) {
+      data.projects = data.projects.filter(function (p) {
+        return !(p && settings.hiddenProjects.indexOf(p.id) !== -1);
+      });
+    }
+    return data;
+  });
 })();
 
+
+// ===== 시즌 테마 기본값 = 관리자 설정 (christmasTheme) =====
+// - 방문자가 사이드바 토글을 누른 적 없으면(localStorage "season-theme" 없음) 관리자 설정을 따름
+// - 직접 켜거나 끈 적 있으면 그 선택이 우선
+// - 바꿔야 하면 색이 0.5초 동안 부드럽게 바뀌도록 (움직임 줄이기 설정이면 바로)
+window.siteData.then(function (data) {
+  const on = data.settings.christmasTheme;
+  let personal = null;
+  try { personal = localStorage.getItem("season-theme"); } catch (e) { /* 저장소 없음 */ }
+  if (personal === "on" || personal === "off") return;
+
+  const body = document.body;
+  if (body.classList.contains("theme-christmas") === on) return;
+
+  const root = document.documentElement;
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    root.classList.add("season-switching");
+    setTimeout(function () { root.classList.remove("season-switching"); }, 700);
+  }
+  body.classList.toggle("theme-christmas", on);
+});
+
+
+// 관리자가 프로젝트를 모두 숨겼을 때 보여줄 문구 (Projects 카드·At a glance·Featured)
+const EMPTY_PROJECTS = "곧 새 프로젝트로 찾아올게요. 조금만 기다려 주세요!";
 
 // ===== 공통 도우미 =====
 const site = {
@@ -1281,7 +1370,10 @@ const site = {
       if (listEl) site.message(listEl, FAIL);
     } else {
       renderRoadmap(projects);
-      if (listEl) renderCards(projects);
+      if (listEl) {
+        if (projects.length) renderCards(projects);
+        else site.message(listEl, EMPTY_PROJECTS);
+      }
     }
     apply(null);
   }).catch(function (error) {
@@ -1339,7 +1431,9 @@ const site = {
       if (certEl) certEl.replaceChildren(el("span", "glance-text", "-"), el("span", "", FAIL));
     }
 
-    if (projects) {
+    if (projects && !projects.length) {
+      glance(projEl, "-", EMPTY_PROJECTS);  // 모두 숨겼을 때: 0 대신 안내 문구
+    } else if (projects) {
       glance(projEl, String(projects.length));
       // 프로젝트 이름은 한 줄에 하나씩 "-" 목록으로
       const list = el("ul", "glance-list");
@@ -1425,6 +1519,7 @@ const site = {
     const p = featured || projects[0];
     if (!p) {
       titleEl.textContent = "Featured Project";
+      titleEl.after(el("p", "muted", EMPTY_PROJECTS));
       return;
     }
     labelEl.textContent = "Featured Project · " + (p.type === "team" ? "팀" : "개인");

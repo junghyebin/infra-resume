@@ -22,7 +22,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@600;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap">
-    <link rel="stylesheet" href="style.css?v=20261211f">
+    <link rel="stylesheet" href="style.css?v=20261211g">
     <!-- 크리스마스 시즌 테마: 끄려면 아래 줄과 body의 theme-christmas 클래스를 지우세요 -->
     <link rel="stylesheet" href="christmas.css?v=20261211k">
     <title>정혜빈 | IT Infrastructure &amp; Security Engineer</title>
@@ -32,8 +32,9 @@
 </head>
 
 <body class="theme-christmas">
-    <!-- 방문자가 시즌 테마를 꺼 둔 경우, 화면이 그려지기 전에 바로 반영 (깜빡임 방지) -->
-    <script>try { if (localStorage.getItem("season-theme") === "off") document.body.classList.remove("theme-christmas"); } catch (e) {}</script>
+    <!-- 시즌 테마를 꺼야 하면 화면이 그려지기 전에 바로 반영 (깜빡임 방지)
+         - 방문자 개인 선택(season-theme)이 우선, 없으면 지난번 받아 둔 관리자 설정(season-default) -->
+    <script>try { var t = localStorage.getItem("season-theme"); if (t === "off" || (t !== "on" && localStorage.getItem("season-default") === "off")) document.body.classList.remove("theme-christmas"); } catch (e) {}</script>
 
     <!-- [XMAS] 눈 (canvas 하나, script.js가 그림) -->
     <canvas class="xmas-only xmas-snow" id="xmas-snow" aria-hidden="true"></canvas>
@@ -408,7 +409,7 @@
         </div>
     </dialog>
 
-    <script src="script.js?v=20261211c"></script>
+    <script src="script.js?v=20261211d"></script>
 
 </body>
 

@@ -11,6 +11,12 @@
   - `skills.json`: 보유 기술 칩 (`highlight` 숫자 = Tech Stack 순서, `note: "edu"` 등)
   - `posts.json`: Blog 글 목록
   - 못 불러오면 해당 카드에만 안내 문구, 나머지 화면은 정상
+- 관리자 설정 API `GET https://7ahtg8jg9d.execute-api.ap-northeast-2.amazonaws.com/settings` (로그인 없음) → `{"hiddenProjects": [...], "christmasTheme": true|false}`
+  - `script.js`의 `loadSiteSettings()`가 페이지를 처음 열 때 **한 번만** 호출 (화면 전환 때 호출 금지, 방문자 수 카운터 코드와 분리)
+  - `data/*.json`과 함께 기다리고, 1.5초 안에 응답 없음·실패 → 기본값 `{"hiddenProjects": [], "christmasTheme": true}`
+  - 결과는 `window.siteData`가 넘겨주는 `data.settings`. 숨긴 프로젝트는 로더에서 `data.projects`에서 빼 둠 → 카드·로드맵·칩 빈 원·At a glance·Now·Featured·팝업에 한꺼번에 반영 (각 화면 코드에서 따로 거르지 말 것)
+  - `#projects/<숨긴 id>`로 들어오면 팝업 없이 `#projects`. 모두 숨기면 "곧 새 프로젝트로 찾아올게요" 문구 (`EMPTY_PROJECTS`)
+- `frontend/admin/` (관리자 전용 설정 페이지): Cognito Authorization Code + PKCE 로그인, 토큰은 sessionStorage만(refresh_token 저장 안 함), `PUT /settings`로 저장. 리다이렉트 주소는 `https://hyebinjung.com/admin/index.html` (`infra/auth.tf`와 일치). 외부 데이터는 textContent로만, CSP·noindex 메타 유지. 푸터 방문자 수 앞의 작은 "Admin" 링크로 연결
 - `frontend/lab/`, `frontend/hackathon/` (프로젝트 상세 페이지: 단독으로도 열리고, 팝업이 `main`을 가져와 보여줌. 삭제 금지)
 
 ## 2. Design Concept & Layout Strategy
@@ -44,6 +50,8 @@
   - 집 창문은 낮에는 불 꺼진 유리창, 밤 테마(19~7시)에만 따뜻한 불빛이 켜짐(천천히 전환). 밤에는 전구 glow도 더 강하게. canvas 눈 28개(모바일 14개)
   - 금지: 만화풍 캐릭터, 서로 다른 그림체 섞기, 흩어진 작은 장식, 누런 웜톤 배경
   - 사이드바 토글 버튼(`aria-pressed`, `aria-label`)으로 켜고 끔, `localStorage("season-theme")`에 기억(기본 켜짐)
+  - 관리자 설정 `christmasTheme` = 사이트 기본값, 사이드바 토글 = 방문자 개인 선택. `season-theme`이 없으면 관리자 설정을 따르고, 있으면 방문자 선택 우선
+  - 받아 온 관리자 설정은 `localStorage("season-default")`에 기억 → `<body>` 바로 아래 인라인 스크립트가 첫 화면 전에 반영(깜빡임 방지). 설정을 받은 뒤 바꿔야 하면 `html.season-switching`으로 0.5초 색 전환(reduced-motion이면 바로)
   - `prefers-reduced-motion`이면 깜빡임·눈 내림 정지(전구는 켜진 상태, 눈은 정지 화면)
 - **금지:** 외부 CSS·JS 프레임워크, 이미지 파일·외부 이미지 링크(그림은 인라인 SVG/CSS), Google Fonts(Noto Sans KR, IBM Plex Sans KR) 외 외부 폰트
 - **사이드바:** 메뉴만(이름·직함 없음). 햄버거 버튼(`aria-label`, `aria-expanded`): 데스크톱 기본 펼침, 모바일 기본 닫힘·화면 위에 열림
