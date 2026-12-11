@@ -1,0 +1,97 @@
+name: Deploy backend
+
+# Lambda 코드 배포 (코드 = 이 워크플로, 설정·권한 = Terraform)
+# test → deploy(6개 함수 코드 교체) → smoke(배포된 API 확인)
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "tests/**"
+      - "requirements-dev.txt"
+      - ".github/workflows/backend.yml"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: backend-deploy
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python (Lambda와 같은 3.13)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements-dev.txt
+
+      - name: Unit tests
+        run: pytest -m "not smoke"
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::820697996340:role/infra-resume-github-backend-deploy
+          aws-region: ap-northeast-2
+
+      # 함수 이름·zip 구성은 infra/*.tf 의 archive_file과 같게 (content_* 와 uploads_presign은 공용 content_common.py 포함)
+      - name: Build and deploy 6 Lambda functions
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          deploy() {
+            local name="$1"; shift
+            local zip="build/${name}.zip"
+            rm -f "$zip"
+            zip -j -q "$zip" "$@"
+            echo "::group::${name} ($*)"
+            aws lambda update-function-code --function-name "$name" --zip-file "fileb://${zip}" \
+              --query '{name:FunctionName,sha:CodeSha256,status:LastUpdateStatus}' --output table
+            # GetFunction 권한만으로 기다림 (function-updated-v2 = GetFunction)
+            aws lambda wait function-updated-v2 --function-name "$name"
+            echo "::endgroup::"
+          }
+          deploy infra-resume-visitor-counter   backend/lambda_function.py
+          deploy infra-resume-settings-get      backend/settings_get.py
+          deploy infra-resume-settings-put      backend/settings_put.py
+          deploy infra-resume-content-get-admin backend/content_get_admin.py backend/content_common.py
+          deploy infra-resume-content-put       backend/content_put.py       backend/content_common.py
+          deploy infra-resume-uploads-presign   backend/uploads_presign.py   backend/content_common.py
+
+  smoke:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install
+        run: pip install pytest
+
+      # 방문자 수 API는 이 단계에서 1번만 호출됨
+      - name: Smoke tests
+        run: pytest -m smoke

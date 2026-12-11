@@ -86,6 +86,11 @@ resource "aws_lambda_function" "counter" {
     aws_cloudwatch_log_group.lambda,
     aws_iam_role_policy.logs,
   ]
+
+  # 코드는 GitHub Actions(backend.yml)가 배포, Terraform은 설정·권한만 → 코드 차이는 무시
+  lifecycle {
+    ignore_changes = [filename, source_code_hash]
+  }
 }
 
 #API Gateway

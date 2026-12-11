@@ -42,6 +42,8 @@
   }
 
   const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+  // 사진·목록이 바뀌었을 때 바깥 카드의 접힌 제목(사진 수 등)을 다시 그리게 알림
+  const notifySummary = (node) => node.dispatchEvent(new Event("summary-refresh", { bubbles: true }));
   const clone = (value) => JSON.parse(JSON.stringify(value));
 
   /* =========================================================
@@ -148,15 +150,21 @@
     ],
   };
 
+  // 기록(entry)의 사진 경로 목록: photos + 예전 형식 photo (데이터 구조는 그대로, 표시용)
+  const entryPhotos = (e) => (Array.isArray(e.photos) ? e.photos : []).concat(e.photo ? [e.photo] : []).filter((x) => typeof x === "string" && x);
+
   const ENTRY_ITEM = {
-    title: (e) => [e.date, e.name].filter(Boolean).join(" "),
+    title: (e) => [e.date, e.name].filter(Boolean).join(" · "),
+    badge: (e) => `📷${entryPhotos(e).length}장`,
+    thumb: (e) => entryPhotos(e)[0],
+    focusOnAdd: ".file-input",  // 추가하면 바로 사진 올리기
     blank: () => ({ date: "", name: "" }),
     fields: [
+      IMAGES("photos", "사진", { maxItems: 10, folder: "blog" }),
+      IMAGE("photo", "사진 (예전 형식, 1장)", { onlyIfPresent: true, folder: "blog" }),
       DATE("date", "날짜", { required: true }),
       T("name", "이름", { required: true }),
       T("address", "주소"),
-      IMAGE("photo", "사진 (예전 형식, 1장)", { onlyIfPresent: true, folder: "blog" }),
-      IMAGES("photos", "사진", { maxItems: 10, folder: "blog" }),
       TA("memo", "메모", { max: LONG }),
       BOOL("example", "예시 항목"),
     ],
@@ -164,6 +172,12 @@
 
   const POST_ITEM = {
     title: (p) => [p.date, p.title].filter(Boolean).join(" "),
+    badge: (p) => {
+      const entries = Array.isArray(p.entries) ? p.entries : [];
+      if (!entries.length) return "";
+      const photos = entries.reduce((sum, e) => sum + (e ? entryPhotos(e).length : 0), 0);
+      return `기록${entries.length}·사진${photos}`;
+    },
     blank: () => ({ title: "", date: "" }),
     fields: [
       T("title", "제목", { required: true }),
@@ -636,8 +650,12 @@
               ed.opened.add(fresh);
               draw();
               changed(ed);
-              const last = box.querySelector(":scope > .list-items > .item-card:last-child input, :scope > .list-items > .item-card:last-child select");
-              if (last) last.focus();
+              const card = box.querySelector(":scope > .list-items > .item-card:last-child");
+              const target = card && ((f.item.focusOnAdd && card.querySelector(f.item.focusOnAdd)) || card.querySelector("input, select"));
+              if (target) {
+                target.focus();
+                card.scrollIntoView({ block: "nearest" });
+              }
             },
           },
         }));
@@ -646,6 +664,7 @@
         f.hint ? h("p", { class: "field-hint", text: f.hint }) : null,
         list,
         h("p", { class: "field-error", hidden: true, role: "alert" })));
+      notifySummary(box);
     };
     draw();
     return box;
@@ -654,7 +673,26 @@
   function itemCard(ed, arr, i, schema, path, redraw) {
     const item = arr[i];
     const titleText = () => `${i + 1}. ${schema.title(item) || "(새 항목)"}`;
-    const summary = h("summary", { class: "item-summary", text: titleText() });
+    const summary = h("summary", { class: "item-summary" });
+    let lastThumb;
+    const drawSummary = () => {
+      const src = schema.thumb ? schema.thumb(item) : null;
+      const badge = schema.badge ? schema.badge(item) : "";
+      // 썸네일은 경로가 바뀔 때만 새로 만듦 (입력할 때마다 이미지를 다시 받지 않게)
+      if (src !== lastThumb || !summary.firstChild) {
+        lastThumb = src;
+        summary.replaceChildren(...kids(
+          schema.thumb ? h("span", { class: "summary-thumb" }, src ? thumb(src) : null) : null,
+          h("span", { class: "summary-text", text: titleText() }),
+          badge ? h("span", { class: "summary-badge", text: badge }) : null));
+      } else {
+        summary.querySelector(".summary-text").textContent = titleText();
+        const b = summary.querySelector(".summary-badge");
+        if (b) b.textContent = badge;
+        else if (badge) summary.append(h("span", { class: "summary-badge", text: badge }));
+      }
+    };
+    drawSummary();
     const move = (to) => {
       if (to < 0 || to >= arr.length) return;
       [arr[i], arr[to]] = [arr[to], arr[i]];
@@ -683,8 +721,9 @@
       open: ed.opened.has(item),
       on: {
         toggle: (e) => { if (e.target === card) { if (card.open) ed.opened.add(item); else ed.opened.delete(item); } },
-        input: () => { summary.textContent = titleText(); },
-        change: () => { summary.textContent = titleText(); },
+        input: drawSummary,
+        change: drawSummary,
+        "summary-refresh": drawSummary,
       },
     }, summary, h("div", { class: "item-body" }, tools, renderFields(ed, item, schema.fields, path),
       h("p", { class: "field-error", hidden: true, role: "alert" })));
@@ -772,7 +811,12 @@
 
   function thumb(src) {
     const url = previews.get(src) || (typeof src === "string" && /^\/[^/]/.test(src) ? src : "");
-    return url ? h("img", { class: "thumb", src: url, alt: "", loading: "lazy", decoding: "async" }) : h("span", { class: "thumb thumb-empty", text: "미리보기 없음" });
+    const empty = () => h("span", { class: "thumb thumb-empty", text: "미리보기 없음" });
+    if (!url) return empty();
+    const img = h("img", { class: "thumb", alt: "", decoding: "async" });
+    img.addEventListener("error", () => img.replaceWith(empty()), { once: true });
+    img.src = url;
+    return img;
   }
 
   class UserError extends Error {}
@@ -914,6 +958,7 @@
       obj[f.key] = newPath;
       input.value = newPath;
       preview.replaceChildren(...kids(thumb(newPath)));
+      notifySummary(preview);
       changed(ed);
     });
     return fieldShell(f, path, h("div", { class: "image-row" }, preview, input), up, id);
@@ -975,6 +1020,7 @@
           changed(ed);
         }),
         h("p", { class: "field-error", hidden: true, role: "alert" })));
+      notifySummary(box);
     };
     draw();
     return box;

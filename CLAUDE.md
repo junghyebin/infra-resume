@@ -95,6 +95,13 @@
   - sync 다음 단계에서 `*.html`만 `Cache-Control: no-cache`로 다시 올림 → 브라우저가 HTML을 매번 확인하므로 `?v=`만 올리면 새 CSS·JS 적용 (배포 역할은 PutObject만 있어 S3 안 복사 방식은 안 됨)
   - sync는 `--delete`라서 `--exclude "content/*" --exclude "uploads/*"`를 꼭 유지 (관리자가 고친 내용·올린 사진이 지워지지 않게). GitHub 배포 역할은 content/에 쓰지 않음
 
+## 4-1. 배포 역할 분담
+- Terraform = 인프라 설정·권한(직접 plan/apply), GitHub Actions `backend.yml` = Lambda 코드 6개(test → deploy → smoke), `frontend.yml` = `frontend/`, 관리자 페이지 = `content/`·`uploads/`
+- `aws_lambda_function`은 모두 `lifecycle { ignore_changes = [filename, source_code_hash] }` → apply로는 코드가 안 바뀜, 코드는 push로. 새 Lambda를 추가하면 backend.yml의 deploy 목록·zip 구성과 `infra/github.tf` 백엔드 역할 Resource에도 추가
+- 백엔드 배포 역할은 6개 함수 ARN에 `lambda:UpdateFunctionCode`·`lambda:GetFunction`만 (그래서 `aws lambda wait function-updated-v2` 사용)
+- smoke(`pytest -m smoke`)는 방문자 수 API를 1번만 호출 (fixture 공유), 설정 GET·로그인 없는 `PUT /content/projects` → 401 확인
+- 자세한 내용: `infra/README.md`
+
 ## 5. Content API (관리자 전용, `infra/content.tf` + `backend/`)
 - 모든 경로에 기존 JWT 검사기(`aws_apigatewayv2_authorizer.admin`). Lambda는 기능별 분리·최소 권한, python3.13·arm64, 로그 보존(쓰기 30일·읽기 7일)
   - `GET /content/{name}` (`content_get_admin.py`): `{name, etag, content}` + `ETag` 헤더. 권한 content/* GetObject

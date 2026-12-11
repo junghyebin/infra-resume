@@ -72,14 +72,21 @@ resource "aws_iam_role_policy" "github_backend" {
 
   policy = jsonencode({
     Version = "2012-10-17"
+    # 코드 교체와 상태 확인만 (설정·권한 변경은 Terraform). wait는 function-updated-v2(GetFunction) 사용
     Statement = [{
       Effect = "Allow"
       Action = [
         "lambda:UpdateFunctionCode",
         "lambda:GetFunction",
-        "lambda:GetFunctionConfiguration",
       ]
-      Resource = aws_lambda_function.counter.arn
+      Resource = [
+        aws_lambda_function.counter.arn,
+        aws_lambda_function.settings_get.arn,
+        aws_lambda_function.settings_put.arn,
+        aws_lambda_function.content_get_admin.arn,
+        aws_lambda_function.content_put.arn,
+        aws_lambda_function.uploads_presign.arn,
+      ]
     }]
   })
 }

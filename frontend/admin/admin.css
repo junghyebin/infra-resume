@@ -297,6 +297,33 @@ h2 {
   overflow-wrap: anywhere;
 }
 
+.item-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+/* flex로 바꾸면 기본 펼침 삼각형이 사라지므로 직접 표시 */
+.item-summary { list-style: none; }
+.item-summary::-webkit-details-marker { display: none; }
+.item-summary::before { content: "▸"; color: var(--muted); }
+.item-card[open] > .item-summary::before { content: "▾"; }
+
+.summary-thumb .thumb { width: 40px; height: 40px; border-radius: 6px; font-size: 0.5625rem; }
+.summary-thumb:empty { display: none; }
+.summary-text { min-width: 0; overflow-wrap: anywhere; }
+
+.summary-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #f1f3f5;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
 .item-body { padding: 4px 14px 14px; }
 
 .item-tools {

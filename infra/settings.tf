@@ -119,6 +119,11 @@ resource "aws_lambda_function" "settings_get" {
   }
 
   depends_on = [aws_cloudwatch_log_group.settings_get, aws_iam_role_policy.settings_get]
+
+  # 코드는 GitHub Actions(backend.yml)가 배포, Terraform은 설정·권한만 → 코드 차이는 무시
+  lifecycle {
+    ignore_changes = [filename, source_code_hash]
+  }
 }
 
 resource "aws_lambda_function" "settings_put" {
@@ -136,6 +141,11 @@ resource "aws_lambda_function" "settings_put" {
   }
 
   depends_on = [aws_cloudwatch_log_group.settings_put, aws_iam_role_policy.settings_put]
+
+  # 코드는 GitHub Actions(backend.yml)가 배포, Terraform은 설정·권한만 → 코드 차이는 무시
+  lifecycle {
+    ignore_changes = [filename, source_code_hash]
+  }
 }
 
 # ---------- 로그인 토큰 검사기 (Cognito) ----------

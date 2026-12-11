@@ -212,6 +212,11 @@ resource "aws_lambda_function" "content_get_admin" {
   }
 
   depends_on = [aws_cloudwatch_log_group.content_get_admin, aws_iam_role_policy.content_get_admin]
+
+  # 코드는 GitHub Actions(backend.yml)가 배포, Terraform은 설정·권한만 → 코드 차이는 무시
+  lifecycle {
+    ignore_changes = [filename, source_code_hash]
+  }
 }
 
 resource "aws_lambda_function" "content_put" {
@@ -232,6 +237,11 @@ resource "aws_lambda_function" "content_put" {
   }
 
   depends_on = [aws_cloudwatch_log_group.content_put, aws_iam_role_policy.content_put]
+
+  # 코드는 GitHub Actions(backend.yml)가 배포, Terraform은 설정·권한만 → 코드 차이는 무시
+  lifecycle {
+    ignore_changes = [filename, source_code_hash]
+  }
 }
 
 resource "aws_lambda_function" "uploads_presign" {
@@ -249,6 +259,11 @@ resource "aws_lambda_function" "uploads_presign" {
   }
 
   depends_on = [aws_cloudwatch_log_group.uploads_presign, aws_iam_role_policy.uploads_presign]
+
+  # 코드는 GitHub Actions(backend.yml)가 배포, Terraform은 설정·권한만 → 코드 차이는 무시
+  lifecycle {
+    ignore_changes = [filename, source_code_hash]
+  }
 }
 
 # ---------- API 연결 (모두 관리자 전용: 기존 JWT 검사기) ----------
