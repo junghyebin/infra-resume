@@ -49,8 +49,9 @@ resource "aws_cognito_user_pool_client" "admin_web" {
   allowed_oauth_scopes                 = ["openid", "email"]
   supported_identity_providers         = ["COGNITO"]
 
-  callback_urls = ["https://hyebinjung.com/admin/index.html"]
-  logout_urls   = ["https://hyebinjung.com/admin/index.html"]
+  # 폴더 주소(/admin/)로 전환 중: 확인이 끝나면 /admin/index.html 은 지울 예정
+  callback_urls = ["https://hyebinjung.com/admin/", "https://hyebinjung.com/admin/index.html"]
+  logout_urls   = ["https://hyebinjung.com/admin/", "https://hyebinjung.com/admin/index.html"]
 
   explicit_auth_flows           = ["ALLOW_REFRESH_TOKEN_AUTH"]
   prevent_user_existence_errors = "ENABLED"
@@ -75,5 +76,5 @@ output "cognito_client_id" {
 }
 
 output "cognito_login_url" {
-  value = "https://${aws_cognito_user_pool_domain.admin.domain}.auth.ap-northeast-2.amazoncognito.com/login?client_id=${aws_cognito_user_pool_client.admin_web.id}&response_type=code&scope=openid+email&redirect_uri=https://hyebinjung.com/admin/index.html"
+  value = "https://${aws_cognito_user_pool_domain.admin.domain}.auth.ap-northeast-2.amazoncognito.com/login?client_id=${aws_cognito_user_pool_client.admin_web.id}&response_type=code&scope=openid+email&redirect_uri=https://hyebinjung.com/admin/"
 }

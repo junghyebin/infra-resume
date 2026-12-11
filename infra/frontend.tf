@@ -87,6 +87,15 @@ resource "aws_cloudfront_origin_access_control" "site" {
   signing_protocol                  = "sigv4"
 }
 
+# ---------- 폴더 주소(/lab/, /admin/) → S3의 index.html, /index.html 주소는 폴더 주소로 301 ----------
+resource "aws_cloudfront_function" "rewrite" {
+  name    = "infra-resume-rewrite"
+  runtime = "cloudfront-js-2.0"
+  comment = "folder URLs: /x/ -> /x/index.html, /x and /x/index.html -> 301 /x/"
+  publish = true
+  code    = file("${path.module}/functions/rewrite.js")
+}
+
 resource "aws_cloudfront_distribution" "site" {
   enabled             = true
   is_ipv6_enabled     = true
@@ -108,6 +117,11 @@ resource "aws_cloudfront_distribution" "site" {
     cached_methods         = ["GET", "HEAD"]
     compress               = true
     cache_policy_id        = data.aws_cloudfront_cache_policy.optimized.id
+
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.rewrite.arn
+    }
   }
 
   restrictions {

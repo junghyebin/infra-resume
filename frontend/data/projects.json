@@ -15,7 +15,7 @@
       "**보안:** SPF로 위조 메일 550 거부, DMZ → 내부 접근 가능 포트 4개 → 0개"
     ],
     "featured": false,
-    "detail": "lab/index.html",
+    "detail": "lab/",
     "color": 2
   },
   {
@@ -44,7 +44,7 @@
     "link": [
       { "label": "GitHub", "href": "https://github.com/junghyebin/infra-resume", "icon": "github" }
     ],
-    "detail": "crc/index.html",
+    "detail": "crc/",
     "featured": true,
     "color": 1
   },
@@ -73,7 +73,7 @@
       { "label": "CI/CD 시연 영상", "href": "https://youtu.be/j-Qwlk8F5x4", "icon": "video" }
     ],
     "featured": false,
-    "detail": "minwon/index.html",
+    "detail": "minwon/",
     "color": 5
   },
   {
@@ -100,7 +100,7 @@
       { "label": "시연 영상", "href": "https://youtu.be/CXpMm-mIyaY", "icon": "video" }
     ],
     "featured": false,
-    "detail": "hackathon/index.html",
+    "detail": "hackathon/",
     "color": 4
   },
   {
@@ -127,7 +127,7 @@
       { "label": "시연 영상", "href": "https://youtu.be/9dFDZbt7a9o", "icon": "video" }
     ],
     "featured": false,
-    "detail": "ha/index.html",
+    "detail": "ha/",
     "color": 3
   }
 ]

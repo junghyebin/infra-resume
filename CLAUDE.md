@@ -16,7 +16,7 @@
   - `data/*.json`과 함께 기다리고, 1.5초 안에 응답 없음·실패 → 기본값 `{"hiddenProjects": [], "christmasTheme": true}`
   - 결과는 `window.siteData`가 넘겨주는 `data.settings`. 숨긴 프로젝트는 로더에서 `data.projects`에서 빼 둠 → 카드·로드맵·칩 빈 원·At a glance·Now·Featured·팝업에 한꺼번에 반영 (각 화면 코드에서 따로 거르지 말 것)
   - `#projects/<숨긴 id>`로 들어오면 팝업 없이 `#projects`. 모두 숨기면 "곧 새 프로젝트로 찾아올게요" 문구 (`EMPTY_PROJECTS`)
-- `frontend/admin/` (관리자 전용 설정 페이지): Cognito Authorization Code + PKCE 로그인, 토큰은 sessionStorage만(refresh_token 저장 안 함), `PUT /settings`로 저장. 리다이렉트 주소는 `https://hyebinjung.com/admin/index.html` (`infra/auth.tf`와 일치). 외부 데이터는 textContent로만, CSP·noindex 메타 유지. 푸터 방문자 수 앞의 작은 "Admin" 링크로 연결
+- `frontend/admin/` (관리자 전용 설정 페이지): Cognito Authorization Code + PKCE 로그인, 토큰은 sessionStorage만(refresh_token 저장 안 함), `PUT /settings`로 저장. 리다이렉트 주소는 `https://hyebinjung.com/admin/` (`infra/auth.tf`와 일치, 전환 중이라 Cognito에는 예전 `/admin/index.html`도 남아 있음 → 확인 후 삭제 예정). 외부 데이터는 textContent로만, CSP·noindex 메타 유지. 푸터 방문자 수 앞의 작은 "Admin" 링크로 연결
 - `frontend/lab/`, `frontend/hackathon/` (프로젝트 상세 페이지: 단독으로도 열리고, 팝업이 `main`을 가져와 보여줌. 삭제 금지)
 
 ## 2. Design Concept & Layout Strategy
@@ -84,4 +84,7 @@
 - 모바일 375px 폭에서 가로 스크롤 없이 표시
 - `script.js`의 방문자 수 카운터(`API_URL`, fetch 로직)는 다른 코드와 독립적으로 유지하고, 페이지를 처음 열 때 **한 번만** 호출 (화면 전환 때 호출 금지)
 - CSS·JS를 고치면 `index.html`의 `?v=날짜` 버전을 올릴 것 (브라우저가 예전 파일을 캐시해 새 기능이 안 보이는 문제 방지)
+- **폴더 주소:** 주소창에 `index.html`이 보이지 않게 폴더 주소(`/lab/`, `/admin/`)만 사용. 사이트 안 링크·`projects.json`의 `detail`도 `"lab/"`처럼 폴더 주소로 (`index.html` 직접 링크 금지)
+  - CloudFront Function `infra/functions/rewrite.js`(viewer-request, `infra/frontend.tf`): `/`로 끝나면 S3에 `index.html` 붙여 요청, `/x`(마지막 부분에 점 없음)와 `/x/index.html`은 `/x/`로 301(쿼리스트링 유지), 확장자 있는 파일·루트 `/`·`/content/`·`/data/`·`/uploads/`는 그대로
+  - 새 하위 페이지는 `frontend/<폴더>/index.html`로 만들면 자동으로 `/<폴더>/` 주소가 됨
 - 배포: `main`에 push하면 GitHub Actions(`.github/workflows/frontend.yml`)가 `frontend/`를 S3에 sync하고 CloudFront 캐시를 무효화. 새 파일은 반드시 `frontend/` 안에

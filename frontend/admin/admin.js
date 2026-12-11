@@ -13,7 +13,7 @@
   const CONFIG = {
     cognitoDomain: "https://hyebinjung-admin.auth.ap-northeast-2.amazoncognito.com",
     clientId: "nnsd7viu2q752ceregmsqsa18",
-    redirectUri: "https://hyebinjung.com/admin/index.html",
+    redirectUri: "https://hyebinjung.com/admin/",
     scope: "openid email",
     settingsUrl: "https://7ahtg8jg9d.execute-api.ap-northeast-2.amazonaws.com/settings",
     projectsUrl: "/data/projects.json",
