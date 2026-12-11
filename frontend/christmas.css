@@ -402,6 +402,78 @@ body.theme-christmas .hero-village {
 .v-door { fill: var(--door); }
 .v-window { fill: var(--window); filter: var(--window-filter); }
 
+/* ----- About Me 화면 전체 배경 (크리스마스 + About Me 화면일 때만) -----
+   딥 그린 배경 + 맨 위 가랜드·전구 + 맨 아래 눈 덮인 마을, 히어로는 카드 틀 없이 배경 위에 바로.
+   JS가 꺼져 있으면(모든 화면이 세로로 보임) 적용하지 않고 히어로 카드 안 그린 배경만 유지 */
+body.theme-christmas .home-deco {
+  display: none;
+}
+
+html.js-routing body.theme-christmas .content:has(> #home:not([hidden])) {
+  background:
+    radial-gradient(70% 420px at 60% 0%, rgba(255, 236, 190, 0.09), transparent 70%),
+    var(--hero-bg);
+}
+
+html.js-routing body.theme-christmas .content:has(> #home:not([hidden])) .home-deco {
+  display: block;
+}
+
+/* 가랜드: 본문 영역 맨 위 전체 폭 (사이드바 아래로 들어가는 부분은 가려짐) */
+html.js-routing body.theme-christmas .content > .hero-garland {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: auto;
+  max-width: none;
+  margin: 0;
+}
+
+/* 마을: 본문 영역 맨 아래 전체 폭, 푸터는 눈 덮인 땅 위에 */
+html.js-routing body.theme-christmas .content > .hero-village {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+html.js-routing body.theme-christmas .content > .hero-village svg {
+  height: clamp(120px, 21vw, 260px);
+}
+
+html.js-routing body.theme-christmas .content:has(> #home:not([hidden])) > #home {
+  position: relative;
+  z-index: 1;
+  padding-bottom: calc(clamp(120px, 21vw, 260px) - 80px);
+}
+
+html.js-routing body.theme-christmas .content:has(> #home:not([hidden])) > .footer {
+  position: relative;
+  z-index: 1;
+  border-top: 0;
+  color: #3f4d46;
+}
+
+/* 히어로: 카드 틀 없이 그린 배경 위에 바로 (글자색은 그대로 크림) */
+html.js-routing body.theme-christmas #home .hero-card {
+  justify-content: center;
+  padding: 24px 0 12px;
+  overflow: visible;
+  background: none;
+}
+
+/* 오너먼트: 맨 위 가랜드에서 실로 늘어뜨림 */
+html.js-routing body.theme-christmas #home .hero-ornaments {
+  top: -96px;
+  right: 24px;
+}
+
 /* =========================================================
    3) 토글 버튼 (이 파일이 연결돼 있으면 테마가 꺼져 있어도 항상 보임)
    ========================================================= */
@@ -496,6 +568,18 @@ body.theme-christmas .theme-toggle-state {
   }
 }
 
+/* 모바일: 히어로 글자가 오너먼트와 겹치지 않게 위쪽 여백 */
+@media (max-width: 640px) {
+  html.js-routing body.theme-christmas #home .hero-card {
+    padding-top: 40px;
+  }
+
+  html.js-routing body.theme-christmas #home .hero-ornaments {
+    top: -76px;
+    right: 4px;
+  }
+}
+
 /* =========================================================
    5) 움직임 줄이기: 전구 깜빡임 정지(켜진 상태 고정), 눈은 script.js가 정지 화면만
    ========================================================= */
@@ -546,29 +630,23 @@ body.theme-christmas .journey .jr-item::after {
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 .5Q13.2 10.8 23.5 12 13.2 13.2 12 23.5 10.8 13.2.5 12 10.8 10.8 12 .5z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
-/* 일정표: 막대 시작점에 막대 색 트리 오너먼트 (둥근 볼 + 하이라이트 + 골드 고리) */
+/* 일정표: 막대 시작점에 작은 크리스마스트리 (층진 솔잎 + 눈 + 오너먼트 + 골드 별, 막대 위에 서 있음) */
 body.theme-christmas .rm-bar::before {
-  left: -4px;
-  width: 18px;
-  height: 18px;
+  left: -15px;
+  top: auto;
+  bottom: -4px;
+  width: 32px;
+  height: 40px;
   border: 0;
-  background:
-    radial-gradient(circle at 34% 32%, rgba(255, 255, 255, 0.7) 0 1.6px, rgba(255, 255, 255, 0) 3.2px),
-    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.14)),
-    var(--bar);
-  box-shadow: 0 0 0 2.5px var(--bg), 0 3px 8px -2px rgba(0, 0, 0, 0.3);
+  border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 30'%3E %3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%233f8063'/%3E%3Cstop offset='.55' stop-color='%232a6249'/%3E%3Cstop offset='1' stop-color='%231d4a37'/%3E%3C/linearGradient%3E%3C/defs%3E %3Crect x='10.6' y='24' width='2.8' height='4.5' rx='.8' fill='%237a5638'/%3E %3Cpath d='M12 13.5C10 16.4 6.6 19.6 2.6 22.6c1.2.9 3 .4 4.2 1 1.5.7 3.3.2 5.2.6 1.9-.4 3.7.1 5.2-.6 1.2-.6 3 -.1 4.2-1-4-3-7.4-6.2-9.4-9.1z' fill='url(%23g)'/%3E %3Cpath d='M12 8.6c-1.7 2.6-4.3 5.1-7.2 7.5 1 .8 2.4.3 3.4.8 1.2.6 2.5.2 3.8.5 1.3-.3 2.6.1 3.8-.5 1-.5 2.4 0 3.4-.8-2.9-2.4-5.5-4.9-7.2-7.5z' fill='url(%23g)'/%3E %3Cpath d='M12 4.4c-1.3 2-3.2 3.9-5.3 5.7.8.6 1.8.3 2.6.6.9.4 1.8.1 2.7.3.9-.2 1.8.1 2.7-.3.8-.3 1.8 0 2.6-.6-2.1-1.8-4-3.7-5.3-5.7z' fill='url(%23g)'/%3E %3Cpath d='M4.6 22.4c1.1.6 2.4.3 3.4.7 1.3.5 2.6.1 4 .4M14.2 23.4c1.2-.3 2.3.1 3.4-.5' stroke='%23fff' stroke-width='1.1' stroke-linecap='round' fill='none' opacity='.9'/%3E %3Cpath d='M6.5 16.4c.9.5 1.9.2 2.8.6M13.4 17.3c1-.3 1.9 0 2.9-.5' stroke='%23fff' stroke-width='1' stroke-linecap='round' fill='none' opacity='.85'/%3E %3Ccircle cx='9' cy='20.3' r='1.05' fill='%23d4554b'/%3E%3Ccircle cx='15.4' cy='19.6' r='1' fill='%23f0c977'/%3E%3Ccircle cx='12.6' cy='14.6' r='.95' fill='%23d4554b'/%3E%3Ccircle cx='10.2' cy='11.2' r='.85' fill='%23f0c977'/%3E %3Cpath d='M12 .6l1.05 2.15 2.35.33-1.7 1.65.4 2.35L12 6l-2.1 1.08.4-2.35-1.7-1.65 2.35-.33z' fill='%23e9bd5c'/%3E %3C/svg%3E") center bottom / contain no-repeat;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.18));
+  transform: none;
 }
 
-body.theme-christmas .rm-bar::after {
-  content: "";
-  position: absolute;
-  left: 2px;
-  top: calc(50% - 13px);
-  width: 6px;
-  height: 4px;
-  border-radius: 1.5px 1.5px 0.5px 0.5px;
-  background: var(--gold);
-  box-shadow: 0 0 0 1.5px var(--bg);
+/* 트리가 제목 옆에 서도록 제목을 트리 폭만큼 오른쪽으로 */
+body.theme-christmas .rm-label {
+  padding-left: 22px;
 }
 
 /* Journey: 종류 색 별, 경력은 조금 크게 (점 12px 자리의 가운데에 맞춤, 세로 갈래가 선과 겹침) */

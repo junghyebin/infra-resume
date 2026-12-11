@@ -518,12 +518,13 @@ h1, h2, h3, h4 {
 }
 
 /* 글자 계층: 이름 > 직무 > 본문 > 보조 문구 */
+/* 이름: 본문과 같은 Noto Sans KR 굵게 (반듯한 고딕) */
 .hero h1 {
-  font-family: var(--display);
+  font-family: var(--font);
   font-size: clamp(2.1rem, 4.2vw, 2.9rem);
   font-weight: 700;
   line-height: 1.2;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
 .en-name {
@@ -634,6 +635,30 @@ h1, h2, h3, h4 {
 .glance span {
   color: var(--muted);
   font-size: 0.85rem;
+}
+
+/* 프로젝트 이름 목록: 한 줄에 하나씩, 앞에 "-" */
+.glance-list {
+  flex-basis: 100%;
+  display: grid;
+  gap: 3px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.glance-list li {
+  position: relative;
+  padding-left: 13px;
+}
+
+.glance-list li::before {
+  content: "-";
+  position: absolute;
+  left: 0;
 }
 
 /* 실무 경력은 가장 크게 */

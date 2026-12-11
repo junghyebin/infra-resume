@@ -22,9 +22,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@600;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap">
-    <link rel="stylesheet" href="style.css?v=20261211c">
+    <link rel="stylesheet" href="style.css?v=20261211d">
     <!-- 크리스마스 시즌 테마: 끄려면 아래 줄과 body의 theme-christmas 클래스를 지우세요 -->
-    <link rel="stylesheet" href="christmas.css?v=20261211f">
+    <link rel="stylesheet" href="christmas.css?v=20261211i">
     <title>정혜빈 | IT Infrastructure &amp; Security Engineer</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -78,23 +78,6 @@
 
                 <!-- 히어로 -->
                 <article class="card hero-card bento-hero">
-                    <!-- [XMAS] 솔잎 가랜드 + 꼬마전구 (카드 윗변을 따라 늘어짐, 전구 위치는 곡선 위의 점) -->
-                    <div class="xmas-only hero-garland" aria-hidden="true">
-                        <svg class="garland-rope" viewBox="0 0 100 20" preserveAspectRatio="none" focusable="false">
-                            <path class="rope-base" d="M0 1 Q25 21 50 1 Q75 21 100 1" vector-effect="non-scaling-stroke"/>
-                            <path class="rope-needles" d="M0 1 Q25 21 50 1 Q75 21 100 1" vector-effect="non-scaling-stroke"/>
-                            <path class="rope-light" d="M0 1 Q25 21 50 1 Q75 21 100 1" vector-effect="non-scaling-stroke"/>
-                        </svg>
-                        <span class="bulb" style="--x:7%;--y:17px;--d:3.1s;--delay:-0.4s"></span>
-                        <span class="bulb bulb-extra" style="--x:16%;--y:27px;--d:2.4s;--delay:-1.7s"></span>
-                        <span class="bulb" style="--x:25%;--y:30px;--d:3.7s;--delay:-0.9s"></span>
-                        <span class="bulb bulb-extra" style="--x:34%;--y:27px;--d:2.8s;--delay:-2.3s"></span>
-                        <span class="bulb" style="--x:43%;--y:17px;--d:3.4s;--delay:-1.1s"></span>
-                        <span class="bulb" style="--x:57%;--y:17px;--d:2.6s;--delay:-0.2s"></span>
-                        <span class="bulb bulb-extra" style="--x:66%;--y:27px;--d:3.9s;--delay:-2.9s"></span>
-                        <span class="bulb" style="--x:75%;--y:30px;--d:2.2s;--delay:-1.3s"></span>
-                        <span class="bulb bulb-extra" style="--x:84%;--y:27px;--d:3.3s;--delay:-0.6s"></span>
-                    </div>
                     <!-- [XMAS] 손그림 오너먼트 3개 (크림색 둥근 선, 실에 매달림) -->
                     <div class="xmas-only hero-ornaments" aria-hidden="true">
                         <svg viewBox="0 0 150 170" focusable="false">
@@ -143,67 +126,6 @@
                             <!-- <li><a class="btn" href="https://bini94-tech.tistory.com" target="_blank" rel="noopener">Tistory ↗</a></li> -->
                         </ul>
 
-                    </div>
-                    <!-- [XMAS] 눈 덮인 겨울 마을 (뒤 흐린 솔숲 → 집 → 눈 덮인 땅, 외곽선 없는 플랫, 원근은 색의 진하기) -->
-                    <div class="xmas-only hero-village" aria-hidden="true">
-                        <svg viewBox="0 0 800 190" preserveAspectRatio="xMidYMax slice" focusable="false">
-                            <defs>
-                                <filter id="v-glow" x="-150%" y="-150%" width="400%" height="400%">
-                                    <feGaussianBlur stdDeviation="3" result="b"/>
-                                    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-                                </filter>
-                                <filter id="v-glow-strong" x="-200%" y="-200%" width="500%" height="500%">
-                                    <feGaussianBlur stdDeviation="6" result="b"/>
-                                    <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-                                </filter>
-                            </defs>
-                            <g class="v-far">
-                                <path d="M0 120 L18 78 L36 120 Z M28 120 L50 64 L72 120 Z M64 120 L82 84 L100 120 Z M118 120 L140 70 L162 120 Z M150 120 L168 88 L186 120 Z M232 120 L254 66 L276 120 Z M268 120 L286 86 L304 120 Z M364 120 L384 74 L404 120 Z M430 120 L452 62 L474 120 Z M468 120 L486 86 L504 120 Z M548 120 L568 72 L588 120 Z M626 120 L648 66 L670 120 Z M662 120 L680 88 L698 120 Z M724 120 L746 70 L768 120 Z M760 120 L780 84 L800 120 Z"/>
-                            </g>
-                            <path class="v-hill" d="M0 132 C120 112 240 126 360 118 C480 110 600 128 800 116 L800 190 L0 190 Z"/>
-                            <g class="v-mid">
-                                <path d="M40 148 L66 84 L92 148 Z M70 148 L90 104 L110 148 Z M690 148 L716 80 L742 148 Z M722 148 L744 102 L766 148 Z"/>
-                                <path class="v-detail" d="M300 140 L318 100 L336 140 Z M516 140 L536 96 L556 140 Z"/>
-                            </g>
-                            <!-- 집 1 -->
-                            <g class="v-detail">
-                                <rect class="v-wall-cream" x="150" y="118" width="58" height="40"/>
-                                <path class="v-roof" d="M142 122 L179 92 L216 122 Z"/>
-                                <path class="v-snow" d="M140 123 C150 112 166 98 179 90 C192 98 208 112 218 123 C212 126 206 120 200 123 C194 126 188 119 181 122 C174 125 168 119 161 122 C154 125 148 119 140 123 Z"/>
-                                <rect class="v-window" x="160" y="130" width="12" height="12" rx="2"/>
-                                <rect class="v-window" x="186" y="130" width="12" height="12" rx="2"/>
-                            </g>
-                            <!-- 집 2 (큰 집) -->
-                            <rect class="v-wall-red" x="252" y="104" width="92" height="56"/>
-                            <path class="v-roof-dark" d="M240 108 L298 66 L356 108 Z"/>
-                            <rect class="v-roof-dark" x="320" y="70" width="12" height="24"/>
-                            <path class="v-snow" d="M318 72 C322 66 330 66 334 72 Z"/>
-                            <path class="v-snow" d="M237 110 C252 96 276 78 298 63 C320 78 344 96 359 110 C352 114 344 107 336 111 C328 115 320 106 311 110 C302 114 294 106 285 110 C276 114 268 106 259 110 C251 114 244 106 237 110 Z"/>
-                            <rect class="v-window" x="266" y="118" width="16" height="16" rx="2"/>
-                            <rect class="v-window" x="314" y="118" width="16" height="16" rx="2"/>
-                            <rect class="v-door" x="290" y="130" width="16" height="30" rx="7"/>
-                            <circle class="v-window" cx="298" cy="92" r="6"/>
-                            <!-- 집 3 -->
-                            <rect class="v-wall-cream" x="418" y="112" width="70" height="48"/>
-                            <path class="v-roof" d="M408 116 L453 82 L498 116 Z"/>
-                            <path class="v-snow" d="M405 118 C418 106 436 92 453 79 C470 92 488 106 501 118 C494 121 488 115 480 118 C472 121 466 114 458 117 C450 120 444 114 436 117 C428 120 420 114 412 117 C409 118 407 118 405 118 Z"/>
-                            <rect class="v-window" x="428" y="124" width="14" height="14" rx="2"/>
-                            <rect class="v-window" x="464" y="124" width="14" height="14" rx="2"/>
-                            <rect class="v-door" x="446" y="136" width="13" height="24" rx="6"/>
-                            <!-- 집 4 -->
-                            <g class="v-detail">
-                                <rect class="v-wall-red" x="566" y="122" width="52" height="38"/>
-                                <path class="v-roof-dark" d="M558 126 L592 98 L626 126 Z"/>
-                                <path class="v-snow" d="M556 127 C566 116 580 104 592 96 C604 104 618 116 628 127 C622 130 616 124 610 127 C604 130 598 124 592 127 C586 130 580 124 574 127 C568 130 562 124 556 127 Z"/>
-                                <rect class="v-window" x="575" y="134" width="11" height="11" rx="2"/>
-                                <rect class="v-window" x="598" y="134" width="11" height="11" rx="2"/>
-                            </g>
-                            <!-- 맨 앞 눈 덮인 땅 + 앞쪽 작은 나무 -->
-                            <path class="v-ground" d="M0 158 C90 148 180 162 300 156 C420 150 540 164 660 154 C720 150 760 154 800 152 L800 190 L0 190 Z"/>
-                            <path class="v-near" d="M210 166 L226 128 L242 166 Z M520 168 L538 124 L556 168 Z"/>
-                            <path class="v-snow" d="M218 146 L226 130 L234 146 C230 143 222 143 218 146 Z M528 146 L538 126 L548 146 C543 143 533 143 528 146 Z"/>
-                            <path class="v-ground-front" d="M0 172 C120 164 260 176 400 170 C540 164 660 176 800 168 L800 190 L0 190 Z"/>
-                        </svg>
                     </div>
                 </article>
 
@@ -371,6 +293,85 @@
             </div>
         </section>
 
+        <!-- [XMAS] About Me 화면 배경 장식 (크리스마스 + About Me일 때만 보임) -->
+        <!-- [XMAS] 솔잎 가랜드 + 꼬마전구 (About Me 화면 맨 위를 따라 늘어짐, 전구 위치는 곡선 위의 점) -->
+        <div class="xmas-only home-deco hero-garland" aria-hidden="true">
+            <svg class="garland-rope" viewBox="0 0 100 20" preserveAspectRatio="none" focusable="false">
+                <path class="rope-base" d="M0 1 Q25 21 50 1 Q75 21 100 1" vector-effect="non-scaling-stroke"/>
+                <path class="rope-needles" d="M0 1 Q25 21 50 1 Q75 21 100 1" vector-effect="non-scaling-stroke"/>
+                <path class="rope-light" d="M0 1 Q25 21 50 1 Q75 21 100 1" vector-effect="non-scaling-stroke"/>
+            </svg>
+            <span class="bulb" style="--x:7%;--y:17px;--d:3.1s;--delay:-0.4s"></span>
+            <span class="bulb bulb-extra" style="--x:16%;--y:27px;--d:2.4s;--delay:-1.7s"></span>
+            <span class="bulb" style="--x:25%;--y:30px;--d:3.7s;--delay:-0.9s"></span>
+            <span class="bulb bulb-extra" style="--x:34%;--y:27px;--d:2.8s;--delay:-2.3s"></span>
+            <span class="bulb" style="--x:43%;--y:17px;--d:3.4s;--delay:-1.1s"></span>
+            <span class="bulb" style="--x:57%;--y:17px;--d:2.6s;--delay:-0.2s"></span>
+            <span class="bulb bulb-extra" style="--x:66%;--y:27px;--d:3.9s;--delay:-2.9s"></span>
+            <span class="bulb" style="--x:75%;--y:30px;--d:2.2s;--delay:-1.3s"></span>
+            <span class="bulb bulb-extra" style="--x:84%;--y:27px;--d:3.3s;--delay:-0.6s"></span>
+        </div>
+        <!-- [XMAS] About Me 화면 맨 아래 눈 덮인 겨울 마을 (뒤 흐린 솔숲 → 집 → 눈 덮인 땅, 외곽선 없는 플랫, 원근은 색의 진하기) -->
+        <div class="xmas-only home-deco hero-village" aria-hidden="true">
+            <svg viewBox="0 0 800 190" preserveAspectRatio="xMidYMax slice" focusable="false">
+                <defs>
+                    <filter id="v-glow" x="-150%" y="-150%" width="400%" height="400%">
+                        <feGaussianBlur stdDeviation="3" result="b"/>
+                        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                    </filter>
+                    <filter id="v-glow-strong" x="-200%" y="-200%" width="500%" height="500%">
+                        <feGaussianBlur stdDeviation="6" result="b"/>
+                        <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                    </filter>
+                </defs>
+                <g class="v-far">
+                    <path d="M0 120 L18 78 L36 120 Z M28 120 L50 64 L72 120 Z M64 120 L82 84 L100 120 Z M118 120 L140 70 L162 120 Z M150 120 L168 88 L186 120 Z M232 120 L254 66 L276 120 Z M268 120 L286 86 L304 120 Z M364 120 L384 74 L404 120 Z M430 120 L452 62 L474 120 Z M468 120 L486 86 L504 120 Z M548 120 L568 72 L588 120 Z M626 120 L648 66 L670 120 Z M662 120 L680 88 L698 120 Z M724 120 L746 70 L768 120 Z M760 120 L780 84 L800 120 Z"/>
+                </g>
+                <path class="v-hill" d="M0 132 C120 112 240 126 360 118 C480 110 600 128 800 116 L800 190 L0 190 Z"/>
+                <g class="v-mid">
+                    <path d="M40 148 L66 84 L92 148 Z M70 148 L90 104 L110 148 Z M690 148 L716 80 L742 148 Z M722 148 L744 102 L766 148 Z"/>
+                    <path class="v-detail" d="M300 140 L318 100 L336 140 Z M516 140 L536 96 L556 140 Z"/>
+                </g>
+                <!-- 집 1 -->
+                <g class="v-detail">
+                    <rect class="v-wall-cream" x="150" y="118" width="58" height="40"/>
+                    <path class="v-roof" d="M142 122 L179 92 L216 122 Z"/>
+                    <path class="v-snow" d="M140 123 C150 112 166 98 179 90 C192 98 208 112 218 123 C212 126 206 120 200 123 C194 126 188 119 181 122 C174 125 168 119 161 122 C154 125 148 119 140 123 Z"/>
+                    <rect class="v-window" x="160" y="130" width="12" height="12" rx="2"/>
+                    <rect class="v-window" x="186" y="130" width="12" height="12" rx="2"/>
+                </g>
+                <!-- 집 2 (큰 집) -->
+                <rect class="v-wall-red" x="252" y="104" width="92" height="56"/>
+                <path class="v-roof-dark" d="M240 108 L298 66 L356 108 Z"/>
+                <rect class="v-roof-dark" x="320" y="70" width="12" height="24"/>
+                <path class="v-snow" d="M318 72 C322 66 330 66 334 72 Z"/>
+                <path class="v-snow" d="M237 110 C252 96 276 78 298 63 C320 78 344 96 359 110 C352 114 344 107 336 111 C328 115 320 106 311 110 C302 114 294 106 285 110 C276 114 268 106 259 110 C251 114 244 106 237 110 Z"/>
+                <rect class="v-window" x="266" y="118" width="16" height="16" rx="2"/>
+                <rect class="v-window" x="314" y="118" width="16" height="16" rx="2"/>
+                <rect class="v-door" x="290" y="130" width="16" height="30" rx="7"/>
+                <circle class="v-window" cx="298" cy="92" r="6"/>
+                <!-- 집 3 -->
+                <rect class="v-wall-cream" x="418" y="112" width="70" height="48"/>
+                <path class="v-roof" d="M408 116 L453 82 L498 116 Z"/>
+                <path class="v-snow" d="M405 118 C418 106 436 92 453 79 C470 92 488 106 501 118 C494 121 488 115 480 118 C472 121 466 114 458 117 C450 120 444 114 436 117 C428 120 420 114 412 117 C409 118 407 118 405 118 Z"/>
+                <rect class="v-window" x="428" y="124" width="14" height="14" rx="2"/>
+                <rect class="v-window" x="464" y="124" width="14" height="14" rx="2"/>
+                <rect class="v-door" x="446" y="136" width="13" height="24" rx="6"/>
+                <!-- 집 4 -->
+                <g class="v-detail">
+                    <rect class="v-wall-red" x="566" y="122" width="52" height="38"/>
+                    <path class="v-roof-dark" d="M558 126 L592 98 L626 126 Z"/>
+                    <path class="v-snow" d="M556 127 C566 116 580 104 592 96 C604 104 618 116 628 127 C622 130 616 124 610 127 C604 130 598 124 592 127 C586 130 580 124 574 127 C568 130 562 124 556 127 Z"/>
+                    <rect class="v-window" x="575" y="134" width="11" height="11" rx="2"/>
+                    <rect class="v-window" x="598" y="134" width="11" height="11" rx="2"/>
+                </g>
+                <!-- 맨 앞 눈 덮인 땅 + 앞쪽 작은 나무 -->
+                <path class="v-ground" d="M0 158 C90 148 180 162 300 156 C420 150 540 164 660 154 C720 150 760 154 800 152 L800 190 L0 190 Z"/>
+                <path class="v-near" d="M210 166 L226 128 L242 166 Z M520 168 L538 124 L556 168 Z"/>
+                <path class="v-snow" d="M218 146 L226 130 L234 146 C230 143 222 143 218 146 Z M528 146 L538 126 L548 146 C543 143 533 143 528 146 Z"/>
+                <path class="v-ground-front" d="M0 172 C120 164 260 176 400 170 C540 164 660 176 800 168 L800 190 L0 190 Z"/>
+            </svg>
+        </div>
         <footer class="footer">
             <p>© 2026 Jung Hyebin</p>
             <p>방문자 수 <span id="visitor-count">-</span></p>
@@ -407,7 +408,7 @@
         </div>
     </dialog>
 
-    <script src="script.js?v=20261211b"></script>
+    <script src="script.js?v=20261211c"></script>
 
 </body>
 

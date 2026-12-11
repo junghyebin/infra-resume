@@ -21,7 +21,7 @@
   - 태블릿(1100px 이하) 2열, 모바일(640px 이하) 1열, 375px에서 가로 스크롤 없음
 - **About Me(Home) 벤토 그리드 (6칸):** 히어로(4칸) | At a glance(2칸) / About(4칸) | Now(2칸) / "이 사이트는 이렇게 동작해요"(전체 폭) / Tech Stack · Featured Project · Latest Post(각 2칸)
   - 히어로: MERRY CHRISTMAS·이름·직무·한 줄 소개·Email/LinkedIn/GitHub + 장식만 (수강 중 배지·About 문단 없음)
-  - At a glance (데이터에서 자동 계산): 실무 경력 = 정규직 경력 개월 합(가장 크게), 프로젝트 수·이름, 자격증(취득 + "준비 중"). 근거 없는 숫자 금지
+  - At a glance (데이터에서 자동 계산): 실무 경력 = 정규직 경력 개월 합(가장 크게), 프로젝트 수·이름(한 줄에 하나씩 "-" 목록), 자격증(취득 + "준비 중"). 근거 없는 숫자 금지
   - Now (자동): `end`가 null인 교육·프로젝트 + "준비 중" 자격증
   - 사이트 구성도: HTML/CSS 흐름(페이지·방문자 수는 Terraform 점선 틀 안, 배포 줄) + 방문자 수. 방문자 수는 푸터 `#visitor-count` 값을 MutationObserver로 복사(API 추가 호출 금지)
   - Tech Stack은 `skills.json`의 `highlight` 순서대로, Featured는 `featured: true` 중 시작이 가장 최근인 프로젝트(누르면 팝업)
@@ -29,11 +29,13 @@
   - 태블릿·모바일 순서: 히어로 → At a glance → Now → About → 사이트 구성도 → 나머지
 - **다른 화면:** Journey 통합 타임라인(왼쪽 기간·오른쪽 카드), Projects 기술 필터 + 로드맵 + 카드 목록, Blog 2~3열
 - **기본 테마(크리스마스 OFF):** 흰 바탕 `#ffffff`, 흰 카드, 중립 회색 테두리 `#e6e8eb`, 포인트 소나무 그린 `#1f5f46` 하나 (누런 웜톤 금지)
-- **타이포:** 단정하고 각진 글꼴만 (귀여운·손글씨 글꼴 금지). 본문 Noto Sans KR(400·500·700), 이름·섹션 제목·숫자 IBM Plex Sans KR(600·700), "MERRY CHRISTMAS"는 자간 넓은 대문자. 모두 Google Fonts, 실패 시 시스템 글꼴
+- **타이포:** 단정하고 각진 글꼴만 (귀여운·손글씨 글꼴 금지). 본문·이름 Noto Sans KR(400·500·700), 섹션 제목·숫자 IBM Plex Sans KR(600·700), "MERRY CHRISTMAS"는 자간 넓은 대문자. 모두 Google Fonts, 실패 시 시스템 글꼴
 - **밤 자동 다크 모드:** 방문자 기기 시간 19시~7시면 `<html data-theme="night">`
   - 시간대는 `index.html`의 `<html data-night-start="19" data-night-end="7">` 한 곳에서만 수정
   - `<head>` 인라인 스크립트가 첫 화면 전에 판정, `script.js`가 5분마다·탭 복귀 시 다시 확인. 색은 전부 CSS 변수
-- **크리스마스 시즌 테마 (`christmas.css`, `<body class="theme-christmas">`):** "한 장의 연말 카드" — 장식은 소개 화면 히어로 카드 한 곳에만 크게
+- **크리스마스 시즌 테마 (`christmas.css`, `<body class="theme-christmas">`):** "한 장의 연말 카드" — 장식은 About Me 화면에만 크게
+  - About Me 화면 배경: 본문 영역 전체를 딥 그린으로, 맨 위 가랜드·전구, 맨 아래 눈 덮인 마을(푸터는 눈밭 위), 히어로는 카드 틀 없이 배경 위에. 다른 화면은 흰 바탕 그대로 (`.content:has(> #home:not([hidden]))`, JS 꺼지면 히어로 카드 안 그린 배경만)
+  - 로드맵 막대 시작점은 작은 크리스마스트리(제목은 트리 폭만큼 오른쪽), Journey 점은 네 갈래 별
   - 히어로 카드: 딥 그린 `#1F4D3A`(밤 `#163A2C`) 배경에 흰/크림 글자, 직무는 골드 `#E2B861`
   - 카드 윗변 얇은 솔잎 가랜드 + 작은 꼬마전구(부드러운 웜 화이트, 2~4초 불규칙 반짝, 모바일 개수 감소)
   - 오른쪽 위 손그림 오너먼트 3개(크림색 둥근 선, 줄무늬·물방울 무늬), "MERRY CHRISTMAS" 대문자 문구 + 작은 골드 반짝이

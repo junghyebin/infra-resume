@@ -1340,8 +1340,11 @@ const site = {
     }
 
     if (projects) {
-      glance(projEl, String(projects.length),
-        projects.map(function (p) { return p.short || p.title; }).join(" · "));
+      glance(projEl, String(projects.length));
+      // 프로젝트 이름은 한 줄에 하나씩 "-" 목록으로
+      const list = el("ul", "glance-list");
+      projects.forEach(function (p) { list.appendChild(el("li", "", p.short || p.title)); });
+      if (projEl && projects.length) projEl.appendChild(list);
     } else {
       glance(projEl, "-", FAIL);
     }
