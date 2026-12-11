@@ -30,7 +30,7 @@ jobs:
           aws-region: ap-northeast-2
 
       - name: Sync files to S3
-        run: aws s3 sync frontend/ s3://infra-resume-junghyebin --delete --exclude "README.md"
+        run: aws s3 sync frontend/ s3://infra-resume-junghyebin --delete --exclude "README.md" --exclude "content/*" --exclude "uploads/*"
 
       - name: Invalidate CloudFront cache
         run: aws cloudfront create-invalidation --distribution-id E36YDREJ4VN24 --paths "/*"

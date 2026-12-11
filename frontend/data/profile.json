@@ -1,0 +1,13 @@
+{
+  "name": "정혜빈",
+  "nameEn": "Jung Hyebin",
+  "role": "IT Infrastructure & Security Engineer",
+  "summary": "제조·물류 현장 시스템을 3년 10개월간 개발·운영한 경험을 바탕으로, 안정적이고 안전한 인프라 환경을 만드는 엔지니어를 준비하고 있습니다.",
+  "about": [
+    "제조 현장의 MES(제조실행시스템)와 WMS(창고관리시스템)를 개발하고, 운영 환경에서 발생하는 장애와 데이터 이슈에 대응해 왔습니다. 문제가 생기면 추측보다 로그와 데이터로 원인을 좁혀가는 방식을 익혔습니다.",
+    "고객사의 랜섬웨어 사고를 겪으며 보안 사고가 업무 연속성에 주는 영향을 체감했고, 이후 시스템을 만드는 일에서 IT 환경을 안전하게 지키고 운영하는 일로 전문성을 넓히고 있습니다."
+  ],
+  "email": "bini_94@naver.com",
+  "linkedin": "https://www.linkedin.com/in/reabinjung",
+  "github": "https://github.com/junghyebin"
+}

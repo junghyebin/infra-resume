@@ -95,9 +95,10 @@ resource "aws_apigatewayv2_api" "http" {
 
   cors_configuration {
     allow_origins = ["https://hyebinjung.com", "https://www.hyebinjung.com"]
-    allow_methods = ["GET", "PUT"]
-    allow_headers = ["authorization", "content-type"]
-    max_age       = 300
+    allow_methods  = ["GET", "PUT", "POST"]
+    allow_headers  = ["authorization", "content-type", "if-match"]
+    expose_headers = ["etag"]
+    max_age        = 300
   }
 }
 
@@ -123,6 +124,22 @@ resource "aws_apigatewayv2_stage" "default" {
     throttling_burst_limit = 10
     throttling_rate_limit  = 5
   }
+
+  # 관리자 쓰기 경로는 초당 1건 정도로 낮게 (content.tf)
+  route_settings {
+    route_key              = "PUT /content/{name}"
+    throttling_burst_limit = 2
+    throttling_rate_limit  = 1
+  }
+
+  route_settings {
+    route_key              = "POST /uploads"
+    throttling_burst_limit = 2
+    throttling_rate_limit  = 1
+  }
+
+  # route_settings가 가리키는 라우트가 먼저 있어야 함
+  depends_on = [aws_apigatewayv2_route.content_put, aws_apigatewayv2_route.uploads_presign]
 }
 
 resource "aws_lambda_permission" "apigw" {

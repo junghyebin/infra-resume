@@ -5,7 +5,11 @@
 - `frontend/style.css` (기본 테마)
 - `frontend/christmas.css` (크리스마스 시즌 테마, 분리)
 - `frontend/script.js` (방문자 수 카운터 + 화면 전환 + 사이드바 + 데이터 렌더링 + 프로젝트 팝업 + Blog)
-- `frontend/data/` (화면 내용의 단일 원본, 페이지당 한 번만 불러와 `window.siteData`로 공유)
+- **콘텐츠 원본 = S3 사이트 버킷 `content/{name}.json`** (`projects`·`journey`·`skills`·`posts`·`profile`). 관리자만 API로 수정, 방문자는 CloudFront `/content/*.json`을 직접 읽음(Lambda 안 거침)
+  - `script.js`가 `content/{name}.json`을 먼저 읽고, 실패하면 `data/{name}.json`으로 대체. 페이지당 한 번만 불러와 `window.siteData`로 공유
+  - **seed 후에는 `frontend/data/*.json`을 고쳐도 사이트에 반영되지 않음** (대체용·seed 원본일 뿐). 내용 수정은 관리자 API(편집 화면은 다음 단계)로
+  - `profile.json`(새로 추가): `{name, nameEn, role, summary, about[], email, linkedin, github}` → 히어로·About 문구. `index.html`에 적힌 문구가 기본값(JS 꺼짐·못 불러오면 그대로), 히어로 링크는 `data-profile="email|linkedin|github"`
+- `frontend/data/` (대체용 사본 + `infra/scripts/seed_content.py`의 원본, 형식은 content/와 같음)
   - `projects.json`: 프로젝트 카드·로드맵·At a glance·Now·Featured (`id, title, short, type, start, end, role?(팀 프로젝트 담당, 카드 제목 아래 "담당" 줄), summary, tags, badges, details, link, featured, detail?, color`). 배열 순서 = 카드·로드맵 순서, `end: null` = 진행 중
   - `journey.json`: Journey 타임라인·실무 경력·자격증 (`kind: work|education|certification|etc`, 경력은 `employment: full-time|intern`, `skills` = 실무 기술 키, `status: "준비 중"` 자격증은 Now·At a glance에 표시)
   - `skills.json`: 보유 기술 칩 (`highlight` 숫자 = Tech Stack 순서, `note: "edu"` 등)
@@ -13,7 +17,7 @@
   - 못 불러오면 해당 카드에만 안내 문구, 나머지 화면은 정상
 - 관리자 설정 API `GET https://7ahtg8jg9d.execute-api.ap-northeast-2.amazonaws.com/settings` (로그인 없음) → `{"hiddenProjects": [...], "christmasTheme": true|false}`
   - `script.js`의 `loadSiteSettings()`가 페이지를 처음 열 때 **한 번만** 호출 (화면 전환 때 호출 금지, 방문자 수 카운터 코드와 분리)
-  - `data/*.json`과 함께 기다리고, 1.5초 안에 응답 없음·실패 → 기본값 `{"hiddenProjects": [], "christmasTheme": true}`
+  - 콘텐츠 JSON과 함께 기다리고, 1.5초 안에 응답 없음·실패 → 기본값 `{"hiddenProjects": [], "christmasTheme": true}`
   - 결과는 `window.siteData`가 넘겨주는 `data.settings`. 숨긴 프로젝트는 로더에서 `data.projects`에서 빼 둠 → 카드·로드맵·칩 빈 원·At a glance·Now·Featured·팝업에 한꺼번에 반영 (각 화면 코드에서 따로 거르지 말 것)
   - `#projects/<숨긴 id>`로 들어오면 팝업 없이 `#projects`. 모두 숨기면 "곧 새 프로젝트로 찾아올게요" 문구 (`EMPTY_PROJECTS`)
 - `frontend/admin/` (관리자 전용 설정 페이지): Cognito Authorization Code + PKCE 로그인, 토큰은 메모리에만(새로고침·Ctrl+F5·페이지 이동 시 로그아웃, sessionStorage엔 PKCE verifier·state만 잠깐, refresh_token 저장 안 함), 로그인 후 `sessionMinutes`(30분) 지나면 자동 로그아웃, 매번 `prompt=login`으로 재입력, `PUT /settings`로 저장. 리다이렉트 주소는 `https://hyebinjung.com/admin/` (`infra/auth.tf`와 일치, 전환 중이라 Cognito에는 예전 `/admin/index.html`도 남아 있음 → 확인 후 삭제 예정). 외부 데이터는 textContent로만, CSP·noindex 메타 유지. 푸터 방문자 수 앞의 작은 "Admin" 링크로 연결
@@ -31,7 +35,7 @@
   - Now (자동): `end`가 null인 교육·프로젝트 + "준비 중" 자격증
   - 사이트 구성도: HTML/CSS 흐름(페이지·방문자 수는 Terraform 점선 틀 안, 배포 줄) + 방문자 수. 방문자 수는 푸터 `#visitor-count` 값을 MutationObserver로 복사(API 추가 호출 금지)
   - Tech Stack은 `skills.json`의 `highlight` 순서대로, Featured는 `featured: true` 중 시작이 가장 최근인 프로젝트(누르면 팝업)
-  - Latest Post: `data/posts.json`에서 `draft`·`example`이 아닌 최신 글 1개. 보여줄 글이 없으면 카드 숨김(`hidden`, `.bento.no-post`) → 앞 두 카드가 3칸씩
+  - Latest Post: `posts.json`(content/)에서 `draft`·`example`이 아닌 최신 글 1개. 보여줄 글이 없으면 카드 숨김(`hidden`, `.bento.no-post`) → 앞 두 카드가 3칸씩
   - 태블릿·모바일 순서: 히어로 → At a glance → Now → About → 사이트 구성도 → 나머지
 - **다른 화면:** Journey 통합 타임라인(왼쪽 기간·오른쪽 카드), Projects 기술 필터 + 로드맵 + 카드 목록, Blog 2~3열
 - **기본 테마(크리스마스 OFF):** 흰 바탕 `#ffffff`, 흰 카드, 중립 회색 테두리 `#e6e8eb`, 포인트 소나무 그린 `#1f5f46` 하나 (누런 웜톤 금지)
@@ -61,7 +65,7 @@
 ## 3. Menu (화면) 순서
 1. About Me (`#home`, 메뉴 이름은 영어로 통일): 정혜빈 (Jung Hyebin) | IT Infrastructure & Security Engineer (이메일·LinkedIn·GitHub는 히어로 카드에)
 2. **Journey** → Skills & Projects (`#projects`, 별도 Skills·Contact 메뉴·화면 없음, 예전 `#skills`는 `#projects`로)
-3. `Personal` 묶음 아래 Blog: `data/posts.json`의 `{title, date, tag?, summary?, content?, entries?, url?, draft?, example?}` 목록(draft 제외)을 최신순 카드로. `tag`("제빵"·"카페")는 색이 다른 칩(`post-tag-bake`·`post-tag-cafe`), `entries`는 `{date, name, address?, photo, memo, example?}`(별점 없음, 날짜 최신순) 항목 카드(사진 없으면 "사진 준비 중")로 팝업에 표시, 추가는 JSON만 수정. `content`(문단 배열, "## "는 소제목)나 `entries`가 있으면 카드를 눌러 `#post-popup` 팝업으로 읽고, 없으면 `url`을 새 탭으로. `example` 글은 "예시" 표시, About Me Latest Post에서 제외. 못 불러오면 "아직 작성된 글이 없어요. 곧 첫 글로 찾아올게요!"
+3. `Personal` 묶음 아래 Blog: `content/posts.json`의 `{title, date, tag?, summary?, content?, entries?, url?, draft?, example?}` 목록(draft 제외)을 최신순 카드로. `tag`("제빵"·"카페")는 색이 다른 칩(`post-tag-bake`·`post-tag-cafe`), `entries`는 `{date, name, address?, photo, memo, example?}`(별점 없음, 날짜 최신순) 항목 카드(사진 없으면 "사진 준비 중")로 팝업에 표시, 추가는 content/posts.json만 수정(관리자 API). `content`(문단 배열, "## "는 소제목)나 `entries`가 있으면 카드를 눌러 `#post-popup` 팝업으로 읽고, 없으면 `url`을 새 탭으로. `example` 글은 "예시" 표시, About Me Latest Post에서 제외. 못 불러오면 "아직 작성된 글이 없어요. 곧 첫 글로 찾아올게요!"
 - **Journey (`#journey`):** 경력·교육·자격증을 하나의 세로 타임라인(시작 시점 최신순)으로. 예전 주소 `#experience`·`#education`·`#certification`은 `#journey`로 연결
   - 필터 버튼 전체 / 경력 / 교육 / 자격증 (`aria-pressed`, 기본 "전체")
   - 경력 = 큰 카드(포메이션랩스 가장 강조), 교육 = 작은 카드(KT Cloud는 "수강 중"), 자격증 = 한 줄 카드. 종류별 점 색·라벨로 구분
@@ -71,7 +75,7 @@
   - 칩 목록은 실제로 쓴 기술만 (새로 추가 금지). 숙련도 %·별점 금지
   - 칩 앞 점: 채운 원 = 실무 경력(Journey 경력 Tech 목록), 빈 원 = 프로젝트 카드 `data-tech`에 있음, 둘 다면 점 두 개. 근거 없는 기술은 점 없음(분류 지어내지 않기). 색만이 아니라 채움/빈 모양으로 구분
   - 프로젝트에 없는 기술: `data-note="work"` → "실무 경력에서 사용 — Journey에서 보기", `data-note="pending"` → "프로젝트 소개 준비 중", `data-note="edu"` → "교육 과정에서 학습"(Java · Spring)
-  - 새 프로젝트는 `data/projects.json`에 추가(`tags`는 `skills.json`의 기술 키만) → 카드·로드맵·칩·About Me에 자동 반영
+  - 새 프로젝트는 `content/projects.json`에 추가(관리자 API, `tags`는 `skills.json`의 기술 키만) → 카드·로드맵·칩·About Me에 자동 반영
   - 프로젝트 카드는 모두 같은 구성: 분류·기간, 제목, 한 줄 소개(2줄 이내), 배지, `details` 앞 2줄, "자세히 보기"·링크 버튼. 구성도(`flow`)와 나머지 성과는 팝업에서만
   - 프로젝트 팝업 `<dialog id="project-popup">`: 카드·"자세히 보기"·Featured에서 열림, 주소 `#projects/<id>`(직접 진입·뒤로 가기로 닫힘)
     - `detail`이 있으면 상세 페이지를 fetch해 `main`만 Shadow DOM에 넣음(상대 경로 보정, 사이트 테마 색 적용), 없으면 summary·태그·기간·링크로 간단 팝업
@@ -88,3 +92,17 @@
   - CloudFront Function `infra/functions/rewrite.js`(viewer-request, `infra/frontend.tf`): `/`로 끝나면 S3에 `index.html` 붙여 요청, `/x`(마지막 부분에 점 없음)와 `/x/index.html`은 `/x/`로 301(쿼리스트링 유지), 확장자 있는 파일·루트 `/`·`/content/`·`/data/`·`/uploads/`는 그대로
   - 새 하위 페이지는 `frontend/<폴더>/index.html`로 만들면 자동으로 `/<폴더>/` 주소가 됨
 - 배포: `main`에 push하면 GitHub Actions(`.github/workflows/frontend.yml`)가 `frontend/`를 S3에 sync하고 CloudFront 캐시를 무효화. 새 파일은 반드시 `frontend/` 안에
+  - sync는 `--delete`라서 `--exclude "content/*" --exclude "uploads/*"`를 꼭 유지 (관리자가 고친 내용·올린 사진이 지워지지 않게). GitHub 배포 역할은 content/에 쓰지 않음
+
+## 5. Content API (관리자 전용, `infra/content.tf` + `backend/`)
+- 모든 경로에 기존 JWT 검사기(`aws_apigatewayv2_authorizer.admin`). Lambda는 기능별 분리·최소 권한, python3.13·arm64, 로그 보존(쓰기 30일·읽기 7일)
+  - `GET /content/{name}` (`content_get_admin.py`): `{name, etag, content}` + `ETag` 헤더. 권한 content/* GetObject
+  - `PUT /content/{name}` (`content_put.py`): `If-Match` 필수(없으면 400), 현재 ETag와 다르면 409(+ S3 조건부 쓰기 IfMatch), 500KB 초과 413, 검증 실패 400. 저장 `application/json`·`Cache-Control: no-cache`, `/content/{name}.json`만 무효화. 권한 content/* Get·Put + 이 배포 CreateInvalidation
+  - `POST /uploads` (`uploads_presign.py`): `{folder: blog|projects, contentType: image/jpeg|image/webp}` → presigned POST, `uploads/{folder}/{UUID}.{jpg|webp}`, 1B~5MB, 5분. 권한 uploads/* PutObject. 사이트 버킷 CORS는 사이트 주소의 POST만
+  - name은 `projects|journey|skills|posts|profile`만(그 외 400). PUT·POST는 라우트별 스로틀링 초당 1건(`backend.tf` stage `route_settings`)
+  - 감사 로그: `{by: username, file, etag, at}`를 CloudWatch에 출력
+- 검증(`backend/content_common.py`, 표준 라이브러리만, seed 스크립트도 같이 씀): 허용된 키만, 짧은 문구 200자·문단 2000자, 날짜 `YYYY-MM`/`YYYY-MM-DD`, 링크 `https://`만(프로젝트 링크는 사이트 안 파일 `/폴더/파일.pdf` 등도 허용), 이미지 `/blog/img/`·`/lab/img/`·`/uploads/(blog|projects)/` + 안전한 파일명, `id`는 `[a-z0-9-]` 1~40자·중복 금지, `detail`은 `lab/` 형태만, projects `tags`는 현재 S3 `content/skills.json` 키만, skills에서 프로젝트가 쓰는 키 삭제 금지, 파일 500KB
+  - 데이터 형식에 키를 새로 추가하면 `content_common.py`의 허용 키와 `tests/test_content.py`도 함께 고칠 것
+- 사이트 버킷: 버전 관리 켜짐, 이전 버전 90일 뒤 삭제
+- 처음 옮기기: `python infra/scripts/seed_content.py` (없는 파일만, `--force`일 때만 덮어씀, `--dry-run` 확인)
+- 테스트: `pytest -m "not smoke"` (moto로 content_put 검증·409·400, uploads_presign 조건)

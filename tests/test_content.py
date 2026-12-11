@@ -1,0 +1,354 @@
+"""콘텐츠 API(content_put, content_get_admin, uploads_presign) 테스트 — pytest + moto."""
+import base64
+import copy
+import importlib
+import json
+from pathlib import Path
+
+import boto3
+import pytest
+from moto import mock_aws
+
+import content_common as cc
+
+REGION = "ap-northeast-2"
+BUCKET = "test-site-bucket"
+DATA_DIR = Path(__file__).resolve().parents[1] / "frontend" / "data"
+
+
+def load(name):
+    return json.loads((DATA_DIR / f"{name}.json").read_text(encoding="utf-8"))
+
+
+@pytest.fixture
+def aws_env(monkeypatch):
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
+    monkeypatch.setenv("AWS_SESSION_TOKEN", "testing")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", REGION)
+    monkeypatch.setenv("AWS_REGION", REGION)
+    monkeypatch.delenv("AWS_PROFILE", raising=False)
+    monkeypatch.setenv("SITE_BUCKET", BUCKET)
+    monkeypatch.setenv("DISTRIBUTION_ID", "ETESTDIST")
+
+
+@pytest.fixture
+def s3(aws_env):
+    with mock_aws():
+        client = boto3.client("s3", region_name=REGION)
+        client.create_bucket(Bucket=BUCKET, CreateBucketConfiguration={"LocationConstraint": REGION})
+        for name in cc.NAMES:
+            client.put_object(Bucket=BUCKET, Key=f"content/{name}.json", Body=cc.dumps(load(name)))
+        yield client
+
+
+class FakeCloudFront:
+    def __init__(self):
+        self.paths = []
+
+    def create_invalidation(self, DistributionId, InvalidationBatch):
+        self.paths.extend(InvalidationBatch["Paths"]["Items"])
+        return {}
+
+
+@pytest.fixture
+def put(s3):
+    import content_put
+
+    importlib.reload(content_put)
+    content_put.cloudfront = FakeCloudFront()
+    return content_put
+
+
+@pytest.fixture
+def get_admin(s3):
+    import content_get_admin
+
+    importlib.reload(content_get_admin)
+    return content_get_admin
+
+
+@pytest.fixture
+def presign(s3):
+    import uploads_presign
+
+    importlib.reload(uploads_presign)
+    return uploads_presign
+
+
+def etag_of(s3, name):
+    return s3.head_object(Bucket=BUCKET, Key=f"content/{name}.json")["ETag"]
+
+
+def event(name, body=None, if_match=None):
+    headers = {"if-match": if_match} if if_match else {}
+    return {
+        "pathParameters": {"name": name},
+        "headers": headers,
+        "body": body if isinstance(body, str) else json.dumps(body, ensure_ascii=False),
+        "isBase64Encoded": False,
+        "requestContext": {"authorizer": {"jwt": {"claims": {"username": "admin-user"}}}},
+    }
+
+
+def call_put(put, s3, name, data):
+    return put.lambda_handler(event(name, data, etag_of(s3, name)), None)
+
+
+def message(response):
+    return json.loads(response["body"])["message"]
+
+
+# ---------- 지금 데이터는 모두 통과 ----------
+@pytest.mark.parametrize("name", cc.NAMES)
+def test_current_data_is_valid(name):
+    cc.validate(
+        name,
+        load(name),
+        skill_keys=cc.skill_keys_of(load("skills")),
+        used_tags=cc.tags_of(load("projects")),
+    )
+
+
+# ---------- 정상 저장 ----------
+def test_put_saves_and_invalidates_only_that_file(put, s3, capsys):
+    data = load("projects")
+    data[0]["title"] = "새 제목"
+    old = etag_of(s3, "projects")
+
+    response = call_put(put, s3, "projects", data)
+
+    assert response["statusCode"] == 200
+    body = json.loads(response["body"])
+    assert body["etag"] != old
+    assert response["headers"]["ETag"] == body["etag"]
+    obj = s3.get_object(Bucket=BUCKET, Key="content/projects.json")
+    assert obj["ContentType"] == "application/json"
+    assert obj["CacheControl"] == "no-cache"
+    assert json.loads(obj["Body"].read())[0]["title"] == "새 제목"
+    assert put.cloudfront.paths == ["/content/projects.json"]
+    log = capsys.readouterr().out
+    assert "admin-user" in log and "content/projects.json" in log
+
+
+@pytest.mark.parametrize("name", ["journey", "skills", "posts", "profile"])
+def test_put_other_files(put, s3, name):
+    assert call_put(put, s3, name, load(name))["statusCode"] == 200
+
+
+# ---------- name / If-Match ----------
+@pytest.mark.parametrize("name", ["settings", "../projects", "PROJECTS", "", None])
+def test_unknown_name_is_400(put, get_admin, name):
+    assert put.lambda_handler(event(name, [], '"x"'), None)["statusCode"] == 400
+    assert get_admin.lambda_handler(event(name), None)["statusCode"] == 400
+
+
+def test_missing_if_match_is_400(put):
+    assert put.lambda_handler(event("projects", load("projects")), None)["statusCode"] == 400
+
+
+def test_etag_mismatch_is_409(put, s3):
+    response = put.lambda_handler(event("projects", load("projects"), '"0123456789abcdef"'), None)
+    assert response["statusCode"] == 409
+    assert json.loads(response["body"])["etag"] == etag_of(s3, "projects")
+
+
+def test_stale_etag_after_other_save_is_409(put, s3):
+    stale = etag_of(s3, "posts")
+    data = load("posts")
+    data[0]["title"] = "먼저 저장"
+    assert call_put(put, s3, "posts", data)["statusCode"] == 200
+    response = put.lambda_handler(event("posts", load("posts"), stale), None)
+    assert response["statusCode"] == 409
+
+
+# ---------- 파일별 검증 ----------
+def test_unknown_key_is_400(put, s3):
+    data = load("projects")
+    data[0]["script"] = "<script>"
+    response = call_put(put, s3, "projects", data)
+    assert response["statusCode"] == 400
+    assert "허용되지 않은 키" in message(response)
+
+
+@pytest.mark.parametrize("href", ["http://example.com", "javascript:alert(1)", "//evil.com", "https://", "https://a b.com"])
+def test_bad_link_is_400(put, s3, href):
+    data = load("projects")
+    data[0]["link"] = [{"label": "GitHub", "href": href}]
+    assert call_put(put, s3, "projects", data)["statusCode"] == 400
+
+
+def test_site_file_link_is_allowed(put, s3):
+    data = load("projects")
+    data[0]["link"] = [{"label": "발표자료", "href": "/minwon/report.pdf", "icon": "pdf"}]
+    assert call_put(put, s3, "projects", data)["statusCode"] == 200
+
+
+def test_profile_link_must_be_https(put, s3):
+    data = load("profile")
+    data["github"] = "http://github.com/x"
+    assert call_put(put, s3, "profile", data)["statusCode"] == 400
+
+
+@pytest.mark.parametrize("date", ["2026/12", "2026-13", "26-12", "2026-12-32", "2026-1", 202612])
+def test_bad_date_is_400(put, s3, date):
+    data = load("journey")
+    data[0]["start"] = date
+    assert call_put(put, s3, "journey", data)["statusCode"] == 400
+
+
+@pytest.mark.parametrize("photo", [
+    "/etc/passwd.jpg",
+    "/blog/img/../../x.jpg",
+    "https://evil.com/a.jpg",
+    "/uploads/other/a.jpg",
+    "/blog/img/a.svg",
+    "/blog/img/a b.jpg",
+])
+def test_bad_image_path_is_400(put, s3, photo):
+    data = load("posts")
+    entry_post = next(p for p in data if p.get("entries"))
+    entry_post["entries"][0]["photos"] = [photo]
+    assert call_put(put, s3, "posts", data)["statusCode"] == 400
+
+
+def test_upload_image_path_is_allowed(put, s3):
+    data = load("posts")
+    entry_post = next(p for p in data if p.get("entries"))
+    entry_post["entries"][0]["photos"] = ["/uploads/blog/0123abcd.webp"]
+    assert call_put(put, s3, "posts", data)["statusCode"] == 200
+
+
+@pytest.mark.parametrize("detail", ["https://evil.com/", "../lab/", "lab", "/lab/", "lab/index.html", "Lab/"])
+def test_bad_detail_is_400(put, s3, detail):
+    data = load("projects")
+    data[0]["detail"] = detail
+    assert call_put(put, s3, "projects", data)["statusCode"] == 400
+
+
+def test_tag_not_in_skills_is_400(put, s3):
+    data = load("projects")
+    data[0]["tags"] = data[0]["tags"] + ["not-a-skill"]
+    response = call_put(put, s3, "projects", data)
+    assert response["statusCode"] == 400
+    assert "not-a-skill" in message(response)
+
+
+def test_removing_skill_used_by_project_is_400(put, s3):
+    used = sorted(cc.tags_of(load("projects")))[0]
+    data = load("skills")
+    for group in data:
+        group["skills"] = [s for s in group["skills"] if s["key"] != used]
+    assert call_put(put, s3, "skills", data)["statusCode"] == 400
+
+
+@pytest.mark.parametrize("bad_id", ["Lab", "lab_1", "", "a" * 41])
+def test_bad_id_is_400(put, s3, bad_id):
+    data = load("projects")
+    data[0]["id"] = bad_id
+    assert call_put(put, s3, "projects", data)["statusCode"] == 400
+
+
+def test_duplicate_id_is_400(put, s3):
+    data = load("projects")
+    data.append(copy.deepcopy(data[0]))
+    assert call_put(put, s3, "projects", data)["statusCode"] == 400
+
+
+def test_too_long_text_is_400(put, s3):
+    data = load("profile")
+    data["role"] = "가" * 101
+    assert call_put(put, s3, "profile", data)["statusCode"] == 400
+
+
+def test_too_large_file_is_413(put, s3):
+    data = load("posts")
+    data.append({"title": "큰 글", "date": "2026-12-01", "content": ["가" * 2000] * 200})
+    assert call_put(put, s3, "posts", data)["statusCode"] == 413
+
+
+def test_not_json_is_400(put, s3):
+    assert put.lambda_handler(event("posts", "{not json", etag_of(s3, "posts")), None)["statusCode"] == 400
+
+
+def test_failed_put_keeps_old_file(put, s3):
+    before = s3.get_object(Bucket=BUCKET, Key="content/projects.json")["Body"].read()
+    data = load("projects")
+    data[0]["detail"] = "https://evil.com/"
+    call_put(put, s3, "projects", data)
+    assert s3.get_object(Bucket=BUCKET, Key="content/projects.json")["Body"].read() == before
+    assert put.cloudfront.paths == []
+
+
+# ---------- 관리자 GET ----------
+def test_get_admin_returns_content_and_etag(get_admin, s3):
+    response = get_admin.lambda_handler(event("skills"), None)
+    assert response["statusCode"] == 200
+    body = json.loads(response["body"])
+    assert body["etag"] == etag_of(s3, "skills")
+    assert body["content"] == load("skills")
+
+
+def test_get_admin_missing_file_is_404(get_admin, s3):
+    s3.delete_object(Bucket=BUCKET, Key="content/posts.json")
+    assert get_admin.lambda_handler(event("posts"), None)["statusCode"] == 404
+
+
+# ---------- 사진 업로드 presigned POST ----------
+def presign_event(body):
+    return {
+        "body": json.dumps(body),
+        "isBase64Encoded": False,
+        "requestContext": {"authorizer": {"jwt": {"claims": {"username": "admin-user"}}}},
+    }
+
+
+def policy_of(fields):
+    return json.loads(base64.b64decode(fields["policy"]))
+
+
+@pytest.mark.parametrize("folder,ctype,ext", [("blog", "image/jpeg", "jpg"), ("projects", "image/webp", "webp")])
+def test_presign_ok(presign, folder, ctype, ext):
+    response = presign.lambda_handler(presign_event({"folder": folder, "contentType": ctype}), None)
+    assert response["statusCode"] == 200
+    body = json.loads(response["body"])
+    key = body["fields"]["key"]
+    assert key.startswith(f"uploads/{folder}/") and key.endswith("." + ext)
+    assert len(key.split("/")[-1]) == 32 + 1 + len(ext)  # 서버가 만든 UUID 파일명
+    assert body["path"] == "/" + key
+    assert body["fields"]["Content-Type"] == ctype
+
+    conditions = policy_of(body["fields"])["conditions"]
+    assert ["content-length-range", 1, 5 * 1024 * 1024] in conditions
+    assert {"Content-Type": ctype} in conditions
+    assert {"key": key} in conditions
+
+
+def test_presign_expires_in_5_minutes(presign):
+    from datetime import datetime, timezone
+
+    body = json.loads(presign.lambda_handler(presign_event({"folder": "blog", "contentType": "image/jpeg"}), None)["body"])
+    expiration = datetime.strptime(policy_of(body["fields"])["expiration"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    seconds = (expiration - datetime.now(timezone.utc)).total_seconds()
+    assert 240 < seconds <= 300
+
+
+def test_presign_keys_are_unique(presign):
+    keys = {
+        json.loads(presign.lambda_handler(presign_event({"folder": "blog", "contentType": "image/jpeg"}), None)["body"])["fields"]["key"]
+        for _ in range(5)
+    }
+    assert len(keys) == 5
+
+
+@pytest.mark.parametrize("body", [
+    {"folder": "other", "contentType": "image/jpeg"},
+    {"folder": "../content", "contentType": "image/jpeg"},
+    {"folder": "blog", "contentType": "image/png"},
+    {"folder": "blog", "contentType": "image/svg+xml"},
+    {"folder": "blog", "contentType": "image/jpeg", "key": "content/projects.json"},
+    {"folder": "blog"},
+    [],
+])
+def test_presign_rejects_bad_request(presign, body):
+    assert presign.lambda_handler(presign_event(body), None)["statusCode"] == 400

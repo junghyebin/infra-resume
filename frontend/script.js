@@ -474,31 +474,43 @@ function loadSiteSettings() {
 
 
 // =========================================================
-// 데이터 (frontend/data/*.json + 관리자 설정)
+// 데이터 (content/*.json → 실패하면 data/*.json + 관리자 설정)
+// - 원본은 S3의 content/{name}.json (관리자 API로 수정). 못 읽으면 Git의 data/{name}.json 으로 대체
 // - 페이지를 처음 열 때 한 번씩만 불러오고, 모든 화면이 같은 결과(window.siteData)를 같이 씀
 // - 파일 하나를 못 불러와도 그 값만 null → 그 데이터를 쓰는 카드에만 안내 문구, 나머지는 정상 표시
+// - profile은 객체(히어로·About 문구), 나머지는 배열
 // - 설정은 data.settings ({hiddenProjects, christmasTheme})
 // - 숨긴 프로젝트(hiddenProjects)는 여기서 data.projects에서 빼 둠
 //   → 카드·로드맵·기술 칩 빈 원·At a glance·Now·Featured·팝업(#projects/<id>)에 한꺼번에 반영
 // =========================================================
 window.siteData = (function () {
-  const FILES = {
-    projects: "data/projects.json",
-    journey: "data/journey.json",
-    skills: "data/skills.json",
-    posts: "data/posts.json"
-  };
+  const NAMES = ["projects", "journey", "skills", "posts", "profile"];
   const data = {};
-  const files = Promise.all(Object.keys(FILES).map(function (key) {
-    return fetch(FILES[key], { cache: "no-cache" })
+
+  function fetchJson(url, isList) {
+    return fetch(url, { cache: "no-cache" })
       .then(function (response) {
-        if (!response.ok) throw new Error(FILES[key] + " 응답 오류: " + response.status);
+        if (!response.ok) throw new Error(url + " 응답 오류: " + response.status);
         return response.json();
       })
-      .then(function (json) { data[key] = Array.isArray(json) ? json : null; })
+      .then(function (json) {
+        const ok = isList ? Array.isArray(json) : (json && typeof json === "object" && !Array.isArray(json));
+        if (!ok) throw new Error(url + " 형식 오류");
+        return json;
+      });
+  }
+
+  const files = Promise.all(NAMES.map(function (name) {
+    const isList = name !== "profile";
+    return fetchJson("content/" + name + ".json", isList)
       .catch(function (error) {
-        console.error(FILES[key] + "을(를) 불러오지 못했습니다:", error);
-        data[key] = null;
+        console.warn("content/" + name + ".json 대신 data/" + name + ".json 을 씁니다:", error);
+        return fetchJson("data/" + name + ".json", isList);
+      })
+      .then(function (json) { data[name] = json; })
+      .catch(function (error) {
+        console.error(name + ".json 을(를) 불러오지 못했습니다:", error);
+        data[name] = null;
       });
   }));
   return Promise.all([files, loadSiteSettings()]).then(function (results) {
@@ -1379,6 +1391,54 @@ const site = {
   }).catch(function (error) {
     console.error("Skills & Projects를 그리지 못했습니다:", error);
     if (listEl) site.message(listEl, FAIL);
+  });
+})();
+
+
+// ===== 프로필 문구 (profile.json → 히어로·About) =====
+// - HTML에 적힌 문구가 기본값: JS가 꺼져 있거나 profile을 못 불러오면 그대로 보임
+// - 값이 있는 항목만 바꿈, 글자는 모두 textContent로
+(function () {
+  const hero = document.querySelector(".hero-card");
+  const about = document.querySelector(".bento-about");
+
+  function setText(selector, value) {
+    const node = hero && hero.querySelector(selector);
+    if (node && typeof value === "string" && value) node.textContent = value;
+  }
+
+  function setLink(kind, href, text) {
+    const a = hero && hero.querySelector('[data-profile="' + kind + '"]');
+    if (!a || !href) return;
+    a.href = href;
+    if (text) a.textContent = text;
+  }
+
+  window.siteData.then(function (data) {
+    const p = data.profile;
+    if (!p) return;
+    try {
+      const nameEl = document.getElementById("profile-name");
+      if (nameEl && p.name) {
+        const parts = [p.name];
+        if (p.nameEn) parts.push(" ", site.el("span", "en-name", p.nameEn));
+        nameEl.replaceChildren.apply(nameEl, parts);
+      }
+      setText(".role", p.role);
+      setText(".summary", p.summary);
+      if (typeof p.email === "string" && /^[^@\s]+@[^@\s]+$/.test(p.email)) setLink("email", "mailto:" + p.email, p.email);
+      if (/^https:\/\//.test(p.linkedin || "")) setLink("linkedin", p.linkedin);
+      if (/^https:\/\//.test(p.github || "")) setLink("github", p.github);
+
+      if (about && Array.isArray(p.about) && p.about.length) {
+        const title = about.querySelector(".card-title");
+        const paras = p.about.filter(function (t) { return typeof t === "string" && t; })
+          .map(function (t, i) { return site.el("p", i === 0 ? "" : "muted", t); });
+        about.replaceChildren.apply(about, (title ? [title] : []).concat(paras));
+      }
+    } catch (error) {
+      console.error("프로필 문구를 채우지 못했습니다:", error);
+    }
   });
 })();
 
