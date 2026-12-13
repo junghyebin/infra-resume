@@ -47,9 +47,9 @@
 - **타이포:** 단정하고 각진 글꼴만 (귀여운·손글씨 글꼴 금지). 본문·이름 Noto Sans KR(400·500·700), 섹션 제목·숫자 IBM Plex Sans KR(600·700), "MERRY CHRISTMAS"는 자간 넓은 대문자. 모두 Google Fonts, 실패 시 시스템 글꼴
 - **밤 자동 다크 모드:** 방문자 기기 시간 19시~7시면 `<html data-theme="night">`
   - 시간대는 `index.html`의 `<html data-night-start="19" data-night-end="7">` 한 곳에서만 수정
-  - `<head>` 인라인 스크립트가 첫 화면 전에 판정, `script.js`가 5분마다·탭 복귀 시 다시 확인. 색은 전부 CSS 변수
+  - `<head>` 인라인 스크립트가 첫 화면 전에 판정(`data-theme` + 하늘빛 `data-sky`), `script.js`가 5분마다·탭 복귀 시 다시 확인. 색은 전부 CSS 변수
 - **크리스마스 시즌 테마 (`christmas.css`, `<body class="theme-christmas">`):** "한 장의 연말 카드" — 장식은 About Me 화면에만 크게
-  - About Me 화면 배경: 본문 영역 전체를 딥 그린으로, 맨 위 가랜드·전구, 맨 아래 눈 덮인 마을(푸터는 눈밭 위), 히어로는 카드 틀 없이 배경 위에. 다른 화면은 흰 바탕 그대로 (`.content:has(> #home:not([hidden]))`, JS 꺼지면 히어로 카드 안 그린 배경만)
+  - About Me 화면 배경: 사진 장면 — 낮 `img/xmas-day.webp`(크림 벽 + 솔잎 가랜드·오너먼트), 밤 `img/xmas-night.webp`(남색 벽 + 같은 가랜드). 사진은 본문 폭(최소 860px)에 맞춰 맨 위, 아래는 벽 색으로 이어짐, 히어로는 사진 가랜드 아래에 카드 틀 없이. 시간대 `html[data-sky]`(dawn = 밤 끝난 뒤 2시간 옅은 분홍빛, day, dusk = 밤 되기 전 2시간 노을빛, night = 밤 사진)를 `::before`(밤 사진)·`::after`(하늘빛, multiply) opacity로 천천히 전환. 낮·새벽·노을은 히어로 글자를 짙은 색으로. SVG 가랜드·마을·오너먼트는 이 화면에서 숨김. 다른 화면은 흰 바탕 그대로 (`.content:has(> #home:not([hidden]))`, JS 꺼지면 히어로 카드 안 그린 배경만)
   - 로드맵 막대 시작점은 기본 테마와 같은 원(색만 테마 막대 색, 제목 위치도 그대로), Journey 점은 네 갈래 별
   - 히어로 카드: 딥 그린 `#1F4D3A`(밤 `#163A2C`) 배경에 흰/크림 글자, 직무는 골드 `#E2B861`
   - 카드 윗변 얇은 솔잎 가랜드 + 작은 꼬마전구(부드러운 웜 화이트, 2~4초 불규칙 반짝, 모바일 개수 감소)
@@ -62,7 +62,7 @@
   - 관리자 설정 `christmasTheme` = 사이트 기본값, 사이드바 토글 = 방문자 개인 선택. `season-theme`이 없으면 관리자 설정을 따르고, 있으면 방문자 선택 우선
   - 받아 온 관리자 설정은 `localStorage("season-default")`에 기억 → `<body>` 바로 아래 인라인 스크립트가 첫 화면 전에 반영(깜빡임 방지). 설정을 받은 뒤 바꿔야 하면 `html.season-switching`으로 0.5초 색 전환(reduced-motion이면 바로)
   - `prefers-reduced-motion`이면 깜빡임·눈 내림 정지(전구는 켜진 상태, 눈은 정지 화면)
-- **금지:** 외부 CSS·JS 프레임워크, 이미지 파일·외부 이미지 링크(그림은 인라인 SVG/CSS), Google Fonts(Noto Sans KR, IBM Plex Sans KR) 외 외부 폰트
+- **금지:** 외부 CSS·JS 프레임워크, 이미지 파일·외부 이미지 링크(그림은 인라인 SVG/CSS, 예외: 크리스마스 About Me 배경 사진 `frontend/img/xmas-*.webp`), Google Fonts(Noto Sans KR, IBM Plex Sans KR) 외 외부 폰트
 - **사이드바:** 메뉴만(이름·직함 없음). 햄버거 버튼(`aria-label`, `aria-expanded`): 데스크톱 기본 펼침, 모바일 기본 닫힘·화면 위에 열림
 - **화면 전환:** 섹션 하나만 보이는 해시 라우팅(`#home`, `#skills` …), 뒤로/앞으로·직접 진입 지원, 잘못된 해시·예전 `#about`·`#contact`는 `#home`, `#experience`·`#education`·`#certification`은 `#journey`,
   현재 메뉴 `aria-current="page"`, 전환 시 맨 위로 + 제목 포커스. JS가 꺼져 있으면 모든 섹션이 세로로 보임

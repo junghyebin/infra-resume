@@ -15,6 +15,9 @@
             var hour = new Date().getHours();
             var night = start > end ? (hour >= start || hour < end) : (hour >= start && hour < end);
             root.setAttribute("data-theme", night ? "night" : "day");
+            // 하늘빛(크리스마스 About Me 배경): 밤이 끝난 뒤 2시간 = 새벽, 밤이 되기 전 2시간 = 노을
+            var sky = night ? "night" : (hour - end + 24) % 24 < 2 ? "dawn" : (start - hour + 24) % 24 <= 2 ? "dusk" : "day";
+            root.setAttribute("data-sky", sky);
         };
         window.applyTimeTheme();
     </script>
@@ -24,7 +27,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@600;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap">
     <link rel="stylesheet" href="style.css?v=20261211g">
     <!-- 크리스마스 시즌 테마: 끄려면 아래 줄과 body의 theme-christmas 클래스를 지우세요 -->
-    <link rel="stylesheet" href="christmas.css?v=20261211l">
+    <link rel="stylesheet" href="christmas.css?v=20261214a">
     <title>정혜빈 | IT Infrastructure &amp; Security Engineer</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="icon" href="/favicon.ico" sizes="48x48">
