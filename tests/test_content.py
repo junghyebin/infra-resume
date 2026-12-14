@@ -220,6 +220,55 @@ def test_upload_image_path_is_allowed(put, s3):
     assert call_put(put, s3, "posts", data)["statusCode"] == 200
 
 
+# ---------- Blog 대표 사진(cover) ----------
+def cover_posts(cover=None):
+    """기록 사진이 있는 글 2개. 첫 글에 cover를 넣음."""
+    first = {
+        "title": "카페 기록", "date": "2026-12-01", "tag": "카페",
+        "entries": [
+            {"date": "2026-12-01", "name": "가", "photos": ["/uploads/blog/a1.webp", "/uploads/blog/a2.webp"]},
+            {"date": "2026-12-02", "name": "나", "photos": ["/uploads/blog/b1.webp"]},
+            {"date": "2026-12-03", "name": "다", "photo": "/uploads/blog/c1.jpg"},
+        ],
+    }
+    second = {
+        "title": "제빵 기록", "date": "2026-12-01", "tag": "제빵",
+        "entries": [{"date": "2026-12-01", "name": "빵", "photos": ["/uploads/blog/z1.webp"]}],
+    }
+    if cover is not None:
+        first["cover"] = cover
+    return [first, second]
+
+
+@pytest.mark.parametrize("cover", [
+    [],
+    ["/uploads/blog/b1.webp"],
+    ["/uploads/blog/b1.webp", "/uploads/blog/a1.webp", "/uploads/blog/c1.jpg"],
+])
+def test_post_cover_is_allowed(put, s3, cover):
+    assert call_put(put, s3, "posts", cover_posts(cover))["statusCode"] == 200
+
+
+@pytest.mark.parametrize("cover, expected", [
+    (["/uploads/blog/a1.webp", "/uploads/blog/a2.webp", "/uploads/blog/b1.webp", "/uploads/blog/c1.jpg"], "posts[0].cover: 최대 3개"),
+    (["/uploads/blog/a1.webp", "/uploads/blog/a1.webp"], "posts[0].cover[1]: 대표 사진이 중복"),
+    (["/uploads/blog/z1.webp"], "posts[0].cover[0]: 이 글의 기록에 있는 사진만"),     # 다른 글 사진
+    (["/uploads/blog/none.webp"], "posts[0].cover[0]: 이 글의 기록에 있는 사진만"),   # 없는 경로
+    (["/blog/img/../x.jpg"], "posts[0].cover[0]: 이미지는"),
+    ("/uploads/blog/a1.webp", "posts[0].cover: 목록이어야"),
+])
+def test_bad_post_cover_is_400(put, s3, cover, expected):
+    response = call_put(put, s3, "posts", cover_posts(cover))
+    assert response["statusCode"] == 400
+    assert message(response).startswith(expected)
+
+
+def test_cover_photo_removed_from_entry_is_400(put, s3):
+    data = cover_posts(["/uploads/blog/a2.webp"])
+    data[0]["entries"][0]["photos"] = ["/uploads/blog/a1.webp"]  # 기록에서 사진을 지웠는데 cover에 남음
+    assert call_put(put, s3, "posts", data)["statusCode"] == 400
+
+
 @pytest.mark.parametrize("detail", ["https://evil.com/", "../lab/", "lab", "/lab/", "lab/index.html", "Lab/"])
 def test_bad_detail_is_400(put, s3, detail):
     data = load("projects")

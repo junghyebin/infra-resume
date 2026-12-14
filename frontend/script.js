@@ -770,6 +770,7 @@ const site = {
 // "content": ["문단", "## 소제목", ...] 이 있으면 카드를 눌렀을 때 팝업으로 내용 표시, 없으면 url을 새 탭으로
 // "tag": "제빵" | "카페" → 카드 위 칩 (태그별 색) + 목록 위 태그 필터(전체 n / 제빵 n / 카페 n),
 // "entries": [{ date, name, address?, photos?: ["/blog/img/a.jpg", ...] (첫 장이 대표), memo, example? }]
+// "cover": ["사진 경로", ...] (최대 3, 큰 칸·작은 칸·작은 칸 순, 관리자가 고름) → 모자란 칸은 자동(최신순)
 //   → 카드 위 사진 콜라주(기록 날짜 최신순 큰 1 + 작은 2, 나머지 "+n", 사진 없으면 태그 색 + 아이콘), "기록 n개/곳 · 사진 n장", "최근: 이름 · 날짜"
 //   → 팝업: 사진 모아 보기 줄(누르면 그 기록 카드로 스크롤 + 강조) + 기록 4개 이상이면 날짜순/이름순 + 기록 카드
 // 제목의 "(진행 중)"은 화면에서만 빼고 "기록 중" 배지로 (데이터는 그대로)
@@ -821,6 +822,20 @@ const site = {
     return out;
   }
 
+  // 콜라주에 쓸 사진 (최대 3장): cover(관리자가 고른 순서)를 먼저, 모자라면 최신순 자동으로 채움(중복 없이)
+  function featuredPhotos(post) {
+    const photos = postPhotos(post);
+    const picked = [];
+    (Array.isArray(post.cover) ? post.cover : []).forEach(function (src) {
+      const hit = photos.find(function (ph) { return ph.src === src; });
+      if (hit && picked.indexOf(hit) === -1 && picked.length < 3) picked.push(hit);
+    });
+    photos.forEach(function (ph) {
+      if (picked.length < 3 && !picked.some(function (x) { return x.src === ph.src; })) picked.push(ph);
+    });
+    return picked;
+  }
+
   // 제목의 "(진행 중)"은 화면에서만 빼고 "기록 중" 배지로 (데이터는 그대로)
   function titleInfo(post) {
     const title = String(post.title || "");
@@ -853,7 +868,7 @@ const site = {
   function renderLatest(post) {
     if (!latestEl) return;
     latestEl.replaceChildren();
-    const photos = postPhotos(post);
+    const photos = featuredPhotos(post);   // cover 첫 장 우선
     const info = titleInfo(post);
     if (photos.length) {
       const box = document.createElement("div");
@@ -1136,7 +1151,7 @@ const site = {
   }
 
   function collage(post) {
-    const photos = postPhotos(post);
+    const photos = postPhotos(post);       // "+n"은 전체 사진 수 기준
     const box = document.createElement("div");
     const tagClass = post.tag === "카페" ? " is-cafe" : post.tag === "제빵" ? " is-bake" : "";
     if (!photos.length) {
@@ -1144,7 +1159,7 @@ const site = {
       box.appendChild(icon(post.tag));
       return box;
     }
-    const shown = photos.slice(0, 3);
+    const shown = featuredPhotos(post);
     box.className = "post-collage n-" + shown.length + tagClass;
     shown.forEach(function (ph, i) {
       const cell = document.createElement("div");

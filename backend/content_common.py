@@ -264,7 +264,8 @@ def _skills(data, used_tags):
 
 
 # ---------- posts.json ----------
-POST_KEYS = {"title", "date", "tag", "summary", "content", "entries", "url", "draft", "example"}
+POST_KEYS = {"title", "date", "tag", "summary", "content", "entries", "url", "draft", "example", "cover"}
+COVER_MAX = 3
 ENTRY_KEYS = {"date", "name", "address", "photo", "photos", "memo", "example"}
 
 
@@ -296,6 +297,29 @@ def _posts(data):
                     _list(entry["photos"], f"{epath}.photos", 10)
                     for n, photo in enumerate(entry["photos"]):
                         _image(photo, f"{epath}.photos[{n}]")
+        if "cover" in post:
+            _post_cover(post, path)
+
+
+def _post_cover(post, path):
+    """대표 사진: 최대 3개(큰 칸, 작은 칸, 작은 칸 순), 중복 금지, 그 글 entries의 사진(photos·photo)만."""
+    cover = post["cover"]
+    _list(cover, f"{path}.cover", COVER_MAX)
+    own = set()
+    for entry in post.get("entries") or []:
+        if isinstance(entry.get("photos"), list):
+            own.update(entry["photos"])
+        if isinstance(entry.get("photo"), str):
+            own.add(entry["photo"])
+    seen = set()
+    for n, src in enumerate(cover):
+        cpath = f"{path}.cover[{n}]"
+        _image(src, cpath)
+        if src in seen:
+            _fail(cpath, "대표 사진이 중복됐습니다")
+        if src not in own:
+            _fail(cpath, "이 글의 기록에 있는 사진만 대표 사진으로 고를 수 있습니다")
+        seen.add(src)
 
 
 # ---------- books.json (독서 기록) ----------

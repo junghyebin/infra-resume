@@ -164,7 +164,7 @@
     focusOnAdd: ".file-input",  // 추가하면 바로 사진 올리기
     blank: () => ({ date: "", name: "" }),
     fields: [
-      IMAGES("photos", "사진", { maxItems: 10, folder: "blog" }),
+      IMAGES("photos", "사진", { maxItems: 10, folder: "blog", coverPick: true }),
       IMAGE("photo", "사진 (예전 형식, 1장)", { onlyIfPresent: true, folder: "blog" }),
       DATE("date", "날짜", { required: true }),
       T("name", "이름", { required: true }),
@@ -184,6 +184,8 @@
     },
     blank: () => ({ title: "", date: "" }),
     fields: [
+      { key: "cover", label: "대표 사진", type: "cover",
+        hint: "누른 순서대로 ① 큰 칸 ② ③ 작은 칸. 고르지 않은 칸은 최신 사진으로 자동으로 채워져요." },
       T("title", "제목", { required: true }),
       DATE("date", "날짜", { required: true }),
       SEL("tag", "태그", [["제빵", "제빵"], ["카페", "카페"]], { max: 20 }),
@@ -779,6 +781,8 @@
         return renderImage(ed, obj, f, path, onEdit);
       case "images":
         return renderImages(ed, obj, f, path);
+      case "cover":
+        return renderCover(ed, obj, f, path);
       case "blocks":
         return renderBlocks(ed, obj, f, path);
       case "table":
@@ -1339,6 +1343,16 @@
             on: { input: (e) => { photos[i] = e.target.value.trim(); preview.replaceChildren(...kids(thumb(photos[i]))); changed(ed); } },
           }),
           h("span", { class: "image-tools" },
+            // Blog 기록 사진: 글의 "대표 사진"에 넣기/빼기 (글 카드의 대표 사진 칸이 받아 처리)
+            f.coverPick && src ? h("button", {
+              type: "button",
+              class: "btn btn-ghost cover-pick",
+              text: "대표로",
+              dataset: { src },
+              "aria-pressed": "false",
+              "aria-label": `사진 ${i + 1} 대표 사진으로`,
+              on: { click: (e) => e.currentTarget.dispatchEvent(new CustomEvent("cover-pick", { bubbles: true, detail: { src } })) },
+            }) : null,
             h("button", { type: "button", class: "btn btn-ghost", text: "↑", "aria-label": `사진 ${i + 1} 위로`, disabled: i === 0, on: { click: () => move(i - 1) } }),
             h("button", { type: "button", class: "btn btn-ghost", text: "↓", "aria-label": `사진 ${i + 1} 아래로`, disabled: i === photos.length - 1, on: { click: () => move(i + 1) } }),
             h("button", {
@@ -1373,6 +1387,150 @@
       notifySummary(box);
     };
     draw();
+    return box;
+  }
+
+  /* ----- Blog 글 대표 사진(cover): 그 글 기록 사진 중 최대 3장, 누른 순서 = 큰 칸, 작은 칸, 작은 칸 ----- */
+  const CIRCLED = ["①", "②", "③"];
+
+  // 글의 모든 기록 사진 (사이트와 같은 순서: 기록 날짜 최신순, 같은 날은 적은 순서)
+  function postPhotoList(post) {
+    const entries = (Array.isArray(post.entries) ? post.entries : [])
+      .map((e, i) => ({ e, i }))
+      .filter((x) => x.e && typeof x.e === "object")
+      .sort((a, b) => String(b.e.date || "").localeCompare(String(a.e.date || "")) || a.i - b.i);
+    const out = [];
+    entries.forEach(({ e }) => entryPhotos(e).forEach((src) => { if (!out.includes(src)) out.push(src); }));
+    return out;
+  }
+
+  // 사이트 콜라주와 같은 규칙: cover 먼저, 모자라면 최신순으로 채움(중복 없이)
+  function collagePick(post, photos) {
+    const picked = (Array.isArray(post.cover) ? post.cover : []).filter((src) => photos.includes(src)).slice(0, Rules.COVER_MAX);
+    photos.forEach((src) => { if (picked.length < Rules.COVER_MAX && !picked.includes(src)) picked.push(src); });
+    return picked;
+  }
+
+  function renderCover(ed, post, f, path) {
+    const box = h("div", { class: "field field-cover", dataset: { path } });
+    const msg = h("p", { class: "cover-msg", role: "status" });
+    let lastKey = null;
+
+    // 기록에서 빠진 사진은 cover에서도 뺌 (서버 검증에서도 걸러짐)
+    const prune = () => {
+      if (!Array.isArray(post.cover)) return;
+      const photos = postPhotoList(post);
+      const kept = post.cover.filter((src) => photos.includes(src));
+      if (kept.length === post.cover.length) return;
+      if (kept.length) post.cover = kept;
+      else delete post.cover;
+      changed(ed);
+    };
+
+    const setCover = (list) => {
+      if (list.length) post.cover = list;
+      else delete post.cover;
+      lastKey = null;
+      draw();
+      syncPicks();
+      changed(ed);
+    };
+
+    const toggle = (src) => {
+      const list = Array.isArray(post.cover) ? post.cover.slice() : [];
+      const at = list.indexOf(src);
+      if (at !== -1) {
+        list.splice(at, 1);
+        msg.textContent = "";
+      } else if (list.length >= Rules.COVER_MAX) {
+        msg.textContent = `대표 사진은 ${Rules.COVER_MAX}장까지예요`;
+        return;
+      } else {
+        list.push(src);
+        msg.textContent = "";
+      }
+      setCover(list);
+    };
+
+    function draw() {
+      const photos = postPhotoList(post);
+      const cover = Array.isArray(post.cover) ? post.cover : [];
+      const key = JSON.stringify([photos, cover]);
+      if (key === lastKey) return;   // 메모 입력 등 사진과 상관없는 변경이면 다시 그리지 않음
+      lastKey = key;
+
+      const label = h("span", { class: "field-label" }, f.label, h("code", { class: "field-key", text: f.key }),
+        h("span", { class: "list-count", text: ` ${cover.length}/${Rules.COVER_MAX}` }));
+      if (!photos.length) {
+        box.replaceChildren(label, h("p", { class: "field-hint", text: "기록에 사진을 올리면 여기서 대표 사진을 고를 수 있어요. 지금은 태그 색 + 아이콘으로 보여요." }),
+          h("p", { class: "field-error", hidden: true, role: "alert" }));
+        return;
+      }
+      const row = h("div", { class: "cover-row", role: "group", "aria-label": "대표 사진 고르기" }, photos.map((src, i) => {
+        const at = cover.indexOf(src);
+        return h("button", {
+          type: "button",
+          class: `cover-opt${at !== -1 ? " is-picked" : ""}`,
+          "aria-pressed": at !== -1 ? "true" : "false",
+          "aria-label": at !== -1 ? `사진 ${i + 1}, 대표 사진 ${at + 1}번에서 빼기` : `사진 ${i + 1}을 대표 사진 ${Math.min(cover.length + 1, Rules.COVER_MAX)}번으로`,
+          on: { click: () => toggle(src) },
+        }, thumb(src), at !== -1 ? h("span", { class: "cover-num", "aria-hidden": "true", text: CIRCLED[at] }) : null);
+      }));
+
+      // 미리보기: 사이트 카드 콜라주 모양 그대로 (큰 1 + 작은 2, 남은 사진 수는 "+n")
+      const shown = collagePick(post, photos);
+      const preview = h("div", { class: `cover-preview n-${shown.length}`, "aria-hidden": "true" }, shown.map((src, i) =>
+        h("span", { class: "cover-cell" }, thumb(src),
+          i === shown.length - 1 && photos.length > shown.length ? h("span", { class: "cover-more", text: `+${photos.length - shown.length}` }) : null)));
+
+      const reset = h("button", {
+        type: "button",
+        class: "btn btn-ghost",
+        text: "자동으로 되돌리기",
+        disabled: !cover.length,
+        on: { click: () => { msg.textContent = "자동(최신 사진 순)으로 되돌렸어요"; setCover([]); } },
+      });
+
+      box.replaceChildren(...kids(label,
+        f.hint ? h("p", { class: "field-hint", text: f.hint }) : null,
+        row,
+        msg,
+        h("div", { class: "cover-bottom" },
+          h("div", { class: "cover-preview-box" }, h("p", { class: "field-hint", text: cover.length ? "카드 미리보기" : "카드 미리보기 (자동)" }), preview),
+          reset),
+        h("p", { class: "field-error", hidden: true, role: "alert" })));
+
+    }
+
+    // 기록 카드 사진의 "대표로" 버튼 상태 맞추기 (기록 목록을 다시 그리면 버튼도 새로 생기므로 매번)
+    function syncPicks() {
+      const card = box.closest(".item-card");
+      if (!card) return;
+      const cover = Array.isArray(post.cover) ? post.cover : [];
+      card.querySelectorAll(".cover-pick").forEach((b) => {
+        const at = cover.indexOf(b.dataset.src);
+        b.setAttribute("aria-pressed", at !== -1 ? "true" : "false");
+        b.textContent = at !== -1 ? `대표 ${CIRCLED[at]}` : "대표로";
+      });
+    }
+
+    draw();
+    // 글 카드 안(기록 추가·삭제, 사진 올리기·빼기·경로 수정)이 바뀌면 다시 확인. 카드는 이 칸을 넣은 뒤 만들어지므로 다음 순간에 연결
+    queueMicrotask(() => {
+      const card = box.closest(".item-card");
+      if (!card) return;
+      const refresh = () => { prune(); draw(); syncPicks(); };
+      ["summary-refresh", "input", "change"].forEach((type) => card.addEventListener(type, refresh));
+      card.addEventListener("cover-pick", (e) => {
+        e.stopPropagation();
+        const btn = e.target;
+        toggle(e.detail.src);
+        if (btn && btn.isConnected) btn.focus();
+      });
+      lastKey = null;
+      draw();
+      syncPicks();
+    });
     return box;
   }
 

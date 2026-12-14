@@ -71,10 +71,11 @@
 ## 3. Menu (화면) 순서
 1. About Me (`#home`, 메뉴 이름은 영어로 통일): 정혜빈 (Jung Hyebin) | IT Infrastructure & Security Engineer (이메일·LinkedIn·GitHub는 히어로 카드에)
 2. **Journey** → Skills & Projects (`#projects`, 별도 Skills·Contact 메뉴·화면 없음, 예전 `#skills`는 `#projects`로)
-3. `Personal` 묶음 아래 Blog: `content/posts.json`의 `{title, date, tag?, summary?, content?, entries?, url?, draft?, example?}` 목록(draft 제외)을 최신순 카드로. `tag`("제빵"·"카페")는 색이 다른 칩(`post-tag-bake`·`post-tag-cafe`), `entries`는 `{date, name, address?, photo, memo, example?}`(별점 없음, 날짜 최신순) 항목 카드(사진 없으면 "사진 준비 중")로 팝업에 표시, 추가는 content/posts.json만 수정(관리자 API). `content`(문단 배열, "## "는 소제목)나 `entries`가 있으면 카드를 눌러 `#post-popup` 팝업으로 읽고, 없으면 `url`을 새 탭으로. `example` 글은 "예시" 표시, About Me Latest Post에서 제외. 못 불러오면 "아직 작성된 글이 없어요. 곧 첫 글로 찾아올게요!"
+3. `Personal` 묶음 아래 Blog: `content/posts.json`의 `{title, date, tag?, summary?, content?, entries?, url?, draft?, example?, cover?}` 목록(draft 제외)을 최신순 카드로. `tag`("제빵"·"카페")는 색이 다른 칩(`post-tag-bake`·`post-tag-cafe`), `entries`는 `{date, name, address?, photo, memo, example?}`(별점 없음, 날짜 최신순) 항목 카드(사진 없으면 "사진 준비 중")로 팝업에 표시, 추가는 content/posts.json만 수정(관리자 API). `content`(문단 배열, "## "는 소제목)나 `entries`가 있으면 카드를 눌러 `#post-popup` 팝업으로 읽고, 없으면 `url`을 새 탭으로. `example` 글은 "예시" 표시, About Me Latest Post에서 제외. 못 불러오면 "아직 작성된 글이 없어요. 곧 첫 글로 찾아올게요!"
   - 목록 위 태그 필터 "전체 n / 제빵 n / 카페 n"(`aria-pressed`, Journey 필터 모양, tag에서 자동)
   - 글 카드: 위 사진 콜라주(기록 날짜 최신순 사진 큰 1 + 작은 2, 나머지 마지막 칸 "+n", 2장 1+1, 1장 꽉 채움, 없으면 태그 색 + 작은 아이콘, alt "기록 이름 사진") + 태그 칩·제목·"기록 n개/곳 · 사진 n장"(카페는 곳)·"최근: 이름 · 날짜"
   - 제목에 "(진행 중)"이 있으면 화면에서만 빼고 "기록 중" 배지 (데이터는 그대로)
+  - `cover?: [사진 경로]`(최대 3, 순서 = 큰 칸·작은 칸·작은 칸, 그 글 entries 사진만, 중복 금지): 있으면 그 순서로 콜라주, 3장 미만이면 나머지는 자동(최신순, 중복 없이), "+n"은 전체 사진 수 기준. Latest Post 사진도 cover 첫 장 우선
   - 글 팝업: 위에 사진 모아 보기 줄(누르면 그 기록 카드로 스크롤 + 잠깐 강조, reduced-motion이면 강조만), 기록 4개 이상이면 날짜순(기본)/이름순 버튼
   - About Me Latest Post: 사진이 있으면 사진 1장 + 제목 + "기록 n · 사진 n", 없으면 날짜·제목·요약
 - **Books (`#books`, `frontend/books.js`, Personal 아래 Blog 다음):** `content/books.json` → 실패 시 `data/books.json`
@@ -131,7 +132,7 @@
   - `POST /uploads` (`uploads_presign.py`): `{folder: blog|projects|books, contentType: image/jpeg|image/webp}` → presigned POST, `uploads/{folder}/{UUID}.{jpg|webp}`, 1B~5MB, 5분. 권한 uploads/* PutObject. 사이트 버킷 CORS는 사이트 주소의 POST만
   - name은 `projects|journey|skills|posts|profile|books` 또는 `details-<프로젝트 id>`(→ `content/details/<id>.json`, id는 S3 projects.json에 있어야 함)만(그 외 400). details·books(`CREATABLE`)는 파일이 없을 때 `If-Match: *`로 새로 만들 수 있음(S3 IfNoneMatch). 라우트·IAM은 그대로(`content/*`가 포함) PUT·POST는 라우트별 스로틀링 초당 1건(`backend.tf` stage `route_settings`)
   - 감사 로그: `{by: username, file, etag, at}`를 CloudWatch에 출력
-- 검증(`backend/content_common.py`, 표준 라이브러리만, seed 스크립트도 같이 씀): 허용된 키만, 짧은 문구 200자·문단 2000자, 날짜 `YYYY-MM`/`YYYY-MM-DD`, 링크 `https://`만(프로젝트 링크는 사이트 안 파일 `/폴더/파일.pdf` 등도 허용), 이미지 `/blog/img/`·`/lab/img/`·`/uploads/(blog|projects)/` + 안전한 파일명, `id`는 `[a-z0-9-]` 1~40자·중복 금지, `detail`은 `lab/` 형태만, projects `tags`는 현재 S3 `content/skills.json` 키만, skills에서 프로젝트가 쓰는 키 삭제 금지, 파일 500KB
+- 검증(`backend/content_common.py`, 표준 라이브러리만, seed 스크립트도 같이 씀): 허용된 키만, posts `cover`는 최대 3개·중복 금지·그 글 기록 사진만, 짧은 문구 200자·문단 2000자, 날짜 `YYYY-MM`/`YYYY-MM-DD`, 링크 `https://`만(프로젝트 링크는 사이트 안 파일 `/폴더/파일.pdf` 등도 허용), 이미지 `/blog/img/`·`/lab/img/`·`/uploads/(blog|projects)/` + 안전한 파일명, `id`는 `[a-z0-9-]` 1~40자·중복 금지, `detail`은 `lab/` 형태만, projects `tags`는 현재 S3 `content/skills.json` 키만, skills에서 프로젝트가 쓰는 키 삭제 금지, 파일 500KB
   - details 블록: 종류별 허용 키만, 블록 합계 300개, 접기 안 접기 금지, 문단 안 링크는 https:// 또는 `/경로`(`..` 금지), table 행 칸 수 = 머리글 칸 수, code 10000자, image는 위 이미지 규칙 + alt 필수, diagram name은 id 형식
   - 데이터 형식에 키를 새로 추가하면 `content_common.py`의 허용 키와 `tests/test_content.py`도 함께 고칠 것
 - 사이트 버킷: 버전 관리 켜짐, 이전 버전 90일 뒤 삭제
@@ -144,6 +145,7 @@
   - 각 탭은 `GET /content/{name}` → ETag 기억 → 저장 시 `If-Match`. 저장 버튼은 탭마다 하나(바뀐 게 없으면 비활성, "저장 안 됨" 표시), 저장 안 한 채 탭 이동·페이지 이탈·로그아웃 시 확인
   - 응답: 200 "저장했어요"(+`cacheInvalidated: false`면 "몇 분 뒤 반영"), 400 오류 경로(`projects[2].link[1].href: …`)를 해당 칸 옆에, 409 "다른 곳에서 먼저 저장됐어요" + 새로 불러오기(덮어쓰지 않음), 401 로그인 화면(저장 못 한 수정 JSON 복사 버튼), 413 파일이 너무 큼
   - 목록은 카드(추가·삭제 확인·위/아래), 선택값은 select, tags·Journey skills는 저장된 skills.json 키 중에서만, 문단 배열은 textarea 한 줄 = 한 항목, 탭마다 "고급: JSON 직접 편집"(적용 전 같은 규칙으로 검사)
+  - Blog 글 카드 맨 위 "대표 사진"(`renderCover`): 그 글 사진 썸네일을 누른 순서대로 ①②③(aria-pressed, 4번째는 "대표 사진은 3장까지예요"), 콜라주 모양 미리보기, "자동으로 되돌리기"(cover 삭제), 기록 사진마다 "대표로" 버튼. 기록에서 사진을 빼면 cover에서도 자동으로 빠짐
   - 사진(Blog entries의 photos/photo): canvas로 긴 변 1600px 이하 webp(0.82, 안 되면 jpeg)로 다시 그려 EXIF·GPS 제거 → `POST /uploads` → S3 presigned POST(XHR 진행 표시) → `/uploads/...` 경로를 칸에 넣음. 저장해야 반영
   - CSP: connect-src·form-action에 업로드용 `https://infra-resume-junghyebin.s3.ap-northeast-2.amazonaws.com`만, img-src에 미리보기용 `blob:`만 추가. 그 외 넓히지 말 것
   - 입력값은 textContent/value로만(innerHTML 금지), 375px에서 가로 스크롤 없음

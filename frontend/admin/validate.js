@@ -240,7 +240,8 @@ window.ContentRules = (() => {
   }
 
   // ---------- posts ----------
-  const POST_KEYS = ["title", "date", "tag", "summary", "content", "entries", "url", "draft", "example"];
+  const POST_KEYS = ["title", "date", "tag", "summary", "content", "entries", "url", "draft", "example", "cover"];
+  const COVER_MAX = 3;
   const ENTRY_KEYS = ["date", "name", "address", "photo", "photos", "memo", "example"];
 
   function posts(data) {
@@ -273,6 +274,27 @@ window.ContentRules = (() => {
           }
         });
       }
+      if (has(post, "cover")) postCover(post, path);
+    });
+  }
+
+  // 대표 사진: 최대 3개(큰 칸, 작은 칸, 작은 칸 순), 중복 금지, 그 글 entries의 사진(photos·photo)만
+  function postCover(post, path) {
+    const list_ = post.cover;
+    list(list_, `${path}.cover`, COVER_MAX);
+    const own = new Set();
+    (Array.isArray(post.entries) ? post.entries : []).forEach((entry) => {
+      if (!entry || typeof entry !== "object") return;
+      if (Array.isArray(entry.photos)) entry.photos.forEach((p) => own.add(p));
+      if (typeof entry.photo === "string") own.add(entry.photo);
+    });
+    const seen = new Set();
+    list_.forEach((src, n) => {
+      const cpath = `${path}.cover[${n}]`;
+      image(src, cpath);
+      if (seen.has(src)) fail(cpath, "대표 사진이 중복됐습니다");
+      if (!own.has(src)) fail(cpath, "이 글의 기록에 있는 사진만 대표 사진으로 고를 수 있습니다");
+      seen.add(src);
     });
   }
 
@@ -487,5 +509,5 @@ window.ContentRules = (() => {
     }
   }
 
-  return Object.freeze({ NAMES, CREATABLE, BOOK_COLORS, MAX_BYTES, BLOCK_TYPES, validate, detailId, skillKeysOf, tagsOf, byteLength });
+  return Object.freeze({ NAMES, CREATABLE, BOOK_COLORS, COVER_MAX, MAX_BYTES, BLOCK_TYPES, validate, detailId, skillKeysOf, tagsOf, byteLength });
 })();
