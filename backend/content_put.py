@@ -1,7 +1,7 @@
 """관리자 PUT /content/{name}: 검증 후 content/{name}.json 저장 + 그 파일만 CloudFront 캐시 무효화.
 
-- name: projects|journey|skills|posts|profile 또는 details-<프로젝트 id> (→ content/details/<id>.json), 그 외 400
-- details-<id> 는 아직 파일이 없으면 If-Match: * 로 새로 만들 수 있음 (S3 IfNoneMatch=* 로 동시 생성 방지)
+- name: projects|journey|skills|posts|profile|books 또는 details-<프로젝트 id> (→ content/details/<id>.json), 그 외 400
+- details-<id>·books 는 아직 파일이 없으면 If-Match: * 로 새로 만들 수 있음 (S3 IfNoneMatch=* 로 동시 생성 방지)
 - If-Match 헤더 필수(없으면 400), S3 현재 ETag와 다르면 409 (동시 편집 덮어쓰기 방지)
   비교 후 S3 조건부 쓰기(IfMatch)로 한 번 더 막음 → 그 사이 다른 저장이 끼어들어도 409
 - 파일 500KB 초과 413, 검증 실패 400
@@ -102,7 +102,7 @@ def lambda_handler(event, context):
     is_detail = cc.detail_id(name) is not None
     etag = current_etag(key)
     if etag is None:
-        if not (is_detail and if_match.strip() == "*"):
+        if not ((is_detail or name in cc.CREATABLE) and if_match.strip() == "*"):
             return cc.respond(409, {"message": f"{key} 이 없어요 (seed 스크립트를 먼저 실행하세요)"})
     elif if_match.strip() == "*" or cc.normalize_etag(if_match) != cc.normalize_etag(etag):
         return cc.respond(409, {"message": "그 사이 다른 곳에서 수정됐어요. 새로 불러온 뒤 다시 저장해 주세요", "etag": etag})

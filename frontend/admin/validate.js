@@ -7,7 +7,9 @@
 "use strict";
 
 window.ContentRules = (() => {
-  const NAMES = ["projects", "journey", "skills", "posts", "profile"];
+  const NAMES = ["projects", "journey", "skills", "posts", "profile", "books"];
+  // 아직 S3에 없을 때 If-Match: * 로 새로 만들 수 있는 파일
+  const CREATABLE = ["books"];
   const MAX_BYTES = 500 * 1024;
   const SHORT = 200;
   const LONG = 2000;
@@ -17,6 +19,8 @@ window.ContentRules = (() => {
   const DETAIL_RE = /^[a-z0-9-]{1,40}\/$/;
   const IMAGE_RE = /^\/(blog\/img|lab\/img|uploads\/(blog|projects))\/[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.(jpg|jpeg|png|webp)$/;
   const SITE_FILE_RE = /^\/[a-z0-9-]{1,40}\/[A-Za-z0-9가-힣][A-Za-z0-9가-힣 ._\u00b7-]{0,120}\.(pdf|jpg|jpeg|png|webp)$/;
+  // 책 표지: 관리자 화면에서 올린 사진만 (/uploads/books/<서버가 정한 파일명>)
+  const COVER_RE = /^\/uploads\/books\/[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.(jpg|jpeg|png|webp)$/;
   const EMAIL_RE = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,}$/;
   const CONTROL_RE = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/;
   const UNSAFE_URL_RE = /[\s"'<>\\]/;
@@ -272,6 +276,56 @@ window.ContentRules = (() => {
     });
   }
 
+  // ---------- books (독서 기록) ----------
+  const BOOK_KEYS = ["id", "title", "author", "status", "cadence", "start", "end", "cover", "color", "memo", "review", "lines"];
+  const LINE_KEYS = ["date", "text", "page"];
+  const BOOK_STATUS = ["reading", "done"];
+  const BOOK_CADENCE = ["daily", "weekly"];  // 읽는 주기 (없으면 daily)
+  // 표지 사진이 없을 때 쓰는 글자 표지 색 (사이트 CSS의 .book-color-<값>과 같은 이름)
+  const BOOK_COLORS = ["green", "navy", "burgundy", "mustard", "plum", "slate"];
+  const BOOK_MAX = 300;
+  const LINE_MAX = 500;
+  const LINE_TEXT = 1000;
+  const REVIEW_MAX = 500;
+  const MEMO_MAX = 200;
+  // 같은 날짜의 문장 여러 개 허용 (하루에 여러 문장)
+
+  function cover(value, path) {
+    if (typeof value !== "string" || value.includes("..") || !COVER_RE.test(value)) {
+      fail(path, "표지는 /uploads/books/ 아래의 안전한 파일명(jpg·png·webp)만 됩니다");
+    }
+  }
+
+  function books(data) {
+    list(data, "books", BOOK_MAX);
+    const seen = new Set();
+    data.forEach((book, i) => {
+      const path = `books[${i}]`;
+      obj(book, path, BOOK_KEYS, ["id", "title", "author", "status", "start"]);
+      uniqueId(book, path, seen);
+      text(book.title, `${path}.title`);
+      text(book.author, `${path}.author`, 100);
+      choice(book.status, `${path}.status`, BOOK_STATUS);
+      opt(book, "cadence", path, choice, BOOK_CADENCE);
+      date(book.start, `${path}.start`);
+      optNullable(book, "end", path, date);
+      opt(book, "memo", path, text, MEMO_MAX);
+      opt(book, "cover", path, cover);
+      opt(book, "color", path, choice, BOOK_COLORS);
+      opt(book, "review", path, text, REVIEW_MAX);
+      if (has(book, "lines")) {
+        list(book.lines, `${path}.lines`, LINE_MAX);
+        book.lines.forEach((line, k) => {
+          const lpath = `${path}.lines[${k}]`;
+          obj(line, lpath, LINE_KEYS, ["date", "text"]);
+          date(line.date, `${lpath}.date`);
+          text(line.text, `${lpath}.text`, LINE_TEXT);
+          opt(line, "page", lpath, int, 1, 99999);
+        });
+      }
+    });
+  }
+
   // ---------- profile ----------
   const PROFILE_KEYS = ["name", "nameEn", "role", "summary", "about", "email", "linkedin", "github"];
 
@@ -423,6 +477,7 @@ window.ContentRules = (() => {
       else if (name === "skills") skills(data, usedTags);
       else if (name === "posts") posts(data);
       else if (name === "profile") profile(data);
+      else if (name === "books") books(data);
       else fail("name", "허용되지 않은 파일입니다");
       if (byteLength(data) > MAX_BYTES) return "파일이 500KB를 넘습니다";
       return null;
@@ -432,5 +487,5 @@ window.ContentRules = (() => {
     }
   }
 
-  return Object.freeze({ NAMES, MAX_BYTES, BLOCK_TYPES, validate, detailId, skillKeysOf, tagsOf, byteLength });
+  return Object.freeze({ NAMES, CREATABLE, BOOK_COLORS, MAX_BYTES, BLOCK_TYPES, validate, detailId, skillKeysOf, tagsOf, byteLength });
 })();

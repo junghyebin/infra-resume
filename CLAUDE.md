@@ -5,7 +5,7 @@
 - `frontend/style.css` (기본 테마)
 - `frontend/christmas.css` (크리스마스 시즌 테마, 분리)
 - `frontend/script.js` (방문자 수 카운터 + 화면 전환 + 사이드바 + 데이터 렌더링 + 프로젝트 팝업 + Blog)
-- **콘텐츠 원본 = S3 사이트 버킷 `content/{name}.json`** (`projects`·`journey`·`skills`·`posts`·`profile`). 관리자만 API로 수정, 방문자는 CloudFront `/content/*.json`을 직접 읽음(Lambda 안 거침)
+- **콘텐츠 원본 = S3 사이트 버킷 `content/{name}.json`** (`projects`·`journey`·`skills`·`posts`·`profile`·`books`). 관리자만 API로 수정, 방문자는 CloudFront `/content/*.json`을 직접 읽음(Lambda 안 거침)
   - `script.js`가 `content/{name}.json`을 먼저 읽고, 실패하면 `data/{name}.json`으로 대체. 페이지당 한 번만 불러와 `window.siteData`로 공유
   - **seed 후에는 `frontend/data/*.json`을 고쳐도 사이트에 반영되지 않음** (대체용·seed 원본일 뿐). 내용 수정은 관리자 API(편집 화면은 다음 단계)로
   - `profile.json`(새로 추가): `{name, nameEn, role, summary, about[], email, linkedin, github}` → 히어로·About 문구. `index.html`에 적힌 문구가 기본값(JS 꺼짐·못 불러오면 그대로), 히어로 링크는 `data-profile="email|linkedin|github"`
@@ -14,6 +14,7 @@
   - `journey.json`: Journey 타임라인·실무 경력·자격증 (`kind: work|education|certification|etc`, 경력은 `employment: full-time|intern`, `skills` = 실무 기술 키, `status: "준비 중"` 자격증은 Now·At a glance에 표시)
   - `skills.json`: 보유 기술 칩 (`highlight` 숫자 = Tech Stack 순서, `note: "edu"` 등)
   - `posts.json`: Blog 글 목록
+  - `books.json`: Books 독서 기록 (처음엔 `[]`). 책 `{id, title, author, status: reading|done, cadence?: daily|weekly(없으면 daily), start, end?, cover?(/uploads/books/…만), color?(green|navy|burgundy|mustard|plum|slate), memo?(200자), review?(500자), lines: [{date, text(1000자), page?}]}`. 같은 날 문장 여러 개 허용(입력 순 유지)
   - 못 불러오면 해당 카드에만 안내 문구, 나머지 화면은 정상
 - 관리자 설정 API `GET https://7ahtg8jg9d.execute-api.ap-northeast-2.amazonaws.com/settings` (로그인 없음) → `{"hiddenProjects": [...], "christmasTheme": true|false}`
   - `script.js`의 `loadSiteSettings()`가 페이지를 처음 열 때 **한 번만** 호출 (화면 전환 때 호출 금지, 방문자 수 카운터 코드와 분리)
@@ -71,6 +72,13 @@
 1. About Me (`#home`, 메뉴 이름은 영어로 통일): 정혜빈 (Jung Hyebin) | IT Infrastructure & Security Engineer (이메일·LinkedIn·GitHub는 히어로 카드에)
 2. **Journey** → Skills & Projects (`#projects`, 별도 Skills·Contact 메뉴·화면 없음, 예전 `#skills`는 `#projects`로)
 3. `Personal` 묶음 아래 Blog: `content/posts.json`의 `{title, date, tag?, summary?, content?, entries?, url?, draft?, example?}` 목록(draft 제외)을 최신순 카드로. `tag`("제빵"·"카페")는 색이 다른 칩(`post-tag-bake`·`post-tag-cafe`), `entries`는 `{date, name, address?, photo, memo, example?}`(별점 없음, 날짜 최신순) 항목 카드(사진 없으면 "사진 준비 중")로 팝업에 표시, 추가는 content/posts.json만 수정(관리자 API). `content`(문단 배열, "## "는 소제목)나 `entries`가 있으면 카드를 눌러 `#post-popup` 팝업으로 읽고, 없으면 `url`을 새 탭으로. `example` 글은 "예시" 표시, About Me Latest Post에서 제외. 못 불러오면 "아직 작성된 글이 없어요. 곧 첫 글로 찾아올게요!"
+- **Books (`#books`, `frontend/books.js`, Personal 아래 Blog 다음):** `content/books.json` → 실패 시 `data/books.json`
+  - 맨 위 "읽는 중": 1권 큰 카드, 2권 이상 2열(모바일 1열), 최근 문장 남긴 책 순, 3권 이상은 앞 2권 + "+n권 더 읽는 중" 펼치기. 카드 = 표지·제목·저자·메모·"읽는 중 · n일째"(매주 책은 "매주 읽는 중 · n주째", 월요일 시작) + 가장 최근 날짜의 문장들을 ‹ 1/3 › 넘기기(aria-label, ←/→, 스와이프, 가장 긴 문장 높이로 고정, reduced-motion이면 애니메이션 없음) + 출처(『제목』 · 저자)
+  - 매주 책은 카드에 최근 8주 칸(그 주 기록 있으면 채움, title "12/8~12/14 · n문장"), 이번 주 기록이 없으면 "이번 주 기록 전"(경고 색 없이)
+  - 이번 달 기록한 날 칸: 모든 책 문장 기준, 채운 칸/테두리 칸으로 구분, title "12/14 · 책A, 책B"
+  - "읽은 책": 2:3 표지 그리드(데스크톱 4열·태블릿 3열·모바일 2열), 제목·문장 수. 표지 사진 없으면 CSS 글자 표지(color 배경 + 제목·저자, 여백은 cqw)
+  - 책 팝업 `#book-popup`, 주소 `#books/<id>`(직접 진입·뒤로 가기로 닫힘): 큰 표지·제목·저자·메모·기간·감상 + 문장을 날짜별로 묶어(날짜 최신순, 같은 날은 입력 순)
+  - About Me Now에 "읽는 중: 『책』 외 n권" 자동(없으면 없음). 책이 없으면 "아직 기록한 책이 없어요."
 - **Journey (`#journey`):** 경력·교육·자격증을 하나의 세로 타임라인(시작 시점 최신순)으로. 예전 주소 `#experience`·`#education`·`#certification`은 `#journey`로 연결
   - 필터 버튼 전체 / 경력 / 교육 / 자격증 (`aria-pressed`, 기본 "전체")
   - 경력 = 큰 카드(포메이션랩스 가장 강조), 교육 = 작은 카드(KT Cloud는 "수강 중"), 자격증 = 한 줄 카드. 종류별 점 색·라벨로 구분
@@ -111,14 +119,15 @@
 - 모든 경로에 기존 JWT 검사기(`aws_apigatewayv2_authorizer.admin`). Lambda는 기능별 분리·최소 권한, python3.13·arm64, 로그 보존(쓰기 30일·읽기 7일)
   - `GET /content/{name}` (`content_get_admin.py`): `{name, etag, content}` + `ETag` 헤더. 권한 content/* GetObject
   - `PUT /content/{name}` (`content_put.py`): `If-Match` 필수(없으면 400), 현재 ETag와 다르면 409(+ S3 조건부 쓰기 IfMatch), 500KB 초과 413, 검증 실패 400. 저장 `application/json`·`Cache-Control: no-cache`, `/content/{name}.json`만 무효화. 권한 content/* Get·Put + 이 배포 CreateInvalidation
-  - `POST /uploads` (`uploads_presign.py`): `{folder: blog|projects, contentType: image/jpeg|image/webp}` → presigned POST, `uploads/{folder}/{UUID}.{jpg|webp}`, 1B~5MB, 5분. 권한 uploads/* PutObject. 사이트 버킷 CORS는 사이트 주소의 POST만
-  - name은 `projects|journey|skills|posts|profile` 또는 `details-<프로젝트 id>`(→ `content/details/<id>.json`, id는 S3 projects.json에 있어야 함)만(그 외 400). details는 파일이 없을 때 `If-Match: *`로 새로 만들 수 있음(S3 IfNoneMatch). 라우트·IAM은 그대로(`content/*`가 포함) PUT·POST는 라우트별 스로틀링 초당 1건(`backend.tf` stage `route_settings`)
+  - `POST /uploads` (`uploads_presign.py`): `{folder: blog|projects|books, contentType: image/jpeg|image/webp}` → presigned POST, `uploads/{folder}/{UUID}.{jpg|webp}`, 1B~5MB, 5분. 권한 uploads/* PutObject. 사이트 버킷 CORS는 사이트 주소의 POST만
+  - name은 `projects|journey|skills|posts|profile|books` 또는 `details-<프로젝트 id>`(→ `content/details/<id>.json`, id는 S3 projects.json에 있어야 함)만(그 외 400). details·books(`CREATABLE`)는 파일이 없을 때 `If-Match: *`로 새로 만들 수 있음(S3 IfNoneMatch). 라우트·IAM은 그대로(`content/*`가 포함) PUT·POST는 라우트별 스로틀링 초당 1건(`backend.tf` stage `route_settings`)
   - 감사 로그: `{by: username, file, etag, at}`를 CloudWatch에 출력
 - 검증(`backend/content_common.py`, 표준 라이브러리만, seed 스크립트도 같이 씀): 허용된 키만, 짧은 문구 200자·문단 2000자, 날짜 `YYYY-MM`/`YYYY-MM-DD`, 링크 `https://`만(프로젝트 링크는 사이트 안 파일 `/폴더/파일.pdf` 등도 허용), 이미지 `/blog/img/`·`/lab/img/`·`/uploads/(blog|projects)/` + 안전한 파일명, `id`는 `[a-z0-9-]` 1~40자·중복 금지, `detail`은 `lab/` 형태만, projects `tags`는 현재 S3 `content/skills.json` 키만, skills에서 프로젝트가 쓰는 키 삭제 금지, 파일 500KB
   - details 블록: 종류별 허용 키만, 블록 합계 300개, 접기 안 접기 금지, 문단 안 링크는 https:// 또는 `/경로`(`..` 금지), table 행 칸 수 = 머리글 칸 수, code 10000자, image는 위 이미지 규칙 + alt 필수, diagram name은 id 형식
   - 데이터 형식에 키를 새로 추가하면 `content_common.py`의 허용 키와 `tests/test_content.py`도 함께 고칠 것
 - 사이트 버킷: 버전 관리 켜짐, 이전 버전 90일 뒤 삭제
-- 관리자 편집 화면 (`frontend/admin/`): 탭 = 설정 / 프로필 / 프로젝트 / Journey / 기술 / Blog / 상세 페이지
+- 관리자 편집 화면 (`frontend/admin/`): 탭 = 설정 / 프로필 / 프로젝트 / Journey / 기술 / Blog / Books / 상세 페이지
+  - Books 탭: 책 카드(제목·저자 필수, 메모, 상태, 주기 매일/매주, 시작·끝, 표지 업로드 folder `books`, 글자 표지 색, 감상, 문장 목록). 상태를 "다 읽음"으로 바꾸면 끝 날짜 = 오늘 + 감상 칸 포커스. 맨 위 "오늘 문장 추가": 읽는 중인 책만(마지막에 쓴 책 기본, 매주 책은 "(매주)"), 문장 칸 여러 개("+ 문장 더", 칸 안 빈 줄로도 나눔, 칸마다 쪽), 고른 책 메모 바로 수정 → 오늘 날짜로 추가하고 바로 저장. books.json이 없으면(404) 빈 목록으로 시작해 `If-Match: *`로 만듦
   - 상세 페이지 탭: 프로젝트를 고르거나 프로젝트 카드의 "상세 페이지 편집"(저장된 프로젝트만, `AdminApp.selectTab`) → `details-<id>` 불러오기. 없으면(404) 빈 문서로 시작해 `If-Match: *`로 새로 만듦
   - 제목·작은 머리글·머리 정보(meta) + 본문 블록: 종류 골라 위치(맨 끝/맨 앞/n번 뒤)에 추가, 위·아래, 삭제. 표는 행·열 추가/삭제·행 이동, 사진은 업로드(folder `projects`, alt 필수), 구성도(diagram)는 이동·삭제만(새로 추가 불가), 접기 안에는 접기 추가 불가
   - 파일: `admin.js`(로그인·세션·탭·설정 탭, `window.AdminApp`으로만 연결 — 토큰은 넘기지 않고 `authFetch`가 대신 붙임), `editor.js`(편집 폼), `validate.js`(검증 규칙), `admin.css`. 스크립트 순서 validate → admin → editor

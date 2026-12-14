@@ -1,4 +1,4 @@
-"""frontend/data/*.json (projects, journey, skills, posts, profile) + data/details/*.json → S3 사이트 버킷 content/ 로 처음 한 번 옮기기.
+"""frontend/data/*.json (projects, journey, skills, posts, profile, books) + data/details/*.json → S3 사이트 버킷 content/ 로 처음 한 번 옮기기.
 
 실행 방법 (저장소 맨 위 폴더에서, AWS 자격 증명이 잡힌 터미널):
     python infra/scripts/seed_content.py            # 없는 파일만 올림 (이미 있으면 건너뜀)
@@ -29,7 +29,7 @@ DISTRIBUTION_ID = "E36YDREJ4VN24"
 REGION = "ap-northeast-2"
 DATA_DIR = ROOT / "frontend" / "data"
 # skills를 먼저 (projects의 tags가 skills 키를 참조)
-ORDER = ("skills", "projects", "journey", "posts", "profile")
+ORDER = ("skills", "projects", "journey", "posts", "profile", "books")
 
 
 def exists(s3, key):

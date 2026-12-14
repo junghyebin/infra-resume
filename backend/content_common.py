@@ -8,7 +8,9 @@ import json
 import re
 from urllib.parse import urlparse
 
-NAMES = ("projects", "journey", "skills", "posts", "profile")
+NAMES = ("projects", "journey", "skills", "posts", "profile", "books")
+# 아직 S3에 없을 때 관리자가 If-Match: * 로 새로 만들 수 있는 파일 (나중에 추가된 파일이라 seed 전이어도 시작 가능)
+CREATABLE = ("books",)
 MAX_BYTES = 500 * 1024  # 파일 전체 500KB
 SHORT = 200             # 제목·라벨 같은 짧은 문구
 LONG = 2000             # 문단
@@ -23,6 +25,8 @@ IMAGE_RE = re.compile(
 # 프로젝트 링크에만 허용하는 사이트 안 파일 (예: /minwon/minwon-project-report.pdf, /lab/사내 IT 인프라 구축·운영.pdf)
 # 파일 이름: 영문·숫자·한글로 시작, 공백·가운뎃점(·)·._- 허용
 SITE_FILE_RE = re.compile(r"^/[a-z0-9-]{1,40}/[A-Za-z0-9가-힣][A-Za-z0-9가-힣 ._\u00b7-]{0,120}\.(pdf|jpg|jpeg|png|webp)$")
+# 책 표지: 관리자 화면에서 올린 사진만 (/uploads/books/<서버가 정한 파일명>)
+COVER_RE = re.compile(r"^/uploads/books/[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.(jpg|jpeg|png|webp)$")
 EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,}$")
 CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 UNSAFE_URL_RE = re.compile(r"[\s\"'<>\\]")
@@ -294,6 +298,53 @@ def _posts(data):
                         _image(photo, f"{epath}.photos[{n}]")
 
 
+# ---------- books.json (독서 기록) ----------
+BOOK_KEYS = {"id", "title", "author", "status", "cadence", "start", "end", "cover", "color", "memo", "review", "lines"}
+LINE_KEYS = {"date", "text", "page"}
+BOOK_STATUS = ("reading", "done")
+BOOK_CADENCE = ("daily", "weekly")  # 읽는 주기 (없으면 daily)
+# 표지 사진이 없을 때 쓰는 글자 표지 색 (사이트 CSS의 .book-color-<값>과 같은 이름)
+BOOK_COLORS = ("green", "navy", "burgundy", "mustard", "plum", "slate")
+BOOK_MAX = 300
+LINE_MAX = 500          # 책 한 권의 문장 수
+LINE_TEXT = 1000        # 문장 하나
+REVIEW_MAX = 500        # 한 줄 감상
+MEMO_MAX = 200          # 책 메모 (짧게)
+# 같은 날짜의 문장 여러 개 허용 (하루에 여러 문장)
+
+
+def _cover(value, path):
+    if not isinstance(value, str) or ".." in value or not COVER_RE.match(value):
+        _fail(path, "표지는 /uploads/books/ 아래의 안전한 파일명(jpg·png·webp)만 됩니다")
+
+
+def _books(data):
+    _list(data, "books", BOOK_MAX)
+    seen = set()
+    for i, book in enumerate(data):
+        path = f"books[{i}]"
+        _obj(book, path, BOOK_KEYS, ("id", "title", "author", "status", "start"))
+        _unique_id(book, path, seen)
+        _text(book["title"], f"{path}.title")
+        _text(book["author"], f"{path}.author", 100)
+        _choice(book["status"], f"{path}.status", BOOK_STATUS)
+        _opt(book, "cadence", path, _choice, BOOK_CADENCE)
+        _date(book["start"], f"{path}.start")
+        _opt(book, "end", path, _date, nullable=True)
+        _opt(book, "memo", path, _text, MEMO_MAX)
+        _opt(book, "cover", path, _cover)
+        _opt(book, "color", path, _choice, BOOK_COLORS)
+        _opt(book, "review", path, _text, REVIEW_MAX)
+        if "lines" in book:
+            _list(book["lines"], f"{path}.lines", LINE_MAX)
+            for k, line in enumerate(book["lines"]):
+                lpath = f"{path}.lines[{k}]"
+                _obj(line, lpath, LINE_KEYS, ("date", "text"))
+                _date(line["date"], f"{lpath}.date")
+                _text(line["text"], f"{lpath}.text", LINE_TEXT)
+                _opt(line, "page", lpath, _int, 1, 99999)
+
+
 # ---------- profile.json ----------
 PROFILE_KEYS = {"name", "nameEn", "role", "summary", "about", "email", "linkedin", "github"}
 
@@ -455,6 +506,8 @@ def validate(name, data, skill_keys=None, used_tags=None, project_ids=None):
         _posts(data)
     elif name == "profile":
         _profile(data)
+    elif name == "books":
+        _books(data)
     else:
         _fail("name", "허용되지 않은 파일입니다")
 

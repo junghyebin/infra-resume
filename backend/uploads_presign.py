@@ -1,6 +1,6 @@
 """관리자 POST /uploads: 사진을 S3에 직접 올릴 presigned POST 발급.
 
-- 본문 {"folder": "blog"|"projects", "contentType": "image/jpeg"|"image/webp"}
+- 본문 {"folder": "blog"|"projects"|"books", "contentType": "image/jpeg"|"image/webp"}
 - 저장 위치 uploads/{folder}/{UUID}.{jpg|webp} (파일명은 서버가 정함)
 - 1바이트~5MB, 5분 만료, Content-Type 고정
 권한: 사이트 버킷 uploads/* 의 PutObject 만.
@@ -26,7 +26,7 @@ s3 = boto3.client(
     config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}),
 )
 
-FOLDERS = ("blog", "projects")
+FOLDERS = ("blog", "projects", "books")
 TYPES = {"image/jpeg": "jpg", "image/webp": "webp"}
 MAX_BYTES = 5 * 1024 * 1024
 EXPIRES = 300
@@ -44,7 +44,7 @@ def lambda_handler(event, context):
     folder = body.get("folder")
     content_type = body.get("contentType")
     if folder not in FOLDERS:
-        return cc.respond(400, {"message": "folder는 blog 또는 projects 여야 합니다"})
+        return cc.respond(400, {"message": "folder는 blog, projects, books 중 하나여야 합니다"})
     if content_type not in TYPES:
         return cc.respond(400, {"message": "JPEG 또는 WebP 이미지만 올릴 수 있습니다"})
 

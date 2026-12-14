@@ -25,7 +25,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@600;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap">
-    <link rel="stylesheet" href="style.css?v=20261211g">
+    <link rel="stylesheet" href="style.css?v=20261214a">
     <!-- 크리스마스 시즌 테마: 끄려면 아래 줄과 body의 theme-christmas 클래스를 지우세요 -->
     <link rel="stylesheet" href="christmas.css?v=20261214a">
     <title>정혜빈 | IT Infrastructure &amp; Security Engineer</title>
@@ -62,6 +62,7 @@
                     <li><a href="#projects">Skills &amp; Projects</a></li>
                     <li class="side-group">Personal</li>
                     <li><a href="#blog">Blog</a></li>
+                    <li><a href="#books">Books</a></li>
                 </ul>
             </nav>
             <!-- 시즌 테마 켜기/끄기 (christmas.css가 연결돼 있을 때만 보임) -->
@@ -297,6 +298,14 @@
             </div>
         </section>
 
+        <!-- ⑥ Books (독서 기록): 목록은 content/books.json, 그리는 코드는 books.js -->
+        <section id="books" class="section" aria-labelledby="books-title">
+            <h2 id="books-title" class="section-title">Books</h2>
+            <div id="books-view" class="books-view" aria-live="polite">
+                <p class="muted">책 기록을 불러오는 중…</p>
+            </div>
+        </section>
+
         <!-- [XMAS] About Me 화면 배경 장식 (크리스마스 + About Me일 때만 보임) -->
         <!-- [XMAS] 솔잎 가랜드 + 꼬마전구 (About Me 화면 맨 위를 따라 늘어짐, 전구 위치는 곡선 위의 점) -->
         <div class="xmas-only home-deco hero-garland" aria-hidden="true">
@@ -412,8 +421,18 @@
         </div>
     </dialog>
 
+    <!-- Books 팝업: 주소 #books/<id>, 큰 표지·기간·감상·문장 목록 -->
+    <dialog id="book-popup" class="popup popup-post popup-book" aria-labelledby="book-popup-title">
+        <div class="popup-head">
+            <h2 id="book-popup-title" class="popup-title"></h2>
+            <button type="button" class="popup-close" aria-label="닫기">✕</button>
+        </div>
+        <div class="popup-body book-popup-body"></div>
+    </dialog>
+
     <script src="detail-render.js?v=20261211b"></script>
-    <script src="script.js?v=20261211f"></script>
+    <script src="script.js?v=20261214a"></script>
+    <script src="books.js?v=20261214a"></script>
 
 </body>
 

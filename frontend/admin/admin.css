@@ -677,3 +677,47 @@ textarea.mono {
 .table-edit .cell-head { font-weight: 700; background: #f7f8f9; }
 .table-edit .cell-tools { white-space: nowrap; }
 .table-edit .btn { padding: 4px 8px; font-size: 0.8125rem; }
+
+/* ----- Books 탭: 오늘 문장 추가 ----- */
+.quick-line {
+  margin: 0 0 20px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.quick-line h3 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+
+.quick-line select,
+.quick-line textarea {
+  width: 100%;
+  max-width: 100%;
+}
+
+.quick-line .quick-page input {
+  width: 9em;
+  max-width: 100%;
+}
+
+.quick-line input[type="text"] {
+  width: 100%;
+  max-width: 100%;
+}
+
+.quick-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+  align-items: start;
+}
+
+@media (max-width: 640px) {
+  .quick-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

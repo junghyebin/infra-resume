@@ -484,7 +484,7 @@ function loadSiteSettings() {
 //   → 카드·로드맵·기술 칩 빈 원·At a glance·Now·Featured·팝업(#projects/<id>)에 한꺼번에 반영
 // =========================================================
 window.siteData = (function () {
-  const NAMES = ["projects", "journey", "skills", "posts", "profile"];
+  const NAMES = ["projects", "journey", "skills", "posts", "profile", "books"];
   const data = {};
 
   function fetchJson(url, isList) {
@@ -639,6 +639,32 @@ const site = {
   projectLabel: function (p) {
     if (p.type === "team") return "Project · " + (p.context ? p.context + " (팀)" : "Team");
     return "Project · Personal";
+  },
+
+  // ----- Books (books.js와 About Me Now가 같이 씀) -----
+  // 책의 마지막 문장: 날짜가 가장 늦은 것, 같은 날이면 나중에 적은 것
+  bookLastLine: function (book) {
+    const lines = Array.isArray(book && book.lines) ? book.lines : [];
+    let best = null;
+    let bestKey = "";
+    lines.forEach(function (line) {
+      if (!line || typeof line.text !== "string") return;
+      const key = site.sortKey(line.date);
+      if (best === null || key >= bestKey) { best = line; bestKey = key; }
+    });
+    return best;
+  },
+
+  // 읽는 중인 책: 최근 문장을 남긴 책이 앞 (문장이 없으면 시작일 기준)
+  readingBooks: function (books) {
+    return (Array.isArray(books) ? books : [])
+      .filter(function (b) { return b && b.id && b.title && b.status === "reading"; })
+      .map(function (b, i) {
+        const last = site.bookLastLine(b);
+        return { book: b, key: site.sortKey(last ? last.date : b.start), i: i };
+      })
+      .sort(function (a, b) { return a.key === b.key ? b.i - a.i : (a.key < b.key ? 1 : -1); })
+      .map(function (x) { return x.book; });
   },
 
   // http(s) 주소나 사이트 안 경로(/…)만 링크로 사용
@@ -1504,7 +1530,7 @@ const site = {
     }
   }
 
-  function renderNow(journey, projects) {
+  function renderNow(journey, projects, books) {
     if (!nowEl) return;
     if (!journey && !projects) {
       site.message(nowEl, "지금 하고 있는 일을 불러오지 못했어요. 잠시 후 다시 들러 주세요.");
@@ -1526,6 +1552,15 @@ const site = {
       items.push({ start: p.start, text: p.nowText || (p.short || p.title) + " 진행 중", when: site.dot(p.start) + " –" + (p.end ? " " + site.dot(p.end) : "") });
     });
     items.sort(function (a, b) { return site.sortKey(a.start) < site.sortKey(b.start) ? -1 : 1; });
+
+    // 읽는 중인 책: "읽는 중: 『책』 외 n권" (없으면 표시 안 함)
+    const reading = site.readingBooks(books);
+    if (reading.length) {
+      items.push({
+        text: "읽는 중: 『" + reading[0].title + "』" + (reading.length > 1 ? " 외 " + (reading.length - 1) + "권" : ""),
+        when: reading[0].author || "",
+      });
+    }
 
     if (!items.length) {
       site.message(nowEl, "지금 진행 중인 항목이 없어요.");
@@ -1593,7 +1628,7 @@ const site = {
     const projects = data.projects ? data.projects.filter(function (p) { return p && p.id && p.title; }) : null;
     [
       function () { renderGlance(data.journey, projects); },
-      function () { renderNow(data.journey, projects); },
+      function () { renderNow(data.journey, projects, data.books); },
       function () { renderStack(data.skills); },
       function () { renderFeatured(projects); }
     ].forEach(function (fn) {

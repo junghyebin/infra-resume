@@ -1,5 +1,6 @@
 /*
- * 콘텐츠 편집 탭 (프로필 / 프로젝트 / Journey / 기술 / Blog / 상세 페이지)
+ * 콘텐츠 편집 탭 (프로필 / 프로젝트 / Journey / 기술 / Blog / Books / 상세 페이지)
+ * - Books 탭: 책 카드 안에서 문장 추가·수정·삭제, 맨 위 "오늘 문장 추가"(읽는 중인 책에 오늘 날짜로 넣고 바로 저장)
  * - 상세 페이지 탭: 프로젝트 하나를 골라 content/details/<id>.json(API 이름 details-<id>)을 블록 단위로 편집
  * - GET /content/{name} 으로 불러오고, 받은 ETag를 PUT 할 때 If-Match로 보냄
  * - 폼 구성은 backend/content_common.py 의 검증 규칙과 같은 키·형식만 사용 (규칙을 새로 만들지 않음)
@@ -195,6 +196,61 @@
     ],
   };
 
+  /* ----- Books (content_common.py BOOK_KEYS·LINE_KEYS와 같은 키) ----- */
+  // 오늘 날짜 (방문자 기기 기준) "YYYY-MM-DD"
+  const todayStr = () => {
+    const t = new Date();
+    return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+  };
+  const bookLines = (b) => (b && Array.isArray(b.lines) ? b.lines : []);
+  const COLOR_LABEL = { green: "초록", navy: "남색", burgundy: "버건디", mustard: "머스터드", plum: "자주", slate: "회청" };
+
+  const LINE_ITEM = {
+    title: (l) => [l.date, l.page ? `p.${l.page}` : "", short(l.text, 40)].filter(Boolean).join(" · "),
+    blank: () => ({ date: todayStr(), text: "" }),
+    focusOnAdd: "textarea",
+    fields: [
+      DATE("date", "날짜", { required: true }),
+      TA("text", "문장", { required: true, max: 1000, rows: 3 }),
+      INT("page", "쪽", 1, 99999),
+    ],
+  };
+
+  // "다 읽음"으로 바꾸면 끝 날짜를 오늘로 채우고(고칠 수 있음) 감상 칸으로 이동
+  function onBookStatus(book, select) {
+    if (book.status !== "done") return;
+    book.end = todayStr();
+    const body = select.closest(".item-body");
+    if (!body) return;
+    const endInput = body.querySelector(':scope > [data-path$=".end"] input');
+    if (endInput) endInput.value = book.end;
+    const review = body.querySelector(':scope > [data-path$=".review"] textarea');
+    if (review) review.focus();
+  }
+
+  const BOOK_ITEM = {
+    title: (b) => [b.title, b.author].filter(Boolean).join(" · "),
+    badge: (b) => `${b.status === "done" ? "다 읽음" : "읽는 중"} · 문장 ${bookLines(b).length}`,
+    thumb: (b) => b.cover,
+    blank: () => ({ id: `book-${Date.now().toString(36)}`, title: "", author: "", status: "reading", start: todayStr(), lines: [] }),
+    fields: [
+      T("title", "제목", { required: true }),
+      T("author", "저자", { required: true, max: 100 }),
+      T("memo", "메모", { max: 200, hint: "짧은 메모 (200자 이하). 사이트에서 제목·저자 바로 아래에 보여요" }),
+      SEL("status", "상태", [["reading", "읽는 중"], ["done", "다 읽음"]], { required: true, onChange: onBookStatus,
+        hint: "\"다 읽음\"으로 바꾸면 끝 날짜가 오늘로 채워져요 (고칠 수 있어요)" }),
+      SEL("cadence", "읽는 주기", [["daily", "매일"], ["weekly", "매주"]], {
+        hint: "비우면 매일. 매주 책은 \"n주째\"와 최근 8주 칸으로 보여요" }),
+      DATE("start", "시작", { required: true }),
+      DATE("end", "끝", { nullable: true, hint: `${DATE_HINT}. 읽는 중이면 비워 두세요` }),
+      IMAGE("cover", "표지 사진", { folder: "books", hint: "직접 찍은 표지 사진을 올려요. 없으면 아래 색으로 글자 표지를 만들어요." }),
+      SEL("color", "글자 표지 색", Rules.BOOK_COLORS.map((c) => [c, COLOR_LABEL[c] || c])),
+      TA("review", "감상 (한 줄)", { max: 500, rows: 2, hint: "다 읽은 뒤 남기는 한 줄 감상" }),
+      LIST("lines", "문장", LINE_ITEM, { maxItems: 500, hint: "사이트에서는 날짜 최신순으로 보여요" }),
+      T("id", "id", { required: true, max: 40, hint: "자동으로 만들어져요. 주소 #books/<id>에 쓰여요 (영문 소문자·숫자·하이픈)" }),
+    ],
+  };
+
   /* ----- 상세 페이지 블록 (content_common.py BLOCK_KEYS와 같은 키) ----- */
   const INLINE_HINT = "**굵게**, `코드`, [글](https://… 또는 /경로) 를 쓸 수 있어요.";
   const BLOCK_LABEL = {
@@ -311,6 +367,7 @@
     journey: { list: JOURNEY_ITEM, maxItems: 100, note: "사이트에서는 시작 시점 최신순으로 자동 정렬돼요 (\"기타\"는 맨 아래). 여기 순서는 편집용이에요." },
     skills: { list: SKILL_GROUP, maxItems: 30, note: "분야 순서·칩 순서 = 사이트 \"보유 기술\" 표시 순서예요. Tech Stack 순서는 숫자로 정해요." },
     posts: { list: POST_ITEM, maxItems: 200, note: "사이트에서는 날짜 최신순으로 자동 정렬돼요. 여기 순서는 편집용이에요." },
+    books: { list: BOOK_ITEM, maxItems: 300, note: "읽는 중인 책은 최근 문장을 남긴 순, 읽은 책은 끝 날짜 최신순으로 사이트에 보여요. 여기 순서는 편집용이에요." },
   };
 
   /* =========================================================
@@ -413,6 +470,17 @@
         ed.opened = new WeakSet();
         render(ed);
         note = "아직 상세 내용이 없어요. 작성한 뒤 저장하면 새로 만들어져요.";
+        return;
+      }
+      if (res.status === 404 && Rules.CREATABLE.includes(ed.name)) {
+        // 나중에 추가된 파일(books)이 아직 없음: 빈 목록으로 시작, 저장하면 If-Match: * 로 새로 만듦
+        ed.etag = "*";
+        ed.original = "[]";
+        ed.data = [];
+        ed.loaded = true;
+        ed.opened = new WeakSet();
+        render(ed);
+        note = "아직 저장된 기록이 없어요. 추가한 뒤 저장하면 새로 만들어져요.";
         return;
       }
       if (!res.ok) {
@@ -654,6 +722,7 @@
             change: (e) => {
               const v = e.target.value;
               setValue(obj, f, v === "" ? "" : (f.int ? Number(v) : v));
+              if (f.onChange) f.onChange(obj, e.target);
               onEdit();
             },
           },
@@ -1327,11 +1396,121 @@
       content = h("div", { class: "field-stack", dataset: { path: ed.name } }, renderFields(ed, ed.data, schema.fields, ed.name),
         h("p", { class: "field-error", hidden: true, role: "alert" }));
     }
-    ed.form.replaceChildren(...kids(content));
+    ed.form.replaceChildren(...kids(ed.name === "books" ? quickLine(ed) : null, content));
     if (ed.ui.jsonBox.open) ed.ui.jsonText.value = JSON.stringify(ed.data, null, 2);
   }
 
-  const LABEL = { profile: "프로필", projects: "프로젝트", journey: "Journey 항목", skills: "기술 분야", posts: "글", details: "상세 페이지" };
+  /* ----- Books 탭 맨 위: 오늘 문장 추가 (읽는 중인 책만, 마지막에 쓴 책이 기본) ----- */
+  function quickLine(ed) {
+    const reading = (Array.isArray(ed.data) ? ed.data : []).filter((b) => b && b.id && b.status === "reading");
+    const box = h("section", { class: "quick-line" }, h("h3", { text: "오늘 문장 추가" }));
+    if (!reading.length) {
+      box.append(h("p", { class: "muted", text: "읽는 중인 책이 없어요. 아래에서 책을 추가하고 상태를 \"읽는 중\"으로 두면 여기서 바로 문장을 남길 수 있어요." }));
+      return box;
+    }
+    // 마지막에 문장을 쓴 책 (날짜가 가장 늦은 문장, 같으면 목록 뒤쪽)
+    let pick = reading[0];
+    let best = "";
+    reading.forEach((b) => bookLines(b).forEach((l) => {
+      if (l && typeof l.date === "string" && l.date >= best) { best = l.date; pick = b; }
+    }));
+    const bookOf = () => reading.find((b) => b.id === select.value);
+    const selectId = nextId();
+    const select = h("select", { id: selectId },
+      reading.map((b) => h("option", {
+        value: b.id,
+        text: [b.title || "(제목 없음)", b.author].filter(Boolean).join(" · ") + (b.cadence === "weekly" ? " (매주)" : ""),
+      })));
+    select.value = pick.id;
+
+    // 책 메모: 고른 책의 memo를 바로 고침 (저장은 문장 추가 때 또는 아래 저장 버튼)
+    const memoId = nextId();
+    const memo = h("input", {
+      id: memoId,
+      type: "text",
+      maxlength: 200,
+      autocomplete: "off",
+      on: {
+        input: (e) => {
+          const book = bookOf();
+          if (!book) return;
+          const v = e.target.value;
+          if (v.trim()) book.memo = v; else delete book.memo;
+          changed(ed);
+        },
+      },
+    });
+    const fillMemo = () => { const book = bookOf(); memo.value = (book && book.memo) || ""; };
+    select.addEventListener("change", fillMemo);
+    fillMemo();
+
+    // 문장 칸: 여러 개 (각각 쪽 선택). 한 칸 안에서 빈 줄로 나눠도 문장 여러 개로 들어감
+    const rows = h("div", { class: "quick-rows" });
+    const addRow = (focus) => {
+      const n = rows.children.length + 1;
+      const textId = nextId();
+      const pageId = nextId();
+      const row = h("div", { class: "quick-row" },
+        h("div", { class: "field" }, h("label", { class: "field-label", for: textId, text: `문장 ${n}` }),
+          h("textarea", { id: textId, class: "quick-text", rows: 3, maxlength: 1000 })),
+        h("div", { class: "field quick-page" }, h("label", { class: "field-label", for: pageId, text: "쪽 (선택)" }),
+          h("input", { id: pageId, class: "quick-page-input", type: "number", min: 1, max: 99999, step: 1, inputmode: "numeric" })));
+      rows.append(row);
+      if (focus) row.querySelector("textarea").focus();
+    };
+    addRow(false);
+    const more = h("button", { type: "button", class: "btn btn-ghost", text: "+ 문장 더", on: { click: () => addRow(true) } });
+
+    const msg = h("p", { class: "field-error", role: "alert", hidden: true });
+    const add = h("button", {
+      type: "button",
+      class: "btn btn-primary",
+      text: "오늘 날짜로 추가하고 저장",
+      disabled: ed.saving,
+      on: {
+        click: () => {
+          const book = bookOf();
+          msg.hidden = true;
+          if (!book) return;
+          const lines = [];
+          for (const row of rows.children) {
+            const area = row.querySelector(".quick-text");
+            const pageInput = row.querySelector(".quick-page-input");
+            const p = pageInput.value.trim();
+            if (p && !(/^\d+$/.test(p) && Number(p) >= 1 && Number(p) <= 99999)) {
+              msg.textContent = "쪽은 1~99999 사이 숫자로 적어 주세요."; msg.hidden = false; pageInput.focus(); return;
+            }
+            area.value.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean).forEach((t) => {
+              if (Array.from(t).length > 1000) return;
+              const line = { date: todayStr(), text: t };
+              if (p) line.page = Number(p);
+              lines.push(line);
+            });
+            if (area.value.split(/\n\s*\n/).some((t) => Array.from(t.trim()).length > 1000)) {
+              msg.textContent = "문장 하나는 1000자 이하여야 해요."; msg.hidden = false; area.focus(); return;
+            }
+          }
+          if (!lines.length) { msg.textContent = "문장을 적어 주세요."; msg.hidden = false; rows.querySelector("textarea").focus(); return; }
+          if (!Array.isArray(book.lines)) book.lines = [];
+          book.lines.push(...lines);
+          render(ed);
+          changed(ed);
+          save(ed);
+        },
+      },
+    });
+    box.append(
+      h("div", { class: "field" }, h("label", { class: "field-label", for: selectId, text: "책 (읽는 중)" }), select),
+      h("div", { class: "field" }, h("label", { class: "field-label", for: memoId, text: "이 책 메모" }), memo,
+        h("p", { class: "field-hint", text: "200자 이하. 문장을 추가하거나 저장 버튼을 누를 때 함께 저장돼요." })),
+      rows,
+      h("div", { class: "save-bar" }, more, add),
+      msg,
+      h("p", { class: "field-hint", text: `오늘(${todayStr()}) 날짜로 그 책의 문장에 입력 순서대로 넣고 바로 저장해요. 한 칸 안에서 빈 줄로 나누면 문장 여러 개가 되고, 쪽은 그 칸의 문장 모두에 붙어요. 이 탭에서 저장하지 않은 다른 수정도 함께 저장돼요.` }));
+    return box;
+  }
+
+  const LABEL = { profile: "프로필", projects: "프로젝트", journey: "Journey 항목", skills: "기술 분야", posts: "글", books: "책", details: "상세 페이지" };
 
   function build(name) {
     const panel = document.getElementById(`tab-${name}`);
@@ -1482,8 +1661,8 @@
     openDetail(p.id);
   }
 
-  const TAB_TITLE = { profile: "프로필", projects: "프로젝트", journey: "Journey", skills: "기술", posts: "Blog", details: "상세 페이지" };
+  const TAB_TITLE = { profile: "프로필", projects: "프로젝트", journey: "Journey", skills: "기술", posts: "Blog", books: "Books", details: "상세 페이지" };
   const save_ = (ed) => save(ed);
 
-  ["profile", "projects", "journey", "skills", "posts", "details"].forEach(build);
+  ["profile", "projects", "journey", "skills", "posts", "books", "details"].forEach(build);
 })();

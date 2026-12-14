@@ -1,0 +1,540 @@
+// ===== Books (독서 기록): content/books.json → 읽는 중 · 이번 달 기록한 날 · 읽은 책 + 책 팝업 =====
+// books.json 형식: [{ id, title, author, status: "reading"|"done", cadence?: "daily"|"weekly", start, end?,
+//                     cover?, color?, memo?, review?, lines: [{ date, text, page? }] }]
+// - 하루에 여러 문장: 같은 date가 여러 개. 읽는 중 카드는 가장 최근 날짜의 문장들을 ‹ 1/3 › 로 넘겨 봄
+//   (←/→ 키, 모바일 스와이프, 높이는 가장 긴 문장 기준으로 고정)
+// - 매주 책(cadence "weekly"): "매주 읽는 중 · n주째"(월요일 시작) + 최근 8주 칸, 이번 주 기록이 없으면 "이번 주 기록 전"
+// - 읽는 중: 1권이면 큰 카드, 2권 이상이면 2열(모바일 1열), 최근 문장을 남긴 책이 앞. 3권 이상은 앞 2권 + 펼치기
+// - 이번 달 칸: 하루에 한 권이라도 문장을 남기면 채운 칸, 아니면 빈 칸(테두리만)
+// - 읽은 책: 2:3 표지 그리드(데스크톱 4열, 모바일 2열)
+// - 책을 누르면 팝업 #books/<id> (직접 들어와도 열리고, 뒤로 가기로 닫힘)
+// - 표지 사진이 없으면 글자 표지(color 배경 + 제목·저자). 값은 모두 textContent로만 넣음
+(function () {
+  const view = document.getElementById("books-view");
+  const dlg = document.getElementById("book-popup");
+  if (!view || typeof site === "undefined") return;
+
+  const el = site.el;
+  const EMPTY_TEXT = "아직 기록한 책이 없어요.";
+  const FAIL_TEXT = "책 기록을 불러오지 못했어요. 잠시 후 다시 들러 주세요.";
+  const COLORS = ["green", "navy", "burgundy", "mustard", "plum", "slate"];
+  const COVER_RE = /^\/uploads\/books\/[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.(jpg|jpeg|png|webp)$/;
+  const DAY_MS = 24 * 60 * 60 * 1000;
+
+  let books = [];
+
+  // ----- 날짜 -----
+  function toDate(value) {
+    const p = site.parse(value);
+    return p ? new Date(p.y, p.m - 1, p.d || 1) : null;
+  }
+
+  function today() {
+    const t = new Date();
+    return new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  }
+
+  // 시작한 날을 1일째로
+  function readingDays(book) {
+    const start = toDate(book.start);
+    if (!start) return null;
+    return Math.max(1, Math.round((today() - start) / DAY_MS) + 1);
+  }
+
+  const weekly = function (book) { return book.cadence === "weekly"; };
+
+  // 그 주의 월요일
+  function mondayOf(date) {
+    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return d;
+  }
+
+  // 시작한 주를 1주째로 (주는 월요일 시작)
+  function readingWeeks(book) {
+    const start = toDate(book.start);
+    if (!start) return null;
+    return Math.max(1, Math.round((mondayOf(today()) - mondayOf(start)) / (7 * DAY_MS)) + 1);
+  }
+
+  // "읽는 중 · 12일째" / "매주 읽는 중 · 3주째"
+  function stateText(book) {
+    if (weekly(book)) {
+      const w = readingWeeks(book);
+      return "매주 읽는 중" + (w ? " · " + w + "주째" : "");
+    }
+    const d = readingDays(book);
+    return "읽는 중" + (d ? " · " + d + "일째" : "");
+  }
+
+  const md = function (d) { return (d.getMonth() + 1) + "/" + d.getDate(); };
+
+  // 최근 8주 칸: 그 주에 한 번이라도 남기면 채움
+  function weekStrip(book) {
+    const thisMonday = mondayOf(today());
+    const counts = [0, 0, 0, 0, 0, 0, 0, 0];
+    (Array.isArray(book.lines) ? book.lines : []).forEach(function (line) {
+      const d = line && toDate(line.date);
+      if (!d || !site.parse(line.date).d) return;
+      const back = Math.round((thisMonday - mondayOf(d)) / (7 * DAY_MS));
+      if (back >= 0 && back < 8) counts[7 - back] += 1;
+    });
+    const wrap = el("div", "book-weeks");
+    const ol = el("ol", "week-strip");
+    ol.setAttribute("aria-label", "최근 8주 기록");
+    counts.forEach(function (n, i) {
+      const from = new Date(thisMonday);
+      from.setDate(from.getDate() - (7 - i) * 7);
+      const to = new Date(from);
+      to.setDate(to.getDate() + 6);
+      const label = md(from) + "~" + md(to) + " · " + n + "문장";
+      const li = el("li", "week-cell" + (n ? " is-on" : "") + (i === 7 ? " is-now" : ""));
+      li.title = label;
+      li.appendChild(el("span", "sr-only", label));
+      ol.appendChild(li);
+    });
+    wrap.appendChild(ol);
+    if (!counts[7]) wrap.appendChild(el("p", "week-pending muted", "이번 주 기록 전"));
+    return wrap;
+  }
+
+  // 가장 최근 날짜에 남긴 문장들 (입력 순)
+  function latestDayLines(book) {
+    const last = site.bookLastLine(book);
+    if (!last) return [];
+    return book.lines.filter(function (line) {
+      return line && typeof line.text === "string" && line.text && line.date === last.date;
+    });
+  }
+
+  function memoEl(book) {
+    return typeof book.memo === "string" && book.memo.trim() ? el("p", "book-memo", book.memo) : null;
+  }
+
+  function period(book) {
+    const start = site.dot(book.start);
+    if (book.status === "reading") return start + " – 읽는 중";
+    return book.end ? start + " – " + site.dot(book.end) : start;
+  }
+
+  function lineMeta(line) {
+    return [line.date ? site.dot(line.date) : "", Number.isInteger(line.page) ? "p." + line.page : ""].filter(Boolean).join(" · ");
+  }
+
+  // 문장 목록: 날짜 최신순 (같은 날이면 나중에 적은 것이 위)
+  function sortedLines(book) {
+    return (Array.isArray(book.lines) ? book.lines : [])
+      .map(function (line, i) { return { line: line, i: i }; })
+      .filter(function (x) { return x.line && typeof x.line.text === "string" && x.line.text; })
+      .sort(function (a, b) {
+        const ka = site.sortKey(a.line.date);
+        const kb = site.sortKey(b.line.date);
+        return ka === kb ? b.i - a.i : (ka < kb ? 1 : -1);
+      })
+      .map(function (x) { return x.line; });
+  }
+
+  // ----- 표지 (사진 또는 글자 표지) -----
+  function coverEl(book, extra) {
+    const box = el("div", "book-cover" + (extra ? " " + extra : ""));
+    if (typeof book.cover === "string" && COVER_RE.test(book.cover)) {
+      const img = document.createElement("img");
+      img.src = book.cover;
+      img.alt = "『" + book.title + "』 표지";
+      img.loading = "lazy";
+      img.decoding = "async";
+      box.appendChild(img);
+      return box;
+    }
+    box.classList.add("book-letter", "book-color-" + (COLORS.indexOf(book.color) !== -1 ? book.color : "green"));
+    box.setAttribute("aria-hidden", "true");  // 제목·저자는 옆에 글자로 다시 나옴
+    box.appendChild(el("span", "book-letter-title", book.title));
+    if (book.author) box.appendChild(el("span", "book-letter-author", book.author));
+    return box;
+  }
+
+  // 출처: 『제목』 · 저자
+  function source(book) {
+    return "『" + book.title + "』" + (book.author ? " · " + book.author : "");
+  }
+
+  function openButton(book, className, text) {
+    const btn = el("button", className, text);
+    btn.type = "button";
+    btn.setAttribute("aria-haspopup", "dialog");
+    btn.addEventListener("click", function () { openBook(book.id, btn); });
+    return btn;
+  }
+
+  // ----- 읽는 중 카드 -----
+  function readingCard(book) {
+    const card = el("article", "card book-now");
+    card.appendChild(coverEl(book, "book-now-cover"));
+    const body = el("div", "book-now-body");
+    body.appendChild(el("p", "book-state", stateText(book)));
+    const h3 = el("h3", "book-title");
+    h3.appendChild(openButton(book, "book-open", book.title));
+    body.appendChild(h3);
+    body.appendChild(el("p", "book-author muted", book.author || ""));
+    const memo = memoEl(book);
+    if (memo) body.appendChild(memo);
+
+    const lines = latestDayLines(book);
+    if (lines.length) body.appendChild(quoteSlider(book, lines));
+    else body.appendChild(el("p", "book-quote-empty muted", "아직 남긴 문장이 없어요."));
+    if (weekly(book)) body.appendChild(weekStrip(book));
+    card.appendChild(body);
+    return card;
+  }
+
+  // 같은 날 문장 넘겨 보기: 모든 문장을 같은 칸에 겹쳐 두고 하나만 보이게 → 높이는 가장 긴 문장 기준
+  function quoteSlider(book, lines) {
+    const box = el("div", "book-quotes");
+    const stack = el("div", "quote-stack");
+    const slides = lines.map(function (line, i) {
+      const fig = el("figure", "book-quote" + (i === 0 ? " is-active" : ""));
+      const quote = document.createElement("blockquote");
+      quote.appendChild(el("p", "", line.text));
+      fig.appendChild(quote);
+      const cap = el("figcaption", "muted");
+      cap.appendChild(el("cite", "", source(book)));
+      const meta = lineMeta(line);
+      if (meta) cap.append(" · " + meta);
+      fig.appendChild(cap);
+      if (i !== 0) fig.setAttribute("aria-hidden", "true");
+      stack.appendChild(fig);
+      return fig;
+    });
+    box.appendChild(stack);
+    if (lines.length < 2) return box;
+
+    let index = 0;
+    const nav = el("div", "quote-nav");
+    const prev = el("button", "quote-btn", "‹");
+    prev.type = "button";
+    prev.setAttribute("aria-label", "이전 문장");
+    const next = el("button", "quote-btn", "›");
+    next.type = "button";
+    next.setAttribute("aria-label", "다음 문장");
+    const count = el("span", "quote-count");
+    count.setAttribute("aria-live", "polite");
+    nav.append(prev, count, next);
+    box.appendChild(nav);
+    box.classList.add("has-nav");
+
+    function go(to) {
+      index = (to + lines.length) % lines.length;
+      slides.forEach(function (fig, i) {
+        fig.classList.toggle("is-active", i === index);
+        if (i === index) fig.removeAttribute("aria-hidden");
+        else fig.setAttribute("aria-hidden", "true");
+      });
+      count.textContent = (index + 1) + "/" + lines.length;
+    }
+    go(0);
+    prev.addEventListener("click", function () { go(index - 1); });
+    next.addEventListener("click", function () { go(index + 1); });
+
+    // 키보드 ←/→ (넘기기 버튼이나 문장 영역에 포커스가 있을 때)
+    stack.tabIndex = 0;
+    stack.setAttribute("role", "group");
+    stack.setAttribute("aria-label", "같은 날 남긴 문장 " + lines.length + "개, 좌우 화살표로 넘기기");
+    box.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowLeft") { e.preventDefault(); go(index - 1); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); go(index + 1); }
+    });
+
+    // 모바일 스와이프 (가로로 40px 넘게 밀면 넘김, 세로 스크롤은 그대로)
+    let startX = null;
+    let startY = 0;
+    stack.addEventListener("touchstart", function (e) {
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+    }, { passive: true });
+    stack.addEventListener("touchend", function (e) {
+      if (startX === null) return;
+      const dx = e.changedTouches[0].clientX - startX;
+      const dy = e.changedTouches[0].clientY - startY;
+      startX = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(index + (dx < 0 ? 1 : -1));
+    });
+    return box;
+  }
+
+  function renderReading(list) {
+    const wrap = el("section", "books-block books-reading");
+    wrap.setAttribute("aria-labelledby", "books-reading-title");
+    const head = el("h3", "books-block-title", "읽는 중");
+    head.id = "books-reading-title";
+    wrap.appendChild(head);
+
+    const grid = el("div", "book-now-grid" + (list.length === 1 ? " is-single" : ""));
+    list.slice(0, 2).forEach(function (b) { grid.appendChild(readingCard(b)); });
+    wrap.appendChild(grid);
+
+    if (list.length > 2) {
+      const more = el("div", "book-now-grid book-now-more");
+      more.id = "books-reading-more";
+      more.hidden = true;
+      list.slice(2).forEach(function (b) { more.appendChild(readingCard(b)); });
+      const toggle = el("button", "btn book-more-toggle");
+      toggle.type = "button";
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.setAttribute("aria-controls", more.id);
+      const label = "+" + (list.length - 2) + "권 더 읽는 중";
+      toggle.textContent = label;
+      toggle.addEventListener("click", function () {
+        const open = more.hidden;
+        more.hidden = !open;
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+        toggle.textContent = open ? "접기" : label;
+      });
+      wrap.appendChild(toggle);
+      wrap.appendChild(more);
+    }
+    return wrap;
+  }
+
+  // ----- 이번 달 기록한 날 -----
+  function renderMonth(list) {
+    const now = today();
+    const y = now.getFullYear();
+    const m = now.getMonth();
+    const prefix = y + "-" + String(m + 1).padStart(2, "0") + "-";
+    const byDay = {};
+    list.forEach(function (book) {
+      (Array.isArray(book.lines) ? book.lines : []).forEach(function (line) {
+        if (!line || typeof line.date !== "string" || line.date.indexOf(prefix) !== 0) return;
+        const d = Number(line.date.slice(8, 10));
+        if (!d) return;
+        byDay[d] = byDay[d] || [];
+        if (byDay[d].indexOf(book.title) === -1) byDay[d].push(book.title);
+      });
+    });
+
+    const card = el("section", "card books-month");
+    card.setAttribute("aria-labelledby", "books-month-title");
+    const head = el("div", "books-month-head");
+    const h3 = el("h3", "books-block-title", (m + 1) + "월 기록한 날");
+    h3.id = "books-month-title";
+    head.appendChild(h3);
+    const count = Object.keys(byDay).length;
+    head.appendChild(el("p", "muted", count + "일 기록"));
+    card.appendChild(head);
+
+    const week = el("ol", "month-week");
+    week.setAttribute("aria-hidden", "true");
+    ["일", "월", "화", "수", "목", "금", "토"].forEach(function (w) { week.appendChild(el("li", "", w)); });
+    card.appendChild(week);
+
+    const grid = el("ol", "month-grid");
+    grid.setAttribute("aria-label", (m + 1) + "월 날짜별 기록");
+    const first = new Date(y, m, 1).getDay();
+    const days = new Date(y, m + 1, 0).getDate();
+    for (let i = 0; i < first; i += 1) {
+      const blank = el("li", "month-blank");
+      blank.setAttribute("aria-hidden", "true");
+      grid.appendChild(blank);
+    }
+    for (let d = 1; d <= days; d += 1) {
+      const titles = byDay[d];
+      const cell = el("li", "month-day" + (titles ? " is-on" : "") + (d === now.getDate() ? " is-today" : ""));
+      const label = (m + 1) + "/" + d + (titles ? " · " + titles.join(", ") : " · 기록 없음");
+      cell.title = label;
+      cell.appendChild(el("span", "sr-only", label));
+      cell.appendChild(el("span", "month-num", String(d))).setAttribute("aria-hidden", "true");
+      grid.appendChild(cell);
+    }
+    card.appendChild(grid);
+    const legend = el("p", "month-legend muted");
+    legend.setAttribute("aria-hidden", "true");
+    legend.appendChild(el("span", "month-key is-on"));
+    legend.append(" 문장을 남긴 날  ");
+    legend.appendChild(el("span", "month-key"));
+    legend.append(" 기록 없음");
+    card.appendChild(legend);
+    return card;
+  }
+
+  // ----- 읽은 책 -----
+  function renderDone(list) {
+    const wrap = el("section", "books-block books-done");
+    wrap.setAttribute("aria-labelledby", "books-done-title");
+    const head = el("h3", "books-block-title", "읽은 책");
+    head.id = "books-done-title";
+    wrap.appendChild(head);
+    const ul = el("ul", "book-grid");
+    list.forEach(function (book) {
+      const li = el("li");
+      const tile = openButton(book, "book-tile", null);
+      tile.appendChild(coverEl(book));
+      tile.appendChild(el("span", "book-tile-title", book.title));
+      tile.appendChild(el("span", "book-tile-meta muted", "문장 " + sortedLines(book).length + "개"));
+      li.appendChild(tile);
+      ul.appendChild(li);
+    });
+    wrap.appendChild(ul);
+    return wrap;
+  }
+
+  function render(list) {
+    const reading = site.readingBooks(list);
+    const done = list
+      .filter(function (b) { return b.status === "done"; })
+      .map(function (b, i) { return { b: b, k: site.sortKey(b.end || b.start), i: i }; })
+      .sort(function (a, b) { return a.k === b.k ? a.i - b.i : (a.k < b.k ? 1 : -1); })
+      .map(function (x) { return x.b; });
+    const parts = [];
+    if (reading.length) parts.push(renderReading(reading));
+    parts.push(renderMonth(list));
+    if (done.length) parts.push(renderDone(done));
+    view.replaceChildren.apply(view, parts);
+  }
+
+  // ----- 팝업 -----
+  let opener = null;
+  let pushed = false;
+
+  function hashBookId() {
+    let raw = "";
+    try { raw = decodeURIComponent(location.hash.slice(1)); } catch (e) { raw = ""; }
+    const m = /^books\/(.+)$/.exec(raw);
+    return m ? m[1] : null;
+  }
+
+  function fill(book) {
+    dlg.querySelector(".popup-title").textContent = book.title;
+    const body = dlg.querySelector(".book-popup-body");
+    const top = el("div", "book-detail");
+    top.appendChild(coverEl(book, "book-detail-cover"));
+    const info = el("div", "book-detail-info");
+    info.appendChild(el("p", "book-detail-title", book.title));
+    info.appendChild(el("p", "book-author", book.author || ""));
+    const memo = memoEl(book);
+    if (memo) info.appendChild(memo);
+    let when = period(book);
+    if (book.status === "reading") {
+      const n = weekly(book) ? readingWeeks(book) : readingDays(book);
+      if (n) when += " · " + (weekly(book) ? "매주 · " + n + "주째" : n + "일째");
+    } else if (weekly(book)) {
+      when += " · 매주";
+    }
+    info.appendChild(el("p", "muted", when));
+    if (book.review) {
+      const review = el("div", "book-review");
+      review.appendChild(el("p", "book-review-label", "감상"));
+      review.appendChild(el("p", "", book.review));
+      info.appendChild(review);
+    }
+    top.appendChild(info);
+
+    const lines = sortedLines(book);
+    const section = el("section", "book-lines");
+    const h3 = el("h3", "books-block-title", "남긴 문장 " + lines.length + "개");
+    section.appendChild(h3);
+    if (lines.length) {
+      // 날짜별로 묶기: 날짜 최신순, 같은 날은 입력 순
+      const groups = [];
+      lines.forEach(function (line) {
+        const last = groups[groups.length - 1];
+        if (last && last.date === line.date) last.lines.unshift(line);  // sortedLines는 같은 날 나중 것이 앞 → 뒤집어 입력 순
+        else groups.push({ date: line.date, lines: [line] });
+      });
+      const days = el("ol", "book-day-list");
+      groups.forEach(function (g) {
+        const day = el("li", "book-day");
+        day.appendChild(el("h4", "book-day-date", site.dot(g.date) + (g.lines.length > 1 ? " · " + g.lines.length + "문장" : "")));
+        const ol = el("ol", "book-line-list");
+        g.lines.forEach(function (line) {
+          const li = el("li");
+          const quote = document.createElement("blockquote");
+          quote.appendChild(el("p", "", line.text));
+          li.appendChild(quote);
+          const meta = el("p", "book-line-meta muted");
+          meta.appendChild(el("cite", "", source(book)));
+          if (Number.isInteger(line.page)) meta.append(" · p." + line.page);
+          li.appendChild(meta);
+          ol.appendChild(li);
+        });
+        day.appendChild(ol);
+        days.appendChild(day);
+      });
+      section.appendChild(days);
+    } else {
+      section.appendChild(el("p", "muted", "아직 남긴 문장이 없어요."));
+    }
+    body.replaceChildren(top, section);
+    body.scrollTop = 0;
+  }
+
+  function show(book) {
+    fill(book);
+    if (!dlg.open) {
+      document.body.classList.add("popup-lock");
+      dlg.showModal();
+    }
+    dlg.querySelector(".popup-close").focus();
+  }
+
+  // 주소 정리 + 포커스 복귀 (✕·Esc·바깥 클릭·뒤로 가기 모두 여기로)
+  function finish() {
+    document.body.classList.remove("popup-lock");
+    if (hashBookId() !== null) {
+      if (pushed && history.state && history.state.bookPopup) history.back();
+      else history.replaceState(history.state, "", "#books");
+    }
+    pushed = false;
+    const target = opener && opener.isConnected ? opener : null;
+    opener = null;
+    if (target) target.focus();
+  }
+
+  function sync() {
+    const id = hashBookId();
+    if (id === null) {
+      if (dlg.open) dlg.close();
+      return;
+    }
+    const book = books.find(function (b) { return b.id === id; });
+    if (!book) {  // 없는 책 주소는 Books 화면으로
+      history.replaceState(history.state, "", "#books");
+      if (dlg.open) dlg.close();
+      return;
+    }
+    show(book);
+  }
+
+  function openBook(id, from) {
+    if (!dlg || typeof dlg.showModal !== "function") return;
+    opener = from;
+    if (hashBookId() !== id) {
+      history.pushState({ bookPopup: true }, "", "#books/" + encodeURIComponent(id));
+      pushed = true;
+    }
+    sync();
+  }
+
+  if (dlg && typeof dlg.showModal === "function") {
+    dlg.querySelector(".popup-close").addEventListener("click", function () { dlg.close(); });
+    dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });  // 바깥 어두운 영역
+    dlg.addEventListener("close", finish);
+    window.addEventListener("hashchange", sync);
+  }
+
+  window.siteData.then(function (data) {
+    if (!Array.isArray(data.books)) {
+      site.message(view, FAIL_TEXT);
+      return;
+    }
+    books = data.books.filter(function (b) { return b && b.id && b.title; });
+    if (!books.length) {
+      site.message(view, EMPTY_TEXT);
+      return;
+    }
+    render(books);
+    if (dlg && typeof dlg.showModal === "function") sync();  // 처음부터 #books/<id>로 들어온 경우
+  }).catch(function (error) {
+    console.error("책 기록을 그리지 못했습니다:", error);
+    site.message(view, FAIL_TEXT);
+  });
+})();

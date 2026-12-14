@@ -1,6 +1,6 @@
 """관리자 GET /content/{name}: 편집 시작용으로 현재 내용 + ETag 반환.
 
-name: projects|journey|skills|posts|profile 또는 details-<id> (→ content/details/<id>.json)
+name: projects|journey|skills|posts|profile|books 또는 details-<id> (→ content/details/<id>.json)
 권한: 사이트 버킷 content/* 의 GetObject 만.
 """
 import json

@@ -449,7 +449,7 @@ def policy_of(fields):
     return json.loads(base64.b64decode(fields["policy"]))
 
 
-@pytest.mark.parametrize("folder,ctype,ext", [("blog", "image/jpeg", "jpg"), ("projects", "image/webp", "webp")])
+@pytest.mark.parametrize("folder,ctype,ext", [("blog", "image/jpeg", "jpg"), ("projects", "image/webp", "webp"), ("books", "image/webp", "webp")])
 def test_presign_ok(presign, folder, ctype, ext):
     response = presign.lambda_handler(presign_event({"folder": folder, "contentType": ctype}), None)
     assert response["statusCode"] == 200
@@ -494,3 +494,100 @@ def test_presign_keys_are_unique(presign):
 ])
 def test_presign_rejects_bad_request(presign, body):
     assert presign.lambda_handler(presign_event(body), None)["statusCode"] == 400
+
+
+# ---------- books.json (독서 기록) ----------
+def book(**changes):
+    data = {
+        "id": "test-book",
+        "title": "테스트 책",
+        "author": "테스트 저자",
+        "status": "reading",
+        "start": "2026-12-01",
+        "lines": [{"date": "2026-12-14", "text": "테스트 문장", "page": 12}],
+    }
+    data.update(changes)
+    return data
+
+
+def test_books_save_and_invalidate(put, s3):
+    data = [book(), book(id="done-book", status="done", end="2026-12-10", review="감상", color="navy",
+                     cover="/uploads/books/0123456789abcdef0123456789abcdef.webp")]
+    response = call_put(put, s3, "books", data)
+    assert response["statusCode"] == 200
+    saved = json.loads(s3.get_object(Bucket=BUCKET, Key="content/books.json")["Body"].read())
+    assert saved == data
+    assert put.cloudfront.paths == ["/content/books.json"]
+
+
+def test_books_etag_mismatch_is_409(put, s3):
+    response = put.lambda_handler(event("books", [book()], '"not-the-etag"'), None)
+    assert response["statusCode"] == 409
+
+
+def test_books_create_with_star_when_missing(put, s3):
+    s3.delete_object(Bucket=BUCKET, Key="content/books.json")
+    assert put.lambda_handler(event("books", [book()], "*"), None)["statusCode"] == 200
+    # 이미 있으면 * 로 덮어쓸 수 없음
+    assert put.lambda_handler(event("books", [book()], "*"), None)["statusCode"] == 409
+
+
+def test_books_get_admin(get_admin, s3):
+    response = get_admin.lambda_handler({"pathParameters": {"name": "books"}}, None)
+    assert response["statusCode"] == 200
+    assert json.loads(response["body"])["content"] == []
+
+
+@pytest.mark.parametrize("changes,where", [
+    ({"status": "paused"}, "status"),
+    ({"author": ""}, "author"),
+    ({"start": "2026/12/01"}, "start"),
+    ({"end": "어제"}, "end"),
+    ({"cover": "/uploads/blog/0123.webp"}, "cover"),
+    ({"cover": "https://example.com/a.jpg"}, "cover"),
+    ({"cover": "/uploads/books/../content/x.webp"}, "cover"),
+    ({"color": "#ff0000"}, "color"),
+    ({"review": "가" * 501}, "review"),
+    ({"memo": "가" * 201}, "memo"),
+    ({"memo": 3}, "memo"),
+    ({"cadence": "monthly"}, "cadence"),
+    ({"cadence": None}, "cadence"),
+    ({"rating": 5}, ": 허용되지 않은 키 rating"),
+    ({"lines": [{"date": "2026-12-14", "text": "가" * 1001}]}, "lines[0].text"),
+    ({"lines": [{"date": "2026-12-14", "text": "문장", "page": 0}]}, "lines[0].page"),
+    ({"lines": [{"date": "12/14", "text": "문장"}]}, "lines[0].date"),
+    ({"lines": [{"date": "2026-12-14"}]}, "lines[0].text"),
+    ({"lines": [{"date": "2026-12-14", "text": "문장", "note": "x"}]}, "lines[0]"),
+])
+def test_bad_book_is_400(put, s3, changes, where):
+    response = call_put(put, s3, "books", [book(**changes)])
+    assert response["statusCode"] == 400
+    assert message(response).startswith(f"books[0]{where}" if where.startswith(":") else f"books[0].{where}")
+
+
+def test_duplicate_book_id_is_400(put, s3):
+    response = call_put(put, s3, "books", [book(), book()])
+    assert response["statusCode"] == 400
+    assert "중복" in message(response)
+
+
+def test_book_end_can_be_null(put, s3):
+    assert call_put(put, s3, "books", [book(end=None)])["statusCode"] == 200
+
+
+def test_book_memo_and_cadence_are_saved(put, s3):
+    data = [book(memo="짧은 메모", cadence="weekly"), book(id="daily-book", cadence="daily")]
+    assert call_put(put, s3, "books", data)["statusCode"] == 200
+    saved = json.loads(s3.get_object(Bucket=BUCKET, Key="content/books.json")["Body"].read())
+    assert saved[0]["memo"] == "짧은 메모" and saved[0]["cadence"] == "weekly"
+
+
+def test_several_lines_on_the_same_day_are_allowed(put, s3):
+    lines = [
+        {"date": "2026-12-14", "text": "첫 문장", "page": 3},
+        {"date": "2026-12-14", "text": "둘째 문장"},
+        {"date": "2026-12-14", "text": "첫 문장", "page": 3},  # 같은 날 같은 문장도 막지 않음
+    ]
+    assert call_put(put, s3, "books", [book(lines=lines)])["statusCode"] == 200
+    saved = json.loads(s3.get_object(Bucket=BUCKET, Key="content/books.json")["Body"].read())
+    assert saved[0]["lines"] == lines  # 순서(입력 순) 그대로
