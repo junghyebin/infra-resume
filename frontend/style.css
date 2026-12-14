@@ -3193,17 +3193,41 @@ button.entry-photo,
   outline-offset: 2px;
 }
 
-/* 카드: "12/13 보는 중 · 최신으로" 줄 + 전체 보기 (카드 전체 버튼 위) */
-.quote-viewing {
-  position: relative;
-  z-index: 1;
-  margin: 14px 0 -6px;
-  font-size: 0.82rem;
+/* ----- 그날 보기: 기록 띠 아래 한 줄 + 고른 날 + 기록 없는 카드 ----- */
+.books-viewing {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.85rem;
+}
+
+.books-viewing p {
+  margin: 0;
+}
+
+.books-viewing-now {
+  color: var(--heading);
   font-weight: 600;
 }
 
 .quote-reset {
   color: var(--accent);
+}
+
+.month-day.is-picked {
+  outline: 2.5px solid var(--heading);
+  outline-offset: 2px;
+}
+
+/* 그날 기록 없는 책: 표지·제목은 그대로, 나머지만 흐리게 */
+.book-now.is-off .book-state-row,
+.book-now.is-off .book-author,
+.book-now.is-off .book-memo {
+  opacity: 0.45;
+}
+
+.book-now.is-off {
+  border-style: dashed;
 }
 
 /* 이번 달 칸: 기록 있는 날 = 버튼 */
@@ -3238,13 +3262,6 @@ button.entry-photo,
   list-style: none;
 }
 
-.book-day-date {
-  margin: 0 0 10px;
-  color: var(--muted);
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-
 /* 칸을 고른 채 "전체 보기": 그 날짜 묶음 잠깐 강조 */
 .book-day {
   margin: -8px;
@@ -3257,26 +3274,6 @@ button.entry-photo,
 .book-day.is-flash {
   background: color-mix(in srgb, var(--accent) 14%, transparent);
   transition: none;
-}
-
-/* 그날 문장 팝업: 책별 묶음 */
-.book-day-view {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  margin-top: 0;
-  padding-top: 0;
-  border-top: 0;
-}
-
-.book-day-summary {
-  margin: 0;
-}
-
-.book-day-book-title {
-  margin: 0 0 10px;
-  color: var(--heading);
-  font-size: 1rem;
 }
 
 /* ----- 검색 + 필터 (기록 칸 아래) ----- */
@@ -3391,12 +3388,6 @@ button.entry-photo,
   font: inherit;
   text-align: left;
   cursor: pointer;
-}
-
-.books-result-date {
-  margin: 0;
-  padding: 0 16px 12px;
-  font-size: 0.8rem;
 }
 
 .books-result:focus-visible {
