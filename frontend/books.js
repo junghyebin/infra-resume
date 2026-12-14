@@ -11,6 +11,10 @@
 // - 검색(브라우저 안에서만, 주소에 남기지 않음): 기록 칸 아래, 책 6권 이상일 때만. 제목·저자·메모·문장을 대소문자·공백 무시,
 //   입력 200ms 뒤 반영. 책이 맞으면 "읽은 책"을 그 책만, 문장이 맞으면 "문장 n개" 결과(찾은 부분 <mark>, 누르면 책 팝업)
 // - 필터 전체 / 읽는 중 / 다 읽음 (aria-pressed, 검색과 함께 적용)
+// - 카드 기록 칸(매주 책 8주, 매일 책 7일): 기록 있는 칸만 button(aria-pressed) → 카드 문장을 그날/그 주 문장으로,
+//   날짜 줄 "12/13 보는 중 · 최신으로". "전체 보기" → 책 팝업(칸을 고른 상태면 그 날짜 묶음으로 스크롤 + 잠깐 강조)
+// - 날짜(카드 날짜 줄·책 팝업 날짜 제목·검색 결과·이번 달 칸)를 누르면 그날 문장 팝업(책별로 묶음, 책 이름 → 그 책 팝업, 주소 변화 없음)
+// - 팝업을 닫으면 처음 누른 버튼으로 포커스 복귀
 // - 표지 사진이 없으면 글자 표지(color 배경 + 제목·저자). 값은 모두 textContent로만 넣음
 (function () {
   const view = document.getElementById("books-view");
@@ -71,33 +75,111 @@
   }
 
   const md = function (d) { return (d.getMonth() + 1) + "/" + d.getDate(); };
+  const pad2 = function (n) { return String(n).padStart(2, "0"); };
+  const ymd = function (d) { return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); };
 
-  // 최근 8주 칸: 그 주에 한 번이라도 남기면 채움
-  function weekStrip(book) {
-    const thisMonday = mondayOf(today());
-    const counts = [0, 0, 0, 0, 0, 0, 0, 0];
-    (Array.isArray(book.lines) ? book.lines : []).forEach(function (line) {
-      const d = line && toDate(line.date);
-      if (!d || !site.parse(line.date).d) return;
-      const back = Math.round((thisMonday - mondayOf(d)) / (7 * DAY_MS));
-      if (back >= 0 && back < 8) counts[7 - back] += 1;
+  // "2026-12-13" 또는 Date → "12월 13일"
+  function korDate(value) {
+    if (value instanceof Date) return (value.getMonth() + 1) + "월 " + value.getDate() + "일";
+    const p = site.parse(value);
+    return p && p.d ? p.m + "월 " + p.d + "일" : site.dot(value);
+  }
+
+  // "2026-12-13" → "12/13"
+  function shortDate(value) {
+    const p = site.parse(value);
+    return p && p.d ? p.m + "/" + p.d : site.dot(value);
+  }
+
+  const fullDate = function (value) { const p = site.parse(value); return !!(p && p.d); };
+
+  // 글이 있고 날짜가 하루 단위인 문장 (원래 순서 = 입력 순)
+  function textLines(book) {
+    return (Array.isArray(book.lines) ? book.lines : []).filter(function (line) {
+      return line && typeof line.text === "string" && line.text && fullDate(line.date);
     });
+  }
+
+  // 날짜 버튼: 누르면 그날 문장 팝업 (하루 단위 날짜가 아니면 글자만)
+  function dateButton(date, text) {
+    if (!fullDate(date)) return document.createTextNode(text);
+    const btn = el("button", "date-link", text);
+    btn.type = "button";
+    btn.setAttribute("aria-haspopup", "dialog");
+    btn.setAttribute("aria-label", korDate(date) + " 문장 보기");
+    btn.addEventListener("click", function () { openDay(date, btn); });
+    return btn;
+  }
+
+  // 카드 기록 칸 하나: 기록 있는 칸만 button(aria-pressed), 없는 칸은 누를 수 없음
+  function stripCell(extra, title, sr, n, onPick) {
+    const li = el("li", "week-cell" + (n ? " is-on" : "") + extra);
+    li.title = title;
+    if (!n) {
+      li.appendChild(el("span", "sr-only", sr));
+      return li;
+    }
+    const btn = el("button", "cell-btn");
+    btn.type = "button";
+    btn.setAttribute("aria-pressed", "false");
+    btn.setAttribute("aria-label", sr);
+    btn.addEventListener("click", function () { onPick(btn); });
+    li.appendChild(btn);
+    return li;
+  }
+
+  // 최근 8주 칸 (매주 책): 그 주에 한 번이라도 남기면 채움
+  function weekStrip(book, pick) {
+    const thisMonday = mondayOf(today());
+    const lines = textLines(book).map(function (line, i) { return { line: line, i: i }; });
     const wrap = el("div", "book-weeks");
     const ol = el("ol", "week-strip");
     ol.setAttribute("aria-label", "최근 8주 기록");
-    counts.forEach(function (n, i) {
+    let nowCount = 0;
+    for (let i = 0; i < 8; i += 1) {
       const from = new Date(thisMonday);
       from.setDate(from.getDate() - (7 - i) * 7);
       const to = new Date(from);
       to.setDate(to.getDate() + 6);
-      const label = md(from) + "~" + md(to) + " · " + n + "문장";
-      const li = el("li", "week-cell" + (n ? " is-on" : "") + (i === 7 ? " is-now" : ""));
-      li.title = label;
-      li.appendChild(el("span", "sr-only", label));
-      ol.appendChild(li);
-    });
+      const a = ymd(from);
+      const b = ymd(to);
+      // 그 주 문장: 날짜 최신순, 같은 날은 입력 순
+      const inWeek = lines
+        .filter(function (x) { return x.line.date >= a && x.line.date <= b; })
+        .sort(function (x, y) { return x.line.date === y.line.date ? x.i - y.i : (x.line.date < y.line.date ? 1 : -1); })
+        .map(function (x) { return x.line; });
+      const n = inWeek.length;
+      if (i === 7) nowCount = n;
+      const range = korDate(from) + "~" + korDate(to);
+      ol.appendChild(stripCell(i === 7 ? " is-now" : "", md(from) + "~" + md(to) + " · " + n + "문장",
+        n ? range + " 문장 " + n + "개 보기" : range + " 기록 없음", n,
+        function (btn) {
+          pick({ btn: btn, label: md(from) + "~" + md(to), lines: inWeek, focus: n ? inWeek[0].date : null });
+        }));
+    }
     wrap.appendChild(ol);
-    if (!counts[7]) wrap.appendChild(el("p", "week-pending muted", "이번 주 기록 전"));
+    if (!nowCount) wrap.appendChild(el("p", "week-pending muted", "이번 주 기록 전"));
+    return wrap;
+  }
+
+  // 최근 7일 칸 (매일 책)
+  function dayStrip(book, pick) {
+    const lines = textLines(book);
+    const wrap = el("div", "book-weeks");
+    const ol = el("ol", "week-strip");
+    ol.setAttribute("aria-label", "최근 7일 기록");
+    const now = today();
+    for (let i = 0; i < 7; i += 1) {
+      const d = new Date(now);
+      d.setDate(d.getDate() - (6 - i));
+      const key = ymd(d);
+      const onDay = lines.filter(function (line) { return line.date === key; });
+      const n = onDay.length;
+      ol.appendChild(stripCell(i === 6 ? " is-now" : "", md(d) + " · " + n + "문장",
+        n ? korDate(d) + " 문장 " + n + "개 보기" : korDate(d) + " 기록 없음", n,
+        function (btn) { pick({ btn: btn, label: md(d), date: key, lines: onDay, focus: key }); }));
+    }
+    wrap.appendChild(ol);
     return wrap;
   }
 
@@ -118,10 +200,6 @@
     const start = site.dot(book.start);
     if (book.status === "reading") return start + " – 읽는 중";
     return book.end ? start + " – " + site.dot(book.end) : start;
-  }
-
-  function lineMeta(line) {
-    return [line.date ? site.dot(line.date) : "", Number.isInteger(line.page) ? "p." + line.page : ""].filter(Boolean).join(" · ");
   }
 
   // 문장 목록: 날짜 최신순 (같은 날이면 나중에 적은 것이 위)
@@ -182,10 +260,54 @@
     const memo = memoEl(book);
     if (memo) body.appendChild(memo);
 
-    const lines = latestDayLines(book);
-    if (lines.length) body.appendChild(quoteSlider(book, lines));
-    else body.appendChild(el("p", "book-quote-empty muted", "아직 남긴 문장이 없어요."));
-    if (weekly(book)) body.appendChild(weekStrip(book));
+    const latest = latestDayLines(book);
+    // 날짜 줄: 칸을 고르면 "12/13 보는 중 · 최신으로"
+    const viewing = el("p", "quote-viewing muted");
+    viewing.hidden = true;
+    body.appendChild(viewing);
+    let slider = latest.length ? quoteSlider(book, latest) : el("p", "book-quote-empty muted", "아직 남긴 문장이 없어요.");
+    body.appendChild(slider);
+
+    let selected = null;
+    function pick(sel) {
+      if (sel && selected && selected.btn === sel.btn) sel = null;  // 고른 칸을 다시 누르면 최신으로
+      if (selected) {
+        selected.btn.setAttribute("aria-pressed", "false");
+        selected.btn.parentNode.classList.remove("is-picked");
+      }
+      selected = sel;
+      const lines = sel ? sel.lines : latest;
+      const next = lines.length ? quoteSlider(book, lines) : el("p", "book-quote-empty muted", "아직 남긴 문장이 없어요.");
+      slider.replaceWith(next);
+      slider = next;
+      if (!sel) {
+        viewing.hidden = true;
+        viewing.replaceChildren();
+        return;
+      }
+      sel.btn.setAttribute("aria-pressed", "true");
+      sel.btn.parentNode.classList.add("is-picked");
+      const reset = el("button", "date-link quote-reset", "최신으로");
+      reset.type = "button";
+      reset.addEventListener("click", function () {
+        const back = selected && selected.btn;
+        pick(null);
+        if (back) back.focus();  // 사라지는 버튼 대신 방금 고른 칸으로
+      });
+      viewing.replaceChildren(sel.date ? dateButton(sel.date, sel.label) : document.createTextNode(sel.label), " 보는 중 · ", reset);
+      viewing.hidden = false;
+    }
+    body.appendChild(weekly(book) ? weekStrip(book, pick) : dayStrip(book, pick));
+
+    // 전체 보기: 칸을 고른 상태면 팝업에서 그 날짜 묶음으로
+    const actions = el("div", "book-now-actions");
+    const full = el("button", "btn book-full", "전체 보기");
+    full.type = "button";
+    full.setAttribute("aria-haspopup", "dialog");
+    full.setAttribute("aria-label", "『" + book.title + "』 전체 문장 보기");
+    full.addEventListener("click", function () { openBook(book.id, full, selected ? selected.focus : null); });
+    actions.appendChild(full);
+    body.appendChild(actions);
     card.appendChild(body);
     return card;
   }
@@ -201,8 +323,8 @@
       fig.appendChild(quote);
       const cap = el("figcaption", "muted");
       cap.appendChild(el("cite", "", source(book)));
-      const meta = lineMeta(line);
-      if (meta) cap.append(" · " + meta);
+      if (line.date) cap.append(" · ", dateButton(line.date, site.dot(line.date)));
+      if (Number.isInteger(line.page)) cap.append(" · p." + line.page);
       fig.appendChild(cap);
       if (i !== 0) fig.setAttribute("aria-hidden", "true");
       stack.appendChild(fig);
@@ -310,8 +432,9 @@
         if (!line || typeof line.date !== "string" || line.date.indexOf(prefix) !== 0) return;
         const d = Number(line.date.slice(8, 10));
         if (!d) return;
-        byDay[d] = byDay[d] || [];
-        if (byDay[d].indexOf(book.title) === -1) byDay[d].push(book.title);
+        byDay[d] = byDay[d] || { titles: [], n: 0 };
+        byDay[d].n += 1;
+        if (byDay[d].titles.indexOf(book.title) === -1) byDay[d].titles.push(book.title);
       });
     });
 
@@ -340,12 +463,22 @@
       grid.appendChild(blank);
     }
     for (let d = 1; d <= days; d += 1) {
-      const titles = byDay[d];
-      const cell = el("li", "month-day" + (titles ? " is-on" : "") + (d === now.getDate() ? " is-today" : ""));
-      const label = (m + 1) + "/" + d + (titles ? " · " + titles.join(", ") : " · 기록 없음");
-      cell.title = label;
-      cell.appendChild(el("span", "sr-only", label));
-      cell.appendChild(el("span", "month-num", String(d))).setAttribute("aria-hidden", "true");
+      const info = byDay[d];
+      const cell = el("li", "month-day" + (info ? " is-on" : "") + (d === now.getDate() ? " is-today" : ""));
+      cell.title = (m + 1) + "/" + d + (info ? " · " + info.titles.join(", ") : " · 기록 없음");
+      if (info) {
+        // 기록 있는 날만 버튼 → 그날 문장 팝업
+        const key = prefix + pad2(d);
+        const btn = el("button", "month-btn", String(d));
+        btn.type = "button";
+        btn.setAttribute("aria-haspopup", "dialog");
+        btn.setAttribute("aria-label", (m + 1) + "월 " + d + "일 문장 " + info.n + "개 보기");
+        btn.addEventListener("click", function () { openDay(key, btn); });
+        cell.appendChild(btn);
+      } else {
+        cell.appendChild(el("span", "sr-only", (m + 1) + "월 " + d + "일 기록 없음"));
+        cell.appendChild(el("span", "month-num", String(d))).setAttribute("aria-hidden", "true");
+      }
       grid.appendChild(cell);
     }
     card.appendChild(grid);
@@ -547,17 +680,22 @@
       results.appendChild(el("h3", "books-block-title", "문장 " + lineHits.length + "개"));
       const ol = el("ol", "books-result-list");
       lineHits.forEach(function (hit) {
-        const li = el("li");
+        const li = el("li", "books-result-item");
         const btn = el("button", "books-result");
         btn.type = "button";
         btn.setAttribute("aria-haspopup", "dialog");
         const text = el("span", "books-result-text");
         highlight(text, hit.line.text, query);
         btn.appendChild(text);
-        btn.appendChild(el("span", "books-result-meta muted",
-          [source(hit.book), hit.line.date ? site.dot(hit.line.date) : ""].filter(Boolean).join(" · ")));
-        btn.addEventListener("click", function () { openBook(hit.book.id, btn); });
+        btn.appendChild(el("span", "books-result-meta muted", source(hit.book)));
+        btn.addEventListener("click", function () { openBook(hit.book.id, btn, hit.line.date); });
         li.appendChild(btn);
+        // 날짜는 따로 버튼 (버튼 안에 버튼을 넣을 수 없어서 아래 줄로)
+        if (hit.line.date) {
+          const when = el("p", "books-result-date muted");
+          when.appendChild(dateButton(hit.line.date, site.dot(hit.line.date)));
+          li.appendChild(when);
+        }
         ol.appendChild(li);
       });
       results.appendChild(ol);
@@ -618,7 +756,11 @@
       const days = el("ol", "book-day-list");
       groups.forEach(function (g) {
         const day = el("li", "book-day");
-        day.appendChild(el("h4", "book-day-date", site.dot(g.date) + (g.lines.length > 1 ? " · " + g.lines.length + "문장" : "")));
+        day.dataset.date = g.date;
+        const h4 = el("h4", "book-day-date");
+        h4.appendChild(dateButton(g.date, site.dot(g.date)));
+        if (g.lines.length > 1) h4.append(" · " + g.lines.length + "문장");
+        day.appendChild(h4);
         const ol = el("ol", "book-line-list");
         g.lines.forEach(function (line) {
           const li = el("li");
@@ -642,13 +784,83 @@
     body.scrollTop = 0;
   }
 
-  function show(book) {
-    fill(book);
+  // 그날 문장 팝업: 책별로 묶고(책 이름을 누르면 그 책 팝업), 같은 책은 입력 순
+  function fillDay(date) {
+    const groups = [];
+    let total = 0;
+    books.forEach(function (book) {
+      const lines = textLines(book).filter(function (line) { return line.date === date; });
+      if (!lines.length) return;
+      total += lines.length;
+      groups.push({ book: book, lines: lines });
+    });
+    dlg.querySelector(".popup-title").textContent = site.dot(date) + " 남긴 문장";
+    const body = dlg.querySelector(".book-popup-body");
+    const section = el("section", "book-lines book-day-view");
+    section.appendChild(el("p", "muted book-day-summary",
+      total ? groups.length + "권 · 문장 " + total + "개" : "이날 남긴 문장이 없어요."));
+    groups.forEach(function (g) {
+      const block = el("section", "book-day-book");
+      const h3 = el("h3", "book-day-book-title");
+      const btn = el("button", "date-link book-day-open", source(g.book));
+      btn.type = "button";
+      btn.setAttribute("aria-label", "『" + g.book.title + "』 전체 문장 보기");
+      btn.addEventListener("click", function () { openBook(g.book.id, btn, date); });
+      h3.appendChild(btn);
+      block.appendChild(h3);
+      const ol = el("ol", "book-line-list");
+      g.lines.forEach(function (line) {
+        const li = el("li");
+        const quote = document.createElement("blockquote");
+        quote.appendChild(el("p", "", line.text));
+        li.appendChild(quote);
+        const meta = el("p", "book-line-meta muted");
+        meta.appendChild(el("cite", "", source(g.book)));
+        if (Number.isInteger(line.page)) meta.append(" · p." + line.page);
+        li.appendChild(meta);
+        ol.appendChild(li);
+      });
+      block.appendChild(ol);
+      section.appendChild(block);
+    });
+    body.replaceChildren(section);
+    body.scrollTop = 0;
+  }
+
+  function present() {
     if (!dlg.open) {
       document.body.classList.add("popup-lock");
       dlg.showModal();
     }
     dlg.querySelector(".popup-close").focus();
+  }
+
+  function show(book) {
+    fill(book);
+    present();
+  }
+
+  // 날짜 버튼·달력 칸 → 그날 문장 (주소는 바꾸지 않음. 이미 열린 팝업이면 내용만 바꿈)
+  function openDay(date, from) {
+    if (!dlg || typeof dlg.showModal !== "function") return;
+    if (!dlg.open) opener = from;
+    fillDay(date);
+    present();
+  }
+
+  // 책 팝업에서 그 날짜 묶음으로 스크롤 + 잠깐 강조 (reduced-motion이면 바로 이동, 강조만)
+  function flashDay(date) {
+    if (!date || !dlg.open) return;
+    const target = Array.prototype.find.call(dlg.querySelectorAll(".book-day"), function (li) {
+      return li.dataset.date === date;
+    });
+    if (!target) return;
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+    target.classList.remove("is-flash");
+    void target.offsetWidth;  // 같은 칸을 다시 강조할 때도 처음부터
+    target.classList.add("is-flash");
+    setTimeout(function () { target.classList.remove("is-flash"); }, 2000);
   }
 
   // 주소 정리 + 포커스 복귀 (✕·Esc·바깥 클릭·뒤로 가기 모두 여기로)
@@ -679,14 +891,22 @@
     show(book);
   }
 
-  function openBook(id, from) {
+  // focusDate: 그 날짜 묶음으로 스크롤 (카드에서 칸을 고른 상태, 검색 결과, 그날 문장 팝업에서 열 때)
+  function openBook(id, from, focusDate) {
     if (!dlg || typeof dlg.showModal !== "function") return;
-    opener = from;
-    if (hashBookId() !== id) {
-      history.pushState({ bookPopup: true }, "", "#books/" + encodeURIComponent(id));
-      pushed = true;
+    if (!dlg.open) opener = from;  // 팝업 안에서 다른 내용으로 바꿀 때는 처음 누른 버튼을 그대로 기억
+    const current = hashBookId();
+    if (current !== id) {
+      const url = "#books/" + encodeURIComponent(id);
+      // 이미 책 팝업이 열린 채 다른 책으로 바꾸면 기록을 쌓지 않음 (닫을 때 뒤로 가기 한 번으로 끝나게)
+      if (dlg.open && current !== null) history.replaceState(history.state, "", url);
+      else {
+        history.pushState({ bookPopup: true }, "", url);
+        pushed = true;
+      }
     }
     sync();
+    flashDay(focusDate);
   }
 
   if (dlg && typeof dlg.showModal === "function") {
