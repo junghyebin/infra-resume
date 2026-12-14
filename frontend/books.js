@@ -8,6 +8,9 @@
 // - 이번 달 칸: 하루에 한 권이라도 문장을 남기면 채운 칸, 아니면 빈 칸(테두리만)
 // - 읽은 책: 2:3 표지 그리드(데스크톱 4열, 모바일 2열)
 // - 책을 누르면 팝업 #books/<id> (직접 들어와도 열리고, 뒤로 가기로 닫힘)
+// - 검색(브라우저 안에서만, 주소에 남기지 않음): 기록 칸 아래, 책 6권 이상일 때만. 제목·저자·메모·문장을 대소문자·공백 무시,
+//   입력 200ms 뒤 반영. 책이 맞으면 "읽은 책"을 그 책만, 문장이 맞으면 "문장 n개" 결과(찾은 부분 <mark>, 누르면 책 팝업)
+// - 필터 전체 / 읽는 중 / 다 읽음 (aria-pressed, 검색과 함께 적용)
 // - 표지 사진이 없으면 글자 표지(color 배경 + 제목·저자). 값은 모두 textContent로만 넣음
 (function () {
   const view = document.getElementById("books-view");
@@ -366,6 +369,7 @@
     const ul = el("ul", "book-grid");
     list.forEach(function (book) {
       const li = el("li");
+      li.dataset.book = book.id;
       const tile = openButton(book, "book-tile", null);
       tile.appendChild(coverEl(book));
       tile.appendChild(el("span", "book-tile-title", book.title));
@@ -385,10 +389,181 @@
       .sort(function (a, b) { return a.k === b.k ? a.i - b.i : (a.k < b.k ? 1 : -1); })
       .map(function (x) { return x.b; });
     const parts = [];
-    if (reading.length) parts.push(renderReading(reading));
+    const readingEl = reading.length ? renderReading(reading) : null;
+    const doneEl = done.length ? renderDone(done) : null;
+    if (readingEl) parts.push(readingEl);
     parts.push(renderMonth(list));
-    if (done.length) parts.push(renderDone(done));
+    const tools = renderTools(list, readingEl, doneEl);
+    parts.push(tools.bar, tools.results);
+    if (doneEl) parts.push(doneEl);
     view.replaceChildren.apply(view, parts);
+  }
+
+  // ----- 검색 + 필터 -----
+  // 비교용: 소문자 + 공백 제거
+  function norm(text) {
+    return String(text || "").toLowerCase().replace(/\s+/g, "");
+  }
+
+  // 원문에서 찾은 부분을 <mark>로 (공백 무시 비교 → 원문 위치로 되돌림). textContent로만 만듦
+  function highlight(target, text, q) {
+    const chars = Array.from(String(text));
+    const keep = [];     // 공백이 아닌 글자의 원문 위치
+    let flat = "";
+    chars.forEach(function (ch, i) {
+      if (/\s/.test(ch)) return;
+      keep.push(i);
+      flat += ch.toLowerCase().charAt(0) || ch;
+    });
+    const qa = Array.from(q);
+    const flatArr = Array.from(flat);
+    const marks = [];    // [시작, 끝] 원문 위치
+    for (let i = 0; i + qa.length <= flatArr.length; ) {
+      if (flatArr.slice(i, i + qa.length).join("") === q) {
+        marks.push([keep[i], keep[i + qa.length - 1] + 1]);
+        i += qa.length;
+      } else {
+        i += 1;
+      }
+    }
+    let pos = 0;
+    marks.forEach(function (m) {
+      if (m[0] > pos) target.append(chars.slice(pos, m[0]).join(""));
+      target.appendChild(el("mark", "", chars.slice(m[0], m[1]).join("")));
+      pos = m[1];
+    });
+    if (pos < chars.length) target.append(chars.slice(pos).join(""));
+  }
+
+  function renderTools(list, readingEl, doneEl) {
+    const bar = el("div", "books-tools");
+    const results = el("section", "books-results");
+    results.setAttribute("aria-live", "polite");
+    results.hidden = true;
+
+    let filter = "all";
+    let query = "";
+
+    // 검색칸 (책 6권 이상일 때만)
+    let input = null;
+    if (list.length >= 6) {
+      const field = el("div", "books-search");
+      const label = el("label", "books-search-label", "책·문장 검색");
+      label.htmlFor = "books-search-input";
+      input = document.createElement("input");
+      input.type = "search";
+      input.id = "books-search-input";
+      input.autocomplete = "off";
+      input.placeholder = "제목, 저자, 메모, 문장";
+      input.maxLength = 100;
+      const clear = el("button", "books-search-clear", "✕");
+      clear.type = "button";
+      clear.setAttribute("aria-label", "검색어 지우기");
+      clear.hidden = true;
+      let timer = null;
+      input.addEventListener("input", function () {
+        clear.hidden = !input.value;
+        clearTimeout(timer);
+        timer = setTimeout(function () { query = norm(input.value); apply(); }, 200);
+      });
+      clear.addEventListener("click", function () {
+        clearTimeout(timer);
+        input.value = "";
+        clear.hidden = true;
+        query = "";
+        apply();
+        input.focus();
+      });
+      const row = el("div", "books-search-row");
+      row.append(input, clear);
+      field.append(label, row);
+      bar.appendChild(field);
+    }
+
+    // 필터 (Journey 필터와 같은 모양)
+    const group = el("div", "jr-filters books-filters");
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", "상태별로 보기");
+    const buttons = [["all", "전체"], ["reading", "읽는 중"], ["done", "다 읽음"]].map(function (f) {
+      const b = el("button", "jr-filter", f[1]);
+      b.type = "button";
+      b.dataset.filter = f[0];
+      b.setAttribute("aria-pressed", f[0] === "all" ? "true" : "false");
+      b.addEventListener("click", function () {
+        filter = f[0];
+        buttons.forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+        apply();
+      });
+      group.appendChild(b);
+      return b;
+    });
+    bar.appendChild(group);
+
+    function inFilter(book) {
+      return filter === "all" || book.status === filter;
+    }
+
+    function apply() {
+      if (readingEl) readingEl.hidden = filter === "done";
+      if (doneEl) doneEl.hidden = filter === "reading";
+      results.replaceChildren();
+      results.hidden = !query;
+      if (doneEl) doneEl.querySelectorAll("li[data-book]").forEach(function (li) { li.hidden = false; });
+      if (!query) return;
+
+      // 책: 제목·저자·메모
+      const bookHits = list.filter(function (b) {
+        return inFilter(b) && [b.title, b.author, b.memo].some(function (t) { return norm(t).indexOf(query) !== -1; });
+      });
+      const hitIds = bookHits.map(function (b) { return b.id; });
+      let doneShown = 0;
+      if (doneEl && !doneEl.hidden) {
+        doneEl.querySelectorAll("li[data-book]").forEach(function (li) {
+          li.hidden = hitIds.indexOf(li.dataset.book) === -1;
+          if (!li.hidden) doneShown += 1;
+        });
+        doneEl.hidden = doneShown === 0;
+      }
+
+      // 문장
+      const lineHits = [];
+      list.forEach(function (b) {
+        if (!inFilter(b)) return;
+        sortedLines(b).forEach(function (line) {
+          if (norm(line.text).indexOf(query) !== -1) lineHits.push({ book: b, line: line });
+        });
+      });
+      lineHits.sort(function (a, b) {
+        const ka = site.sortKey(a.line.date);
+        const kb = site.sortKey(b.line.date);
+        return ka === kb ? 0 : (ka < kb ? 1 : -1);
+      });
+
+      if (!bookHits.length && !lineHits.length) {
+        results.appendChild(el("p", "muted books-noresult", "찾는 책이나 문장이 없어요."));
+        return;
+      }
+      if (!lineHits.length) return;
+      results.appendChild(el("h3", "books-block-title", "문장 " + lineHits.length + "개"));
+      const ol = el("ol", "books-result-list");
+      lineHits.forEach(function (hit) {
+        const li = el("li");
+        const btn = el("button", "books-result");
+        btn.type = "button";
+        btn.setAttribute("aria-haspopup", "dialog");
+        const text = el("span", "books-result-text");
+        highlight(text, hit.line.text, query);
+        btn.appendChild(text);
+        btn.appendChild(el("span", "books-result-meta muted",
+          [source(hit.book), hit.line.date ? site.dot(hit.line.date) : ""].filter(Boolean).join(" · ")));
+        btn.addEventListener("click", function () { openBook(hit.book.id, btn); });
+        li.appendChild(btn);
+        ol.appendChild(li);
+      });
+      results.appendChild(ol);
+    }
+
+    return { bar: bar, results: results };
   }
 
   // ----- 팝업 -----
