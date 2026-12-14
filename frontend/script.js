@@ -768,8 +768,11 @@ const site = {
 // posts.json 형식: [{ "title": "...", "date": "YYYY-MM-DD", "summary": "...", "url": "https://...", "draft": true(선택) }]
 // "draft": true 인 글은 Blog 화면과 About Me 모두에서 제외, "example": true 인 글은 Blog 화면에만 표시
 // "content": ["문단", "## 소제목", ...] 이 있으면 카드를 눌렀을 때 팝업으로 내용 표시, 없으면 url을 새 탭으로
-// "tag": "제빵" | "카페" → 카드 위 칩 (태그별 색), "entries": [{ date, name, address?, photos?: ["/blog/img/a.jpg", ...] (첫 장이 대표), memo, example? }]
-//   → 팝업 안에 항목 카드로 쌓임 (photo가 비어 있으면 사진 자리만 표시). 항목 추가는 entries 배열에 넣기만 하면 됨
+// "tag": "제빵" | "카페" → 카드 위 칩 (태그별 색) + 목록 위 태그 필터(전체 n / 제빵 n / 카페 n),
+// "entries": [{ date, name, address?, photos?: ["/blog/img/a.jpg", ...] (첫 장이 대표), memo, example? }]
+//   → 카드 위 사진 콜라주(기록 날짜 최신순 큰 1 + 작은 2, 나머지 "+n", 사진 없으면 태그 색 + 아이콘), "기록 n개/곳 · 사진 n장", "최근: 이름 · 날짜"
+//   → 팝업: 사진 모아 보기 줄(누르면 그 기록 카드로 스크롤 + 강조) + 기록 4개 이상이면 날짜순/이름순 + 기록 카드
+// 제목의 "(진행 중)"은 화면에서만 빼고 "기록 중" 배지로 (데이터는 그대로)
 // 소개 화면의 "최근 글" 카드(#latest-post)에는 가장 최신 글 1개를 표시
 (function () {
   const listEl = document.getElementById("blog-list");
@@ -789,20 +792,87 @@ const site = {
     });
   }
 
+  // ----- 공통 도우미 -----
+  // 기록 하나의 사진 경로들 (photos: 여러 장, 첫 장이 대표 / photo: 한 장, 예전 형식)
+  function photoSrcs(item) {
+    return (Array.isArray(item.photos) ? item.photos : [item.photo]).filter(function (v) {
+      return typeof v === "string" && (/^https?:\/\//.test(v.trim()) || v.trim().charAt(0) === "/");
+    }).map(function (v) { return v.trim(); });
+  }
+
+  // 기록: 이름 있는 것만, 날짜 최신순 (같은 날짜는 적은 순서 유지)
+  function sortedEntries(post) {
+    return (Array.isArray(post.entries) ? post.entries : [])
+      .filter(function (item) { return item && item.name; })
+      .map(function (item, i) { return { item: item, i: i }; })
+      .sort(function (a, b) {
+        const c = String(b.item.date || "").localeCompare(String(a.item.date || ""));
+        return c || a.i - b.i;
+      })
+      .map(function (x) { return x.item; });
+  }
+
+  // 글의 모든 사진 (기록 날짜 최신순): [{ src, entry }]
+  function postPhotos(post) {
+    const out = [];
+    sortedEntries(post).forEach(function (item) {
+      photoSrcs(item).forEach(function (src) { out.push({ src: src, entry: item }); });
+    });
+    return out;
+  }
+
+  // 제목의 "(진행 중)"은 화면에서만 빼고 "기록 중" 배지로 (데이터는 그대로)
+  function titleInfo(post) {
+    const title = String(post.title || "");
+    const ongoing = /진행\s*중/.test(title);
+    const clean = title.replace(/\s*[(\[（]\s*진행\s*중\s*[)\]）]\s*/g, " ").trim();
+    return { text: clean || title, ongoing: ongoing };
+  }
+
+  // "기록 7곳 · 사진 12장" (카페는 곳, 그 외는 개)
+  function statsText(post, short) {
+    const entries = sortedEntries(post);
+    const photos = postPhotos(post).length;
+    if (short) return "기록 " + entries.length + " · 사진 " + photos;
+    return "기록 " + entries.length + (post.tag === "카페" ? "곳" : "개") + " · 사진 " + photos + "장";
+  }
+
+  function chip(className, text) {
+    const span = document.createElement("span");
+    span.className = className;
+    span.textContent = text;
+    return span;
+  }
+
+  const reduceMotion = function () {
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  };
+
   // 최근 글 미리보기 (카드 전체가 #blog 링크이므로 안에는 링크를 넣지 않음)
+  // 사진이 있으면 사진 1장 + 제목 + "기록 n · 사진 n", 없으면 날짜 + 제목 + 요약
   function renderLatest(post) {
     if (!latestEl) return;
     latestEl.replaceChildren();
-    if (post.date) {
+    const photos = postPhotos(post);
+    const info = titleInfo(post);
+    if (photos.length) {
+      const box = document.createElement("div");
+      box.className = "latest-photo";
+      box.appendChild(entryImg(photos[0].src, String(photos[0].entry.name).trim() + " 사진"));
+      latestEl.appendChild(box);
+    } else if (post.date) {
       const time = document.createElement("time");
       time.dateTime = post.date;
       time.textContent = formatDate(post.date);
       latestEl.appendChild(time);
     }
     const h3 = document.createElement("h3");
-    h3.textContent = post.title;
+    h3.textContent = info.text;
+    if (info.ongoing) h3.append(" ", chip("post-badge", "기록 중"));
     latestEl.appendChild(h3);
-    if (post.summary) {
+    if (photos.length || sortedEntries(post).length) {
+      latestEl.appendChild(chip("latest-stats", statsText(post, true)));
+    } else if (post.summary) {
       const p = document.createElement("p");
       p.textContent = post.summary;
       latestEl.appendChild(p);
@@ -836,19 +906,28 @@ const site = {
       return;
     }
     postOpener = opener;
-    postDlg.querySelector(".popup-title").textContent = post.title;
+    const info = titleInfo(post);
+    postDlg.querySelector(".popup-title").textContent = info.text;
     const time = postDlg.querySelector(".post-popup-date");
     time.textContent = post.date ? formatDate(post.date) : "";
     time.dateTime = post.date || "";
     const body = postDlg.querySelector(".post-popup-content");
     body.replaceChildren();
+    if (info.ongoing || post.tag) {
+      const chips = document.createElement("p");
+      chips.className = "post-chips";
+      if (post.tag) chips.appendChild(chip("post-tag" + (TAG_CLASS[post.tag] ? " " + TAG_CLASS[post.tag] : ""), post.tag));
+      if (info.ongoing) chips.appendChild(chip("post-badge", "기록 중"));
+      body.appendChild(chips);
+    }
     (Array.isArray(post.content) ? post.content : []).forEach(function (line) {
       const text = String(line);
       const el = document.createElement(text.indexOf("## ") === 0 ? "h3" : "p");
       el.textContent = text.indexOf("## ") === 0 ? text.slice(3) : text;
       body.appendChild(el);
     });
-    if (Array.isArray(post.entries) && post.entries.length) body.appendChild(renderEntries(post.entries));
+    const entries = sortedEntries(post);
+    if (entries.length) body.appendChild(renderEntryView(post, entries));
     const more = postDlg.querySelector(".post-popup-more");
     const okUrl = typeof post.url === "string" && /^https?:\/\//.test(post.url);
     more.hidden = !okUrl;
@@ -859,29 +938,98 @@ const site = {
     postDlg.querySelector(".popup-close").focus();
   }
 
-  // ----- 글 안의 항목 카드 (날짜 / 이름 / 사진 1장 / 한 줄 메모 / 별점) -----
+  // 팝업 안: 사진 모아 보기 줄 + (기록 4개 이상) 정렬 버튼 + 기록 카드 목록
+  function renderEntryView(post, entries) {
+    const wrap = document.createElement("div");
+    wrap.className = "entry-view";
+    let rows = new Map();   // 기록 → 화면의 카드 (정렬하면 다시 만듦)
+
+    // 사진 모아 보기: 누르면 그 기록 카드로 스크롤 + 잠깐 강조
+    const photos = postPhotos(post);
+    if (photos.length) {
+      const strip = document.createElement("div");
+      strip.className = "post-thumbs";
+      strip.setAttribute("role", "group");
+      strip.setAttribute("aria-label", "사진 모아 보기 " + photos.length + "장");
+      const count = new Map();
+      photos.forEach(function (ph) {
+        const n = (count.get(ph.entry) || 0) + 1;
+        count.set(ph.entry, n);
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "post-thumb";
+        b.setAttribute("aria-label", String(ph.entry.name).trim() + " 사진" + (n > 1 ? " " + n : "") + " · 기록으로 이동");
+        b.appendChild(entryImg(ph.src, ""));
+        b.addEventListener("click", function () { focusEntry(rows.get(ph.entry)); });
+        strip.appendChild(b);
+      });
+      wrap.appendChild(strip);
+    }
+
+    const listBox = document.createElement("div");
+    function draw(mode) {
+      const list = mode === "name"
+        ? entries.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name), "ko"); })
+        : entries;
+      const built = renderEntries(list);
+      rows = built.rows;
+      listBox.replaceChildren(built.list);
+    }
+
+    // 정렬: 날짜순(기본, 최신순) / 이름순
+    if (entries.length >= 4) {
+      const group = document.createElement("div");
+      group.className = "jr-filters entry-sort";
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-label", "기록 정렬");
+      const buttons = [["date", "날짜순"], ["name", "이름순"]].map(function (s) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "jr-filter";
+        b.textContent = s[1];
+        b.setAttribute("aria-pressed", s[0] === "date" ? "true" : "false");
+        b.addEventListener("click", function () {
+          buttons.forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+          draw(s[0]);
+        });
+        group.appendChild(b);
+        return b;
+      });
+      wrap.appendChild(group);
+    }
+    draw("date");
+    wrap.appendChild(listBox);
+    return wrap;
+  }
+
+  // 기록 카드로 스크롤 + 잠깐 강조 (reduced-motion이면 바로 이동, 강조만)
+  function focusEntry(li) {
+    if (!li) return;
+    li.scrollIntoView({ block: "start", behavior: reduceMotion() ? "auto" : "smooth" });
+    li.classList.remove("is-flash");
+    void li.offsetWidth;
+    li.classList.add("is-flash");
+    setTimeout(function () { li.classList.remove("is-flash"); }, 2000);
+  }
+
+  // ----- 글 안의 기록 카드 (날짜 / 이름 / 사진 / 한 줄 메모) -----
   function renderEntries(entries) {
     const list = document.createElement("ul");
     list.className = "entry-list";
-    // 최신 날짜가 위로 (같은 날짜는 적은 순서 유지)
-    entries.slice().sort(function (a, b) {
-      return String((b && b.date) || "").localeCompare(String((a && a.date) || ""));
-    }).forEach(function (item) {
-      if (!item || !item.name) return;
+    const rows = new Map();
+    entries.forEach(function (item) {
       const li = document.createElement("li");
       li.className = "entry";
+      rows.set(item, li);
 
-      // photos: 사진 여러 장(첫 장이 대표), photo: 한 장 (예전 형식)
-      const srcs = (Array.isArray(item.photos) ? item.photos : [item.photo]).filter(function (v) {
-        return typeof v === "string" && (/^https?:\/\//.test(v.trim()) || v.trim().charAt(0) === "/");
-      }).map(function (v) { return v.trim(); });
+      const srcs = photoSrcs(item);
       const photo = document.createElement(srcs.length ? "button" : "div");
       photo.className = "entry-photo";
       if (srcs.length) {
         photo.type = "button";
         photo.setAttribute("aria-label", item.name + " 사진 크게 보기");
-        photo.appendChild(entryImg(srcs[0], item.name));
-        photo.addEventListener("click", function () { zoom(srcs[0], item.name); });
+        photo.appendChild(entryImg(srcs[0], item.name + " 사진"));
+        photo.addEventListener("click", function () { zoom(srcs[0], item.name + " 사진"); });
       } else {
         photo.classList.add("is-empty");
         photo.textContent = "사진 준비 중";
@@ -898,12 +1046,7 @@ const site = {
         time.textContent = formatDate(item.date);
         top.appendChild(time);
       }
-      if (item.example) {
-        const ex = document.createElement("span");
-        ex.className = "entry-example";
-        ex.textContent = "예시";
-        top.appendChild(ex);
-      }
+      if (item.example) top.appendChild(chip("entry-example", "예시"));
       info.appendChild(top);
 
       const name = document.createElement("h3");
@@ -933,7 +1076,7 @@ const site = {
           b.className = "entry-thumb";
           b.setAttribute("aria-label", item.name + " 사진 " + (i + 2) + " 크게 보기");
           b.appendChild(entryImg(src, ""));
-          b.addEventListener("click", function () { zoom(src, item.name); });
+          b.addEventListener("click", function () { zoom(src, item.name + " 사진"); });
           more.appendChild(b);
         });
         info.appendChild(more);
@@ -941,7 +1084,7 @@ const site = {
       li.appendChild(info);
       list.appendChild(li);
     });
-    return list;
+    return { list: list, rows: rows };
   }
 
   function entryImg(src, alt) {
@@ -973,26 +1116,74 @@ const site = {
       (Array.isArray(post.entries) && post.entries.length > 0);
   }
 
+  // ----- 글 카드: 사진 콜라주(큰 1 + 작은 2, 나머지는 "+n") + 태그·제목·기록 수·최근 기록 -----
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const ICONS = {
+    "카페": "M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h2a2.5 2.5 0 0 1 0 5h-2M8 4v2M11 3v3M14 4v2",
+    "제빵": "M4 12a8 5 0 0 1 16 0v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM9 10l1 3M12 9.5v3.5M15 10l-1 3",
+    "": "M4 7h3l2-2h6l2 2h3v12H4zM12 10a3.5 3.5 0 1 0 0 7a3.5 3.5 0 0 0 0-7"
+  };
+
+  function icon(tag) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("class", "collage-icon");
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", ICONS[tag] || ICONS[""]);
+    svg.appendChild(path);
+    return svg;
+  }
+
+  function collage(post) {
+    const photos = postPhotos(post);
+    const box = document.createElement("div");
+    const tagClass = post.tag === "카페" ? " is-cafe" : post.tag === "제빵" ? " is-bake" : "";
+    if (!photos.length) {
+      box.className = "post-collage is-empty" + tagClass;
+      box.appendChild(icon(post.tag));
+      return box;
+    }
+    const shown = photos.slice(0, 3);
+    box.className = "post-collage n-" + shown.length + tagClass;
+    shown.forEach(function (ph, i) {
+      const cell = document.createElement("div");
+      cell.className = "collage-cell";
+      cell.appendChild(entryImg(ph.src, String(ph.entry.name).trim() + " 사진"));
+      if (i === shown.length - 1 && photos.length > shown.length) {
+        const more = chip("collage-more", "+" + (photos.length - shown.length));
+        more.setAttribute("aria-label", "사진 " + (photos.length - shown.length) + "장 더");
+        cell.appendChild(more);
+      }
+      box.appendChild(cell);
+    });
+    return box;
+  }
+
   function renderPosts(posts) {
     if (!listEl) return;
     const ul = document.createElement("ul");
+    const items = [];
     posts.forEach(function (post) {
       const li = document.createElement("li");
+      li.dataset.tag = post.tag || "";
       const article = document.createElement("article");
-      article.className = "post";
+      article.className = "post post-card";
+      const entries = sortedEntries(post);
+      const info = titleInfo(post);
 
-      if (post.date) {
-        const time = document.createElement("time");
-        time.dateTime = post.date;
-        time.textContent = formatDate(post.date);
-        article.appendChild(time);
-      }
+      article.appendChild(collage(post));
+      const body = document.createElement("div");
+      body.className = "post-body";
 
-      if (post.tag || post.example) {
-        const tag = document.createElement("span");
-        tag.className = "post-tag" + (post.tag && TAG_CLASS[post.tag] ? " " + TAG_CLASS[post.tag] : "");
-        tag.textContent = post.tag || "예시";
-        article.insertBefore(tag, article.firstChild);
+      // 태그 칩 · 기록 중 · 예시
+      if (post.tag || info.ongoing || post.example) {
+        const chips = document.createElement("p");
+        chips.className = "post-chips";
+        if (post.tag) chips.appendChild(chip("post-tag" + (TAG_CLASS[post.tag] ? " " + TAG_CLASS[post.tag] : ""), post.tag));
+        if (info.ongoing) chips.appendChild(chip("post-badge", "기록 중"));
+        if (post.example) chips.appendChild(chip("post-tag", "예시"));
+        body.appendChild(chips);
       }
 
       const h3 = document.createElement("h3");
@@ -1001,7 +1192,7 @@ const site = {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "post-open";
-        btn.textContent = post.title;
+        btn.textContent = info.text;
         btn.setAttribute("aria-haspopup", "dialog");
         btn.addEventListener("click", function () { openPost(post, btn); });
         h3.appendChild(btn);
@@ -1010,21 +1201,71 @@ const site = {
         a.href = post.url;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
-        a.textContent = post.title;
+        a.className = "post-open";
+        a.textContent = info.text;
         h3.appendChild(a);
       }
-      article.appendChild(h3);
+      body.appendChild(h3);
 
-      if (post.summary) {
-        const p = document.createElement("p");
-        p.textContent = post.summary;
-        article.appendChild(p);
+      if (entries.length) {
+        const stats = document.createElement("p");
+        stats.className = "post-stats";
+        stats.textContent = statsText(post);
+        body.appendChild(stats);
+        const last = entries[0];
+        const recent = document.createElement("p");
+        recent.className = "post-recent muted";
+        recent.textContent = "최근: " + String(last.name).trim() + (last.date ? " · " + formatDate(last.date) : "");
+        body.appendChild(recent);
+      } else {
+        if (post.date) {
+          const time = document.createElement("time");
+          time.dateTime = post.date;
+          time.textContent = formatDate(post.date);
+          body.appendChild(time);
+        }
+        if (post.summary) {
+          const p = document.createElement("p");
+          p.textContent = post.summary;
+          body.appendChild(p);
+        }
       }
 
+      article.appendChild(body);
       li.appendChild(article);
       ul.appendChild(li);
+      items.push(li);
     });
-    listEl.replaceChildren(ul);
+
+    // 태그 필터: 전체 n / 제빵 n / 카페 n (posts.json의 tag에서 자동)
+    const tags = [];
+    posts.forEach(function (p) { if (p.tag && tags.indexOf(p.tag) === -1) tags.push(p.tag); });
+    const parts = [];
+    if (tags.length) {
+      const group = document.createElement("div");
+      group.className = "jr-filters blog-filters";
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-label", "태그별로 보기");
+      const options = [["", "전체", posts.length]].concat(tags.map(function (t) {
+        return [t, t, posts.filter(function (p) { return p.tag === t; }).length];
+      }));
+      const buttons = options.map(function (o) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "jr-filter";
+        b.textContent = o[1] + " " + o[2];
+        b.setAttribute("aria-pressed", o[0] === "" ? "true" : "false");
+        b.addEventListener("click", function () {
+          buttons.forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+          items.forEach(function (li) { li.hidden = o[0] !== "" && li.dataset.tag !== o[0]; });
+        });
+        group.appendChild(b);
+        return b;
+      });
+      parts.push(group);
+    }
+    parts.push(ul);
+    listEl.replaceChildren.apply(listEl, parts);
   }
 
   window.siteData.then(function (data) {

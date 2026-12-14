@@ -43,7 +43,7 @@
   - Tech Stack은 `skills.json`의 `highlight` 순서대로, Featured는 `featured: true` 중 시작이 가장 최근인 프로젝트(누르면 팝업)
   - Latest Post: `posts.json`(content/)에서 `draft`·`example`이 아닌 최신 글 1개. 보여줄 글이 없으면 카드 숨김(`hidden`, `.bento.no-post`) → 앞 두 카드가 3칸씩
   - 태블릿·모바일 순서: 히어로 → At a glance → Now → About → 사이트 구성도 → 나머지
-- **다른 화면:** Journey 통합 타임라인(왼쪽 기간·오른쪽 카드), Projects 기술 필터 + 로드맵 + 카드 목록, Blog 2~3열
+- **다른 화면:** Journey 통합 타임라인(왼쪽 기간·오른쪽 카드), Projects 기술 필터 + 로드맵 + 카드 목록, Blog 3열(태블릿 2열·모바일 1열)
 - **기본 테마(크리스마스 OFF):** 흰 바탕 `#ffffff`, 흰 카드, 중립 회색 테두리 `#e6e8eb`, 포인트 소나무 그린 `#1f5f46` 하나 (누런 웜톤 금지)
 - **타이포:** 단정하고 각진 글꼴만 (귀여운·손글씨 글꼴 금지). 본문·이름 Noto Sans KR(400·500·700), 섹션 제목·숫자 IBM Plex Sans KR(600·700), "MERRY CHRISTMAS"는 자간 넓은 대문자. 모두 Google Fonts, 실패 시 시스템 글꼴
 - **밤 자동 다크 모드:** 방문자 기기 시간 19시~7시면 `<html data-theme="night">`
@@ -72,6 +72,11 @@
 1. About Me (`#home`, 메뉴 이름은 영어로 통일): 정혜빈 (Jung Hyebin) | IT Infrastructure & Security Engineer (이메일·LinkedIn·GitHub는 히어로 카드에)
 2. **Journey** → Skills & Projects (`#projects`, 별도 Skills·Contact 메뉴·화면 없음, 예전 `#skills`는 `#projects`로)
 3. `Personal` 묶음 아래 Blog: `content/posts.json`의 `{title, date, tag?, summary?, content?, entries?, url?, draft?, example?}` 목록(draft 제외)을 최신순 카드로. `tag`("제빵"·"카페")는 색이 다른 칩(`post-tag-bake`·`post-tag-cafe`), `entries`는 `{date, name, address?, photo, memo, example?}`(별점 없음, 날짜 최신순) 항목 카드(사진 없으면 "사진 준비 중")로 팝업에 표시, 추가는 content/posts.json만 수정(관리자 API). `content`(문단 배열, "## "는 소제목)나 `entries`가 있으면 카드를 눌러 `#post-popup` 팝업으로 읽고, 없으면 `url`을 새 탭으로. `example` 글은 "예시" 표시, About Me Latest Post에서 제외. 못 불러오면 "아직 작성된 글이 없어요. 곧 첫 글로 찾아올게요!"
+  - 목록 위 태그 필터 "전체 n / 제빵 n / 카페 n"(`aria-pressed`, Journey 필터 모양, tag에서 자동)
+  - 글 카드: 위 사진 콜라주(기록 날짜 최신순 사진 큰 1 + 작은 2, 나머지 마지막 칸 "+n", 2장 1+1, 1장 꽉 채움, 없으면 태그 색 + 작은 아이콘, alt "기록 이름 사진") + 태그 칩·제목·"기록 n개/곳 · 사진 n장"(카페는 곳)·"최근: 이름 · 날짜"
+  - 제목에 "(진행 중)"이 있으면 화면에서만 빼고 "기록 중" 배지 (데이터는 그대로)
+  - 글 팝업: 위에 사진 모아 보기 줄(누르면 그 기록 카드로 스크롤 + 잠깐 강조, reduced-motion이면 강조만), 기록 4개 이상이면 날짜순(기본)/이름순 버튼
+  - About Me Latest Post: 사진이 있으면 사진 1장 + 제목 + "기록 n · 사진 n", 없으면 날짜·제목·요약
 - **Books (`#books`, `frontend/books.js`, Personal 아래 Blog 다음):** `content/books.json` → 실패 시 `data/books.json`
   - 맨 위 "읽는 중": 1권 큰 카드, 2권 이상 2열(모바일 1열), 최근 문장 남긴 책 순, 3권 이상은 앞 2권 + "+n권 더 읽는 중" 펼치기. 카드 = 표지·제목·저자·메모·"읽는 중 · n일째"(매주 책은 "매주 읽는 중 · n주째", 월요일 시작) + 가장 최근 날짜의 문장들을 ‹ 1/3 › 넘기기(aria-label, ←/→, 스와이프, 가장 긴 문장 높이로 고정, reduced-motion이면 애니메이션 없음) + 출처(『제목』 · 저자)
   - 매주 책은 카드에 최근 8주 칸(그 주 기록 있으면 채움, title "12/8~12/14 · n문장"), 이번 주 기록이 없으면 "이번 주 기록 전"(경고 색 없이)
