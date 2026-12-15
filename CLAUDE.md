@@ -50,7 +50,7 @@
   - 시간대는 `index.html`의 `<html data-night-start="19" data-night-end="7">` 한 곳에서만 수정
   - `<head>` 인라인 스크립트가 첫 화면 전에 판정(`data-theme` + 하늘빛 `data-sky`), `script.js`가 5분마다·탭 복귀 시 다시 확인. 색은 전부 CSS 변수
 - **크리스마스 시즌 테마 (`christmas.css`, `<body class="theme-christmas">`):** "한 장의 연말 카드" — 장식은 About Me 화면에만 크게
-  - About Me 화면 배경: 사진 장면 — 낮 `img/xmas-day.webp`(안개 낀 눈 들판과 숲), 밤 `img/xmas-night.webp`(남색 밤하늘 + 눈 덮인 솔숲과 불빛 마을), 1920×1080 webp(CSS url에 `?v=`). 사진은 본문 폭(최소 860px)에 맞춰 맨 위, 아래는 눈밭·밤 색으로 이어짐, 히어로는 사진 위쪽 하늘에 카드 틀 없이. 시간대 `html[data-sky]`(dawn = 밤 끝난 뒤 2시간 옅은 분홍빛, day, dusk = 밤 되기 전 2시간 노을빛, night = 밤 사진)를 `::before`(밤 사진)·`::after`(하늘빛, multiply) opacity로 천천히 전환. 낮·새벽·노을은 히어로 글자를 짙은 색으로. SVG 가랜드·마을·오너먼트는 이 화면에서 숨김. 다른 화면은 흰 바탕 그대로 (`.content:has(> #home:not([hidden]))`, JS 꺼지면 히어로 카드 안 그린 배경만)
+  - About Me 화면 배경: 사진 장면 — 낮 `img/xmas-day.webp`(안개 낀 눈 들판과 숲), 밤 `img/xmas-night.webp`(남색 밤하늘 + 눈 덮인 솔숲과 불빛 마을), 1920×1080 webp(CSS url에 `?v=`). 사진 아래 끝(숲·불빛 마을)을 히어로 카드 바로 아래에 맞춤(`script.js`가 히어로 높이로 `--scene-bottom` 계산, ResizeObserver, 기본 640px) → 위쪽 하늘은 잘려 나감. 폭은 화면 폭(최소 860px, 사진 높이가 --scene-bottom보다 작지 않게), 아래는 눈밭·밤 색으로 이어짐, 히어로는 카드 틀 없이. 시간대 `html[data-sky]`(dawn = 밤 끝난 뒤 2시간 옅은 분홍빛, day, dusk = 밤 되기 전 2시간 노을빛, night = 밤 사진)를 `::before`(밤 사진)·`::after`(하늘빛, multiply) opacity로 천천히 전환. 낮·새벽·노을은 히어로 글자를 짙은 색으로. SVG 가랜드·마을·오너먼트는 이 화면에서 숨김. 다른 화면은 흰 바탕 그대로 (`.content:has(> #home:not([hidden]))`, JS 꺼지면 히어로 카드 안 그린 배경만)
   - 로드맵 막대 시작점은 기본 테마와 같은 원(색만 테마 막대 색, 제목 위치도 그대로), Journey 점은 네 갈래 별
   - 히어로 카드: 딥 그린 `#1F4D3A`(밤 `#163A2C`) 배경에 흰/크림 글자, 직무는 골드 `#E2B861`
   - 카드 윗변 얇은 솔잎 가랜드 + 작은 꼬마전구(부드러운 웜 화이트, 2~4초 불규칙 반짝, 모바일 개수 감소)

@@ -282,6 +282,24 @@ updateVisitorCount();
 })();
 
 
+// ===== 크리스마스 About Me 배경 사진 위치 =====
+// - 사진 아래 끝(숲·불빛 마을)이 히어로 카드 바로 아래에 오도록 --scene-bottom(px)을 .content에 넣음
+// - 화면 폭·사이드바·글 줄바꿈으로 히어로 높이가 바뀌면 다시 계산 (CSS 기본값은 640px)
+(function () {
+  const content = document.querySelector(".content");
+  const hero = document.querySelector("#home .hero-card");
+  if (!content || !hero || typeof ResizeObserver !== "function") return;
+
+  function fit() {
+    if (!hero.offsetParent) return;   // About Me 화면이 숨겨져 있으면 그대로
+    const y = hero.getBoundingClientRect().bottom - content.getBoundingClientRect().top;
+    content.style.setProperty("--scene-bottom", Math.round(y + 48) + "px");
+  }
+
+  new ResizeObserver(fit).observe(hero);
+  window.addEventListener("resize", fit);
+})();
+
 // ===== 크리스마스 눈 (canvas 하나) =====
 // - 눈송이 28개(좁은 화면 14개): 크기·투명도·속도 제각각, 큰 눈송이는 흐리게(원근감), 좌우로 미세하게 흔들림
 // - 미리 그려 둔 눈송이 이미지 2장(선명/흐림)을 drawImage로만 그려서 가볍게

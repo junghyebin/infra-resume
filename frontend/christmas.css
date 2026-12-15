@@ -421,7 +421,8 @@ body.theme-christmas .hero-village {
 /* ----- About Me 화면 전체 배경 (크리스마스 + About Me 화면일 때만) -----
    사진 장면: 낮 = 안개 낀 눈 덮인 들판과 숲(img/xmas-day.webp), 밤 = 남색 밤하늘 + 눈 덮인 솔숲과 불빛 마을(img/xmas-night.webp)
    시간대(html data-sky, index.html 위쪽 스크립트가 정함): dawn 새벽빛 → day → dusk 노을 → night
-   - 사진은 본문 영역 폭(모바일은 최소 860px)에 맞춰 맨 위에, 아래쪽은 눈밭·밤 색으로 자연스럽게 이어짐
+   - 사진 아래 끝(숲·불빛 마을)을 히어로 카드 바로 아래(--scene-bottom, script.js가 계산)에 맞추고 위쪽 하늘을 잘라 냄.
+     폭은 화면 폭(최소 860px, 사진 높이가 --scene-bottom보다 작아지지 않게), 그 아래는 눈밭·밤 색으로 이어짐
    - 밤 사진(::before)·하늘빛(::after)은 opacity로 천천히(2.5초) 바뀜
    - SVG 가랜드·마을·오너먼트는 사진과 겹치므로 이 화면에선 숨김 (JS가 꺼지면 예전처럼 히어로 카드 안 그린 배경만) */
 body.theme-christmas .home-deco {
@@ -429,13 +430,14 @@ body.theme-christmas .home-deco {
 }
 
 html.js-routing body.theme-christmas .content:has(> #home:not([hidden])) {
-  --scene-w: max(100vw, 860px);
+  --scene-b: var(--scene-bottom, 640px);         /* 사진 아래 끝 = 히어로 카드 바로 아래 */
+  --scene-w: max(100vw, 860px, calc(var(--scene-b) * 1.7778));
   --scene-h: calc(var(--scene-w) * 0.5625);      /* 사진 비율 1920×1080 */
   --scene-day-bg: #dfe1e4;                        /* 낮 사진 아래쪽 눈밭 색 */
   --scene-night-bg: #121a26;                      /* 밤 사진 아래쪽 숲 그늘 색 */
   background:
-    linear-gradient(to bottom, transparent calc(var(--scene-h) - 180px), var(--scene-day-bg) calc(var(--scene-h) - 2px)),
-    url("img/xmas-day.webp?v=20261215") center top / var(--scene-w) auto no-repeat,
+    linear-gradient(to bottom, transparent calc(var(--scene-b) - 70px), var(--scene-day-bg) calc(var(--scene-b) - 2px)),
+    url("img/xmas-day.webp?v=20261215") center calc(var(--scene-b) - var(--scene-h)) / var(--scene-w) auto no-repeat,
     var(--scene-day-bg);
 }
 
@@ -453,8 +455,8 @@ html.js-routing body.theme-christmas .content:has(> #home:not([hidden]))::after 
 /* 밤 사진 */
 html.js-routing body.theme-christmas .content:has(> #home:not([hidden]))::before {
   background:
-    linear-gradient(to bottom, transparent calc(var(--scene-h) - 180px), var(--scene-night-bg) calc(var(--scene-h) - 2px)),
-    url("img/xmas-night.webp?v=20261215") center top / var(--scene-w) auto no-repeat,
+    linear-gradient(to bottom, transparent calc(var(--scene-b) - 70px), var(--scene-night-bg) calc(var(--scene-b) - 2px)),
+    url("img/xmas-night.webp?v=20261215") center calc(var(--scene-b) - var(--scene-h)) / var(--scene-w) auto no-repeat,
     var(--scene-night-bg);
 }
 
@@ -483,7 +485,7 @@ html[data-sky="dusk"].js-routing body.theme-christmas .content:has(> #home:not([
 html.js-routing body.theme-christmas .content:has(> #home:not([hidden])) > #home {
   position: relative;
   z-index: 1;
-  padding-top: max(0px, calc(var(--scene-h) * 0.06));
+  padding-top: 24px;
 }
 
 html.js-routing body.theme-christmas .content:has(> #home:not([hidden])) > .footer {
