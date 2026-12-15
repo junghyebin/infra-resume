@@ -419,9 +419,9 @@ body.theme-christmas .hero-village {
 }
 
 /* ----- About Me 화면 전체 배경 (크리스마스 + About Me 화면일 때만) -----
-   사진 장면: 낮 = 크림 벽 + 솔잎 가랜드·오너먼트(img/xmas-day.webp), 밤 = 남색 벽 + 같은 가랜드(img/xmas-night.webp)
+   사진 장면: 낮 = 안개 낀 눈 덮인 들판과 숲(img/xmas-day.webp), 밤 = 남색 밤하늘 + 눈 덮인 솔숲과 불빛 마을(img/xmas-night.webp)
    시간대(html data-sky, index.html 위쪽 스크립트가 정함): dawn 새벽빛 → day → dusk 노을 → night
-   - 사진은 본문 영역 폭(모바일은 최소 860px)에 맞춰 맨 위에, 아래쪽은 벽 색으로 자연스럽게 이어짐
+   - 사진은 본문 영역 폭(모바일은 최소 860px)에 맞춰 맨 위에, 아래쪽은 눈밭·밤 색으로 자연스럽게 이어짐
    - 밤 사진(::before)·하늘빛(::after)은 opacity로 천천히(2.5초) 바뀜
    - SVG 가랜드·마을·오너먼트는 사진과 겹치므로 이 화면에선 숨김 (JS가 꺼지면 예전처럼 히어로 카드 안 그린 배경만) */
 body.theme-christmas .home-deco {
@@ -430,12 +430,12 @@ body.theme-christmas .home-deco {
 
 html.js-routing body.theme-christmas .content:has(> #home:not([hidden])) {
   --scene-w: max(100vw, 860px);
-  --scene-h: calc(var(--scene-w) * 0.5625);      /* 사진 비율 1344×756 */
-  --scene-day-bg: #e7e4dd;                        /* 낮 사진 아래쪽 벽 색 */
-  --scene-night-bg: #16232f;                      /* 밤 사진 아래쪽 벽 색 */
+  --scene-h: calc(var(--scene-w) * 0.5625);      /* 사진 비율 1920×1080 */
+  --scene-day-bg: #dfe1e4;                        /* 낮 사진 아래쪽 눈밭 색 */
+  --scene-night-bg: #121a26;                      /* 밤 사진 아래쪽 숲 그늘 색 */
   background:
     linear-gradient(to bottom, transparent calc(var(--scene-h) - 180px), var(--scene-day-bg) calc(var(--scene-h) - 2px)),
-    url("img/xmas-day.webp") center top / var(--scene-w) auto no-repeat,
+    url("img/xmas-day.webp?v=20261215") center top / var(--scene-w) auto no-repeat,
     var(--scene-day-bg);
 }
 
@@ -454,7 +454,7 @@ html.js-routing body.theme-christmas .content:has(> #home:not([hidden]))::after 
 html.js-routing body.theme-christmas .content:has(> #home:not([hidden]))::before {
   background:
     linear-gradient(to bottom, transparent calc(var(--scene-h) - 180px), var(--scene-night-bg) calc(var(--scene-h) - 2px)),
-    url("img/xmas-night.webp") center top / var(--scene-w) auto no-repeat,
+    url("img/xmas-night.webp?v=20261215") center top / var(--scene-w) auto no-repeat,
     var(--scene-night-bg);
 }
 
@@ -479,11 +479,11 @@ html[data-sky="dusk"].js-routing body.theme-christmas .content:has(> #home:not([
   opacity: 1;
 }
 
-/* 사진의 가랜드·오너먼트 아래에서 시작 */
+/* 사진 위쪽 빈 하늘에서 시작 */
 html.js-routing body.theme-christmas .content:has(> #home:not([hidden])) > #home {
   position: relative;
   z-index: 1;
-  padding-top: max(0px, calc(var(--scene-h) * 0.36 - 72px));
+  padding-top: max(0px, calc(var(--scene-h) * 0.06));
 }
 
 html.js-routing body.theme-christmas .content:has(> #home:not([hidden])) > .footer {
@@ -497,7 +497,7 @@ html[data-theme="night"] body.theme-christmas .content:has(> #home:not([hidden])
   color: #b5bfc9;
 }
 
-/* 히어로: 카드 틀 없이 배경 위에 바로. 사진에 오너먼트가 있으니 SVG 오너먼트는 숨김 */
+/* 히어로: 카드 틀 없이 배경 위에 바로. 사진 장면과 겹치지 않게 SVG 오너먼트는 숨김 */
 html.js-routing body.theme-christmas #home .hero-card {
   justify-content: center;
   padding: 24px 0 12px;
@@ -515,7 +515,7 @@ html.js-routing body.theme-christmas #home .hero-body > h1 {
   margin-right: 0;
 }
 
-/* 낮·새벽·노을: 밝은 벽 위라 히어로 글자를 짙은 색으로 (밤은 위의 크림 글자 그대로) */
+/* 낮·새벽·노을: 밝은 하늘 위라 히어로 글자를 짙은 색으로 (밤은 위의 크림 글자 그대로) */
 html.js-routing:not([data-theme="night"]) body.theme-christmas #home .hero-card {
   --hero-text: #1f2823;
   --hero-muted: #56605a;
