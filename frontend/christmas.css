@@ -134,6 +134,11 @@ body.theme-christmas .xmas-snow {
   pointer-events: none;
 }
 
+/* About Me 사진 장면에는 사진 속 눈이 있으니 canvas 눈은 숨김 (카드 위에 점처럼 보이지 않게) */
+html.js-routing body.theme-christmas:has(.content > #home:not([hidden])) .xmas-snow {
+  display: none;
+}
+
 /* =========================================================
    1) 공통 화면: 같은 포인트 색으로 통일 (장식 없음)
    ========================================================= */
@@ -436,7 +441,8 @@ html.js-routing body.theme-christmas .content:has(> #home:not([hidden])) {
   --scene-day-bg: #dfe1e4;                        /* 낮 사진 아래쪽 눈밭 색 */
   --scene-night-bg: #121a26;                      /* 밤 사진 아래쪽 숲 그늘 색 */
   background:
-    linear-gradient(to bottom, transparent calc(var(--scene-b) - 70px), var(--scene-day-bg) calc(var(--scene-b) - 2px)),
+    linear-gradient(to bottom, transparent calc(var(--scene-b) - 220px), var(--scene-day-bg) calc(var(--scene-b) - 2px)),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.2) 60%, rgba(255, 255, 255, 0.35)),
     url("img/xmas-day.webp?v=20261215") center calc(var(--scene-b) - var(--scene-h)) / var(--scene-w) auto no-repeat,
     var(--scene-day-bg);
 }
@@ -452,10 +458,11 @@ html.js-routing body.theme-christmas .content:has(> #home:not([hidden]))::after 
   transition: opacity 2.5s ease;
 }
 
-/* 밤 사진 */
+/* 밤 사진. 위 두 겹 = 사진을 차분하게 누르는 막(불빛 번짐·대비를 줄임) + 아래쪽을 페이지 색으로 길게 풀어 줌 */
 html.js-routing body.theme-christmas .content:has(> #home:not([hidden]))::before {
   background:
-    linear-gradient(to bottom, transparent calc(var(--scene-b) - 70px), var(--scene-night-bg) calc(var(--scene-b) - 2px)),
+    linear-gradient(to bottom, transparent calc(var(--scene-b) - 220px), var(--scene-night-bg) calc(var(--scene-b) - 2px)),
+    linear-gradient(to bottom, rgba(14, 22, 34, 0.35), rgba(14, 22, 34, 0.2) 55%, rgba(14, 22, 34, 0.5)),
     url("img/xmas-night.webp?v=20261215") center calc(var(--scene-b) - var(--scene-h)) / var(--scene-w) auto no-repeat,
     var(--scene-night-bg);
 }
