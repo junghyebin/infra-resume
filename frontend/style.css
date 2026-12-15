@@ -2676,7 +2676,21 @@ button.entry-photo,
   font-size: 1.3rem;
 }
 
-/* 제목 버튼이 카드 전체를 덮어 어디를 눌러도 팝업 */
+/* 카드 어디를 눌러도 팝업 (script에서 click), 제목 버튼은 키보드용 */
+.book-now {
+  cursor: pointer;
+}
+
+.book-now:has(.book-open:focus-visible) {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.book-now .book-open:focus-visible {
+  outline: none;
+}
+
 .book-open {
   padding: 0;
   border: 0;
@@ -2685,13 +2699,6 @@ button.entry-photo,
   font: inherit;
   text-align: left;
   cursor: pointer;
-}
-
-.book-open::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: var(--radius);
 }
 
 .book-now:hover .book-open {
@@ -2748,87 +2755,7 @@ button.entry-photo,
   cursor: pointer;
 }
 
-/* ----- 이번 달 기록한 날: 채운 칸 = 기록, 테두리만 = 기록 없음 ----- */
-/* 한 줄 기록 띠: 카드 테두리 없이, 날짜 칸 31개 한 줄 (모바일 2줄) */
-.books-month {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.books-month-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 16px;
-}
-
-.books-month-title {
-  margin: 0;
-  color: var(--heading);
-  font-family: var(--display);
-  font-size: 0.95rem;
-  font-weight: 700;
-}
-
-.month-grid {
-  display: grid;
-  grid-template-columns: repeat(31, minmax(0, 1fr));
-  gap: 4px;
-  max-width: 1000px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.month-day {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  aspect-ratio: 1;
-  border: 1.5px solid var(--line-strong);
-  border-radius: 5px;
-  color: var(--muted);
-  font-size: 0.66rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.month-day.is-on {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 700;
-}
-
-.month-day.is-today {
-  outline: 2px solid var(--heading);
-  outline-offset: 1px;
-}
-
-.month-legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
-  margin: 0;
-  font-size: 0.72rem;
-}
-
-.month-key {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border: 1.5px solid var(--line-strong);
-  border-radius: 3px;
-}
-
-.month-key.is-on {
-  border-color: var(--accent);
-  background: var(--accent);
-}
-
-/* ----- 읽은 책: 표지 그리드 (데스크톱 4열, 모바일 2열) ----- */
+/* ----- 읽은 책: 표지 그리드 (데스크톱 5열, 태블릿 4열, 모바일 2열) ----- */
 .book-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -2975,7 +2902,6 @@ button.entry-photo,
 /* ----- 같은 날 문장 넘겨 보기: 겹쳐 둔 칸 중 하나만 보임 → 높이는 가장 긴 문장 기준 ----- */
 .book-quotes {
   position: relative;
-  z-index: 1;   /* 카드 전체 버튼(::after) 위: 넘기기·스와이프가 되도록 */
   margin-top: 16px;
 }
 
@@ -3121,15 +3047,10 @@ button.entry-photo,
 }
 
 .week-cell {
-  width: 16px;
-  height: 16px;
-  border: 1.5px solid var(--line-strong);
-  border-radius: 4px;
-}
-
-.week-cell.is-on {
-  border-color: var(--accent);
-  background: var(--accent);
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--lv);
 }
 
 .week-cell.is-now {
@@ -3140,35 +3061,6 @@ button.entry-photo,
 .week-pending {
   margin: 0;
   font-size: 0.78rem;
-}
-
-/* 기록 있는 칸 = 버튼 (칸 전체를 덮음), 고른 칸은 굵은 테두리 */
-.week-cell {
-  position: relative;
-}
-
-.cell-btn {
-  position: absolute;
-  inset: -1.5px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  cursor: pointer;
-}
-
-.cell-btn:hover {
-  background: color-mix(in srgb, var(--heading) 18%, transparent);
-}
-
-.cell-btn:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-
-.week-cell.is-picked {
-  outline: 2.5px solid var(--heading);
-  outline-offset: 2px;
 }
 
 /* 날짜 버튼: 글자처럼 보이되 밑줄 점선 */
@@ -3193,63 +3085,203 @@ button.entry-photo,
   outline-offset: 2px;
 }
 
-/* ----- 그날 보기: 기록 띠 아래 한 줄 + 고른 날 + 기록 없는 카드 ----- */
-.books-viewing {
+/* ----- 기록 잔디 (보기 전용): 진하기 4단계 = 0 / 1 / 2~3 / 4+ ----- */
+.lv-0 { --lv: color-mix(in srgb, var(--line-strong) 45%, var(--card)); }
+.lv-1 { --lv: color-mix(in srgb, var(--accent) 32%, var(--card)); }
+.lv-2 { --lv: color-mix(in srgb, var(--accent) 62%, var(--card)); }
+.lv-3 { --lv: var(--accent); }
+
+.books-heat {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  font-size: 0.85rem;
+  gap: 8px;
 }
 
-.books-viewing p {
+.books-heat-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.books-heat-title {
   margin: 0;
+  color: var(--heading);
+  font-family: var(--display);
+  font-size: 0.95rem;
+  font-weight: 700;
 }
 
-.books-viewing-now {
+.heat-legend {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin: 0;
+  font-size: 0.72rem;
+}
+
+.heat-legend > :first-of-type {
+  margin-left: 4px;
+}
+
+.heat-legend > :last-of-type {
+  margin-right: 4px;
+}
+
+.heat-key {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--lv);
+}
+
+.heat-wrap {
+  overflow: hidden;   /* 마지막 열 월 이름이 밖으로 넘쳐도 가로 스크롤 없게 */
+}
+
+.heat {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: auto repeat(7, auto);
+  grid-template-columns: auto repeat(var(--weeks), minmax(0, 1fr));
+  gap: 3px;
+  max-width: calc(24px + var(--weeks) * 18px);
+}
+
+.heat-label,
+.heat-month {
+  color: var(--muted);
+  font-size: 0.62rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.heat-day {
+  align-self: center;
+  padding-right: 4px;
+}
+
+.heat-month.is-mobile {
+  visibility: hidden;
+}
+
+.heat-cell {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: var(--lv);
+}
+
+.heat-cell.is-future {
+  visibility: hidden;
+}
+
+/* ----- 책 팝업: 이 책 달력 ----- */
+.book-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.book-cal {
+  max-width: 340px;
+}
+
+.book-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.book-cal-head .quote-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.book-cal-title {
+  margin: 0;
   color: var(--heading);
+  font-family: var(--display);
+  font-weight: 700;
+}
+
+.book-cal-grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px;
+  table-layout: fixed;
+}
+
+.book-cal-grid th {
+  color: var(--muted);
+  font-size: 0.72rem;
   font-weight: 600;
 }
 
-.quote-reset {
-  color: var(--accent);
+.book-cal-grid td {
+  height: 34px;
+  padding: 0;
+  border-radius: 6px;
+  text-align: center;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.month-day.is-picked {
-  outline: 2.5px solid var(--heading);
-  outline-offset: 2px;
+.cal-num {
+  color: var(--muted);
+  opacity: 0.6;
 }
 
-/* 그날 기록 없는 책: 표지·제목은 그대로, 나머지만 흐리게 */
-.book-now.is-off .book-state-row,
-.book-now.is-off .book-author,
-.book-now.is-off .book-memo {
-  opacity: 0.45;
-}
-
-.book-now.is-off {
-  border-style: dashed;
-}
-
-/* 이번 달 칸: 기록 있는 날 = 버튼 */
-.month-btn {
+.cal-day {
   width: 100%;
   height: 100%;
   padding: 0;
   border: 0;
-  border-radius: 4px;
-  background: none;
-  color: inherit;
+  border-radius: 6px;
+  background: var(--lv);
+  color: var(--heading);
   font: inherit;
+  font-weight: 700;
   cursor: pointer;
 }
 
-.month-btn:hover {
-  background: color-mix(in srgb, var(--on-accent) 18%, transparent);
+.cal-day.lv-2,
+.cal-day.lv-3 {
+  color: var(--on-accent);
 }
 
-.month-btn:focus-visible {
-  outline: 2px solid var(--heading);
-  outline-offset: 3px;
+.cal-day:hover {
+  outline: 2px solid var(--line-strong);
+}
+
+.cal-day:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cal-day[aria-pressed="true"] {
+  outline: 2.5px solid var(--heading);
+  outline-offset: 1px;
+}
+
+/* 매주 책: 고른 주의 행 전체 */
+.is-picked-week td {
+  background: var(--accent-tint);
+}
+
+.book-cal-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.book-cal-status {
+  margin: 0;
+  font-size: 0.85rem;
 }
 
 /* ----- 팝업: 날짜별 묶음 ----- */
@@ -3260,20 +3292,6 @@ button.entry-photo,
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-/* 칸을 고른 채 "전체 보기": 그 날짜 묶음 잠깐 강조 */
-.book-day {
-  margin: -8px;
-  padding: 8px;
-  border-radius: var(--radius-sm);
-  scroll-margin-top: 12px;
-  transition: background-color 0.6s ease;
-}
-
-.book-day.is-flash {
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  transition: none;
 }
 
 /* ----- 검색 + 필터 (기록 칸 아래) ----- */
@@ -3440,13 +3458,18 @@ button.entry-photo,
     gap: 20px 14px;
   }
 
-  .month-grid {
-    grid-template-columns: repeat(16, minmax(0, 1fr));
-    gap: 3px;
+  /* 잔디: 모바일은 최근 16주만 */
+  .heat {
+    grid-template-columns: auto repeat(var(--weeks-m), minmax(0, 1fr));
+    max-width: none;
   }
 
-  .month-day {
-    font-size: 0.6rem;
+  .heat .is-old {
+    display: none;
+  }
+
+  .heat-month.is-mobile {
+    visibility: visible;
   }
 
   .books-tools .books-filters {
@@ -3469,8 +3492,7 @@ button.entry-photo,
   .book-tile .book-cover,
   .book-tile:hover .book-cover,
   .quote-stack > .book-quote,
-  .quote-stack > .book-quote.is-active,
-  .book-day {
+  .quote-stack > .book-quote.is-active {
     transform: none;
     transition: none;
   }
