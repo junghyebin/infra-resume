@@ -1,10 +1,12 @@
 // ===== Books (독서 기록): content/books.json → 기록 잔디 · 읽는 중 · 읽은 책 + 책 팝업 =====
 // books.json 형식: [{ id, title, author, status: "reading"|"done", cadence?: "daily"|"weekly", start, end?,
 //                     cover?, color?, memo?, review?, lines: [{ date, text, page? }] }]
-// - 순서: 기록 잔디 → 검색칸 + 필터(한 줄) → 읽는 중 → 읽은 책
-// - 기록 잔디(보기 전용, 클릭 없음): 세로 7칸(월~일)·가로 주, 위에 월 이름, 왼쪽 월·수·금.
-//   첫 기록 주부터 최대 53주(최소 16주), 모바일은 최근 16주. 진하기 = 그날 문장 수(모든 책) 0 / 1 / 2~3 / 4+.
-//   칸 title "12월 13일 · 문장 3개 · 책 이름", 스크린리더는 요약 한 줄만("최근 1년 · n일 기록 · 문장 n개")
+// - 순서: 기록 잔디 → 검색칸 → 읽는 중(제목 줄 오른쪽에 필터) → 읽은 책
+// - 기록 잔디(연도별, 칸은 보기 전용): 고른 연도의 1월 1일 주 ~ 12월 31일 주, 세로 7칸(월~일), 위에 1월~12월,
+//   왼쪽 월·수·금. 오른쪽 연도 버튼(기록 있는 연도 + 올해, 최신순, 기본 올해, aria-pressed, 모바일은 위 가로 줄).
+//   칸 크기는 폭에 맞춰 10~16px, 모자라면 잔디 상자 안에서만 가로 스크롤(처음엔 이번 주가 보이게).
+//   진하기 = 그날 문장 수(모든 책) 0 / 1 / 2~3 / 4~5 / 6+. 칸 title "2026년 12월 13일 · 문장 3개 · 책 이름",
+//   스크린리더는 요약 한 줄만("2026년 · n일 기록 · 문장 n개")
 // - 읽는 중: 1권이면 큰 카드, 2권 이상이면 2열(모바일 1열), 최근 문장을 남긴 책이 앞. 3권 이상은 앞 2권 + 펼치기
 //   카드 어디를 눌러도 책 팝업(‹ ›·전체 보기는 각자 동작). 가장 최근 날짜의 문장들을 ‹ 1/3 › 로 넘겨 봄
 //   (←/→ 키, 모바일 스와이프, 높이는 가장 긴 문장 기준). 상태 줄 오른쪽에 작은 잔디(보기 전용, 그 책 기준):
@@ -14,7 +16,7 @@
 //   기록 있는 날만 button → 그날(매주 책은 그 주) 문장만, "전체"로 날짜별 전체 목록. 문장마다 "날짜 · p.쪽". aria-live 알림
 // - 검색(브라우저 안에서만, 주소에 남기지 않음): 책 6권 이상일 때만. 제목·저자·메모·문장을 대소문자·공백 무시,
 //   입력 200ms 뒤 반영. 책이 맞으면 "읽은 책"을 그 책만, 문장이 맞으면 "문장 n개" 결과(찾은 부분 <mark>, 누르면 책 팝업의 그날)
-// - 필터 전체 / 읽는 중 / 다 읽음 (aria-pressed, 검색과 함께 적용)
+// - 필터 전체 / 읽는 중 / 다 읽음 (aria-pressed, 검색과 함께 적용). "읽는 중" 제목 줄 오른쪽(없으면 "읽은 책" 줄)
 // - 팝업을 닫으면 처음 누른 버튼으로 포커스 복귀
 // - 표지 사진이 없으면 글자 표지(color 배경 + 제목·저자). 값은 모두 textContent로만 넣음
 (function () {
@@ -118,9 +120,9 @@
     return [ymd(from), ymd(to)];
   }
 
-  // 잔디 진하기: 0 / 1 / 2~3 / 4+
+  // 잔디 진하기: 0 / 1 / 2~3 / 4~5 / 6+
   function level(n) {
-    return n <= 0 ? 0 : n === 1 ? 1 : n <= 3 ? 2 : 3;
+    return n <= 0 ? 0 : n === 1 ? 1 : n <= 3 ? 2 : n <= 5 ? 3 : 4;
   }
 
   // 카드 안 작은 잔디(보기 전용): 칸마다 title, 스크린리더는 요약 한 줄만
@@ -379,7 +381,9 @@
     wrap.setAttribute("aria-labelledby", "books-reading-title");
     const head = el("h3", "books-block-title", "읽는 중");
     head.id = "books-reading-title";
-    wrap.appendChild(head);
+    const headRow = el("div", "books-block-head");
+    headRow.appendChild(head);
+    wrap.appendChild(headRow);
 
     const grid = el("div", "book-now-grid" + (list.length === 1 ? " is-single" : ""));
     list.slice(0, 2).forEach(function (b) { grid.appendChild(readingCard(b)); });
@@ -408,7 +412,7 @@
     return wrap;
   }
 
-  // ----- 기록 잔디 (보기 전용) -----
+  // ----- 기록 잔디 (연도별, 칸은 보기 전용) -----
   const WEEK_MS = 7 * DAY_MS;
   const DAY_LABELS = ["월", "", "수", "", "금", "", ""];
 
@@ -422,86 +426,138 @@
         if (titles[line.date].indexOf(book.title) === -1) titles[line.date].push(book.title);
       });
     });
-    const dates = Object.keys(counts).sort();
     const now = today();
-    const lastMonday = mondayOf(now);
-    // 첫 기록 주부터 최대 53주, 최소 16주
-    let weeks = 16;
-    if (dates.length) {
-      const span = Math.round((lastMonday - mondayOf(toDate(dates[0]))) / WEEK_MS) + 1;
-      weeks = Math.min(53, Math.max(16, span));
-    }
-    const mobileWeeks = Math.min(weeks, 16);
-    const first = new Date(lastMonday);
-    first.setDate(first.getDate() - (weeks - 1) * 7);
-    const from = ymd(first);
-    const to = ymd(now);
-    let dayCount = 0;
-    let lineCount = 0;
-    dates.forEach(function (d) {
-      if (d < from || d > to) return;
-      dayCount += 1;
-      lineCount += counts[d];
+    const thisYear = now.getFullYear();
+    // 연도 목록 = 기록 있는 연도 + 올해, 최신순
+    const years = [thisYear];
+    Object.keys(counts).forEach(function (d) {
+      const y = Number(d.slice(0, 4));
+      if (years.indexOf(y) === -1) years.push(y);
     });
+    years.sort(function (a, b) { return b - a; });
+    let year = thisYear;
 
     const wrap = el("section", "books-heat");
     wrap.setAttribute("aria-labelledby", "books-heat-title");
     const head = el("div", "books-heat-head");
-    const h3 = el("h3", "books-heat-title", "최근 1년 · " + dayCount + "일 기록 · 문장 " + lineCount + "개");
+    const h3 = el("h3", "books-heat-title");
     h3.id = "books-heat-title";
     head.appendChild(h3);
     const legend = el("p", "heat-legend muted");
     legend.setAttribute("aria-hidden", "true");
     legend.append("적음");
-    [0, 1, 2, 3].forEach(function (lv) { legend.appendChild(el("span", "heat-key lv-" + lv)); });
+    [0, 1, 2, 3, 4].forEach(function (lv) { legend.appendChild(el("span", "heat-key lv-" + lv)); });
     legend.append("많음");
     head.appendChild(legend);
     wrap.appendChild(head);
 
-    // 한 개의 grid: 열 = [요일 이름] + 주, 행 = [월 이름] + 월~일 (column 방향으로 채움)
-    const grid = el("div", "heat");
-    grid.setAttribute("aria-hidden", "true");   // 칸마다 읽히지 않게 (요약은 위 제목)
-    grid.style.setProperty("--weeks", weeks);
-    grid.style.setProperty("--weeks-m", mobileWeeks);
-    grid.appendChild(el("span", "heat-label"));
-    DAY_LABELS.forEach(function (t) { grid.appendChild(el("span", "heat-label heat-day", t)); });
-
-    // 월 이름: 그 주 월요일의 달이 앞 주와 바뀌면 (첫 열은 다음 두 주에 이름이 없을 때만)
-    const mondays = [];
-    for (let w = 0; w < weeks; w += 1) {
-      const d = new Date(first);
-      d.setDate(d.getDate() + w * 7);
-      mondays.push(d);
-    }
-    const label = mondays.map(function (d, w) {
-      return w > 0 && d.getMonth() !== mondays[w - 1].getMonth();
-    });
-    const free = function (w) { return !label[w + 1] && !label[w + 2]; };
-    if (free(0)) label[0] = true;
-    const mFirst = weeks - mobileWeeks;   // 모바일에서 보이는 첫 주
-
-    mondays.forEach(function (monday, w) {
-      const old = w < mFirst ? " is-old" : "";
-      let month = label[w] ? (monday.getMonth() + 1) + "월" : "";
-      let extra = "";
-      if (!month && w === mFirst && free(w)) {  // 모바일 첫 열 이름
-        month = (monday.getMonth() + 1) + "월";
-        extra = " is-mobile";
-      }
-      grid.appendChild(el("span", "heat-month" + old + extra, month));
-      for (let i = 0; i < 7; i += 1) {
-        const d = new Date(monday);
-        d.setDate(d.getDate() + i);
-        const key = ymd(d);
-        const n = counts[key] || 0;
-        const cell = el("span", "heat-cell lv-" + level(n) + old + (d > now ? " is-future" : ""));
-        cell.title = korDate(d) + (n ? " · 문장 " + n + "개 · " + titles[key].join(", ") : " · 기록 없음");
-        grid.appendChild(cell);
-      }
-    });
+    const body = el("div", "heat-body");
     const scroller = el("div", "heat-wrap");
-    scroller.appendChild(grid);
-    wrap.appendChild(scroller);
+    scroller.tabIndex = 0;   // 좁은 화면에서 키보드로도 가로로 넘겨 볼 수 있게
+    scroller.setAttribute("role", "region");
+    scroller.setAttribute("aria-label", "연도별 기록 잔디");
+    body.appendChild(scroller);
+
+    const group = el("div", "heat-years");
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", "연도 고르기");
+    const yearButtons = years.map(function (y) {
+      const b = el("button", "heat-year", String(y));
+      b.type = "button";
+      b.addEventListener("click", function () {
+        if (y === year) return;
+        year = y;
+        draw();
+        live.textContent = h3.textContent;
+      });
+      group.appendChild(b);
+      return b;
+    });
+    body.appendChild(group);
+    wrap.appendChild(body);
+    const live = el("p", "sr-only");
+    live.setAttribute("aria-live", "polite");
+    wrap.appendChild(live);
+
+    let nowCell = null;
+
+    // 처음(또는 연도를 바꾸면): 올해는 이번 주가 오른쪽 끝에 보이게, 다른 해는 맨 오른쪽
+    function scrollStart() {
+      if (!scroller.clientWidth || scroller.scrollWidth <= scroller.clientWidth) return;
+      scroller.scrollLeft = nowCell
+        ? nowCell.offsetLeft + nowCell.offsetWidth + 12 - scroller.clientWidth
+        : scroller.scrollWidth;
+    }
+
+    function draw() {
+      const prefix = year + "-";
+      let dayCount = 0;
+      let lineCount = 0;
+      Object.keys(counts).forEach(function (d) {
+        if (d.indexOf(prefix) !== 0) return;
+        dayCount += 1;
+        lineCount += counts[d];
+      });
+      h3.textContent = year + "년 · " + dayCount + "일 기록 · 문장 " + lineCount + "개";
+      yearButtons.forEach(function (b) {
+        b.setAttribute("aria-pressed", Number(b.textContent) === year ? "true" : "false");
+      });
+
+      const first = mondayOf(new Date(year, 0, 1));
+      const weeks = Math.round((mondayOf(new Date(year, 11, 31)) - first) / WEEK_MS) + 1;
+      // 한 개의 grid: 열 = [요일 이름] + 주, 행 = [월 이름] + 월~일 (column 방향으로 채움)
+      const grid = el("div", "heat");
+      grid.setAttribute("aria-hidden", "true");   // 칸마다 읽히지 않게 (요약은 위 제목)
+      grid.style.setProperty("--weeks", weeks);
+      grid.appendChild(el("span", "heat-label"));
+      DAY_LABELS.forEach(function (t) { grid.appendChild(el("span", "heat-label heat-day", t)); });
+      nowCell = null;
+      const todayKey = ymd(now);
+      for (let w = 0; w < weeks; w += 1) {
+        const monday = new Date(first);
+        monday.setDate(monday.getDate() + w * 7);
+        const days = [];
+        let month = "";
+        for (let i = 0; i < 7; i += 1) {
+          const d = new Date(monday);
+          d.setDate(d.getDate() + i);
+          days.push(d);
+          // 그 달 1일이 들어 있는 주에 월 이름
+          if (d.getDate() === 1 && d.getFullYear() === year) month = (d.getMonth() + 1) + "월";
+        }
+        grid.appendChild(el("span", "heat-month", month));
+        days.forEach(function (d) {
+          const key = ymd(d);
+          if (d.getFullYear() !== year) {
+            grid.appendChild(el("span", "heat-cell is-out"));
+            return;
+          }
+          if (d > now) {
+            grid.appendChild(el("span", "heat-cell lv-0 is-future"));
+            return;
+          }
+          const n = counts[key] || 0;
+          const cell = el("span", "heat-cell lv-" + level(n));
+          cell.title = year + "년 " + korDate(d) +
+            (n ? " · 문장 " + n + "개 · " + titles[key].join(", ") : " · 기록 없음");
+          if (key === todayKey) nowCell = cell;
+          grid.appendChild(cell);
+        });
+      }
+      scroller.replaceChildren(grid);
+      scrollStart();
+    }
+
+    draw();
+    // Books 화면이 숨겨진 채 그려졌다면, 보이게 될 때 시작 위치로
+    if (typeof ResizeObserver === "function") {
+      let lastWidth = 0;
+      new ResizeObserver(function () {
+        const w = scroller.clientWidth;
+        if (w && !lastWidth) scrollStart();
+        lastWidth = w;
+      }).observe(scroller);
+    }
     return wrap;
   }
 
@@ -511,7 +567,9 @@
     wrap.setAttribute("aria-labelledby", "books-done-title");
     const head = el("h3", "books-block-title", "읽은 책");
     head.id = "books-done-title";
-    wrap.appendChild(head);
+    const headRow = el("div", "books-block-head");
+    headRow.appendChild(head);
+    wrap.appendChild(headRow);
     const ul = el("ul", "book-grid");
     list.forEach(function (book) {
       const li = el("li");
@@ -534,11 +592,13 @@
       .map(function (b, i) { return { b: b, k: site.sortKey(b.end || b.start), i: i }; })
       .sort(function (a, b) { return a.k === b.k ? a.i - b.i : (a.k < b.k ? 1 : -1); })
       .map(function (x) { return x.b; });
-    // 위→아래: 기록 잔디 → 검색칸 + 필터(한 줄) → (검색 결과) → 읽는 중 → 읽은 책
+    // 위→아래: 기록 잔디 → 검색칸 → (검색 결과) → 읽는 중(제목 줄에 필터) → 읽은 책
     const readingEl = reading.length ? renderReading(reading) : null;
     const doneEl = done.length ? renderDone(done) : null;
     const tools = renderTools(list, readingEl, doneEl);
-    const parts = [renderHeat(list), tools.bar, tools.results];
+    const parts = [renderHeat(list)];
+    if (tools.bar.childNodes.length) parts.push(tools.bar);
+    parts.push(tools.results);
     if (readingEl) parts.push(readingEl);
     if (doneEl) parts.push(doneEl);
     view.replaceChildren.apply(view, parts);
@@ -642,15 +702,28 @@
       group.appendChild(b);
       return b;
     });
-    bar.appendChild(group);
+    // 필터 자리: "읽는 중" 제목 줄 오른쪽 (없으면 "읽은 책" 줄). 그 칸은 필터 줄을 남기고 내용만 숨김
+    const home = readingEl || doneEl;
+    if (home) home.querySelector(".books-block-head").appendChild(group);
+    else bar.appendChild(group);
+
+    function setBlock(block, on) {
+      if (!block) return;
+      if (block === home) block.classList.toggle("is-filtered", !on);
+      else block.hidden = !on;
+    }
+
+    function blockOn(block) {
+      return !!block && (block === home ? !block.classList.contains("is-filtered") : !block.hidden);
+    }
 
     function inFilter(book) {
       return filter === "all" || book.status === filter;
     }
 
     function apply() {
-      if (readingEl) readingEl.hidden = filter === "done";
-      if (doneEl) doneEl.hidden = filter === "reading";
+      setBlock(readingEl, filter !== "done");
+      setBlock(doneEl, filter !== "reading");
       results.replaceChildren();
       results.hidden = !query;
       if (doneEl) doneEl.querySelectorAll("li[data-book]").forEach(function (li) { li.hidden = false; });
@@ -662,12 +735,12 @@
       });
       const hitIds = bookHits.map(function (b) { return b.id; });
       let doneShown = 0;
-      if (doneEl && !doneEl.hidden) {
+      if (blockOn(doneEl)) {
         doneEl.querySelectorAll("li[data-book]").forEach(function (li) {
           li.hidden = hitIds.indexOf(li.dataset.book) === -1;
           if (!li.hidden) doneShown += 1;
         });
-        doneEl.hidden = doneShown === 0;
+        setBlock(doneEl, doneShown > 0);
       }
 
       // 문장

@@ -19,6 +19,12 @@ body.theme-christmas {
   --text: #2f3530;
   --muted: #66706a;
   --accent: #1f4d3a;            /* 딥 그린 */
+  --heat-0: #eceeed;            /* Books 기록 잔디 5단계 */
+  --heat-1: #cde8ad;
+  --heat-2: #88c574;
+  --heat-3: #3a8456;
+  --heat-4: #1f4d3a;
+  --heat-on: #ffffff;
   --accent-tint: #fbefed;       /* 연한 레드 (메뉴 배경) */
   --badge: #edf5f0;             /* 연한 그린 뱃지 */
   --badge-text: #1f4d3a;
@@ -73,6 +79,12 @@ html[data-theme="night"] body.theme-christmas {
   --text: #e1ddd3;
   --muted: #a9b0b8;
   --accent: #8cc3a6;
+  --heat-0: #22364c;
+  --heat-1: #1e4a3c;
+  --heat-2: #2f7c57;
+  --heat-3: #5cb080;
+  --heat-4: #b2e2b6;
+  --heat-on: #0f1a15;
   --accent-tint: rgba(224, 103, 94, 0.14);
   --badge: #1c3047;
   --badge-text: #a9d6bd;
