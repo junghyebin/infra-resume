@@ -143,8 +143,21 @@ resource "aws_apigatewayv2_stage" "default" {
     throttling_rate_limit  = 1
   }
 
+  # 개발 기록 저장·공개 (logs.tf)
+  route_settings {
+    route_key              = "PUT /logs/{projectId}"
+    throttling_burst_limit = 2
+    throttling_rate_limit  = 1
+  }
+
+  route_settings {
+    route_key              = "POST /logs/{projectId}/publish"
+    throttling_burst_limit = 2
+    throttling_rate_limit  = 1
+  }
+
   # route_settings가 가리키는 라우트가 먼저 있어야 함
-  depends_on = [aws_apigatewayv2_route.content_put, aws_apigatewayv2_route.uploads_presign]
+  depends_on = [aws_apigatewayv2_route.content_put, aws_apigatewayv2_route.uploads_presign, aws_apigatewayv2_route.logs]
 }
 
 resource "aws_lambda_permission" "apigw" {

@@ -1882,6 +1882,22 @@ html[data-theme="night"] .journey .jr-cert { --kind: #a9b3bd; }
   font-size: 0.85rem;
 }
 
+/* 팝업 머리의 개발 기록 링크 (공개 글이 있을 때만) */
+.popup-log {
+  flex: none;
+  padding: 3px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.popup-log:hover {
+  border-color: var(--accent);
+  text-decoration: none;
+}
+
 .popup-close {
   flex: none;
   width: 36px;

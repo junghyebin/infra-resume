@@ -782,6 +782,41 @@ const site = {
 };
 
 
+// ===== 개발 기록 개수: 공개본 /content/logs/<id>.json 의 글 수 → 카드·팝업에 "기록 n" (/log/#<id>) =====
+// - 공개 글이 있는 프로젝트만 (파일이 없거나 글이 0개면 링크 없음), 페이지당 한 번만 불러옴
+// - 숨긴 프로젝트는 siteData 로더에서 이미 빠져 있음
+window.devlogCounts = window.siteData.then(function (data) {
+  const ids = (data.projects || []).map(function (p) { return p && p.id; }).filter(Boolean);
+  return Promise.all(ids.map(function (id) {
+    return fetch("/content/logs/" + encodeURIComponent(id) + ".json", { cache: "no-cache" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { return [id, d && Array.isArray(d.posts) ? d.posts.length : 0]; })
+      .catch(function () { return [id, 0]; });
+  })).then(function (pairs) {
+    const counts = {};
+    pairs.forEach(function (pair) { if (pair[1] > 0) counts[pair[0]] = pair[1]; });
+    return counts;
+  });
+}).catch(function () { return {}; });
+
+site.logHref = function (id) { return "/log/#" + encodeURIComponent(id); };
+site.logLabel = function (n) { return "기록 " + n; };
+
+// 프로젝트 카드 버튼 줄 끝에 "기록 n"
+window.devlogCounts.then(function (counts) {
+  document.querySelectorAll(".project-card[data-project]").forEach(function (card) {
+    const id = card.getAttribute("data-project");
+    if (!counts[id] || card.querySelector(".btn-log")) return;
+    let actions = card.querySelector(".card-actions");
+    if (!actions) { actions = site.el("div", "card-actions"); card.appendChild(actions); }
+    const a = site.el("a", "btn-link btn-log", site.logLabel(counts[id]));
+    a.href = site.logHref(id);
+    a.setAttribute("aria-label", (card.querySelector(".project-open") || card).textContent.trim() + " 개발 기록 " + counts[id] + "개");
+    actions.appendChild(a);
+  });
+});
+
+
 // ===== Blog: data/posts.json 을 읽어 카드로 표시 =====
 // posts.json 형식: [{ "title": "...", "date": "YYYY-MM-DD", "summary": "...", "url": "https://...", "draft": true(선택) }]
 // "draft": true 인 글은 Blog 화면과 About Me 모두에서 제외, "example": true 인 글은 Blog 화면에만 표시
@@ -1926,6 +1961,23 @@ const site = {
   const titleEl = dlg.querySelector(".popup-title");
   const body = dlg.querySelector(".project-popup-body");
   const newtab = dlg.querySelector(".popup-newtab");
+  const logLink = dlg.querySelector(".popup-log");
+  let logCounts = {};
+  if (window.devlogCounts) window.devlogCounts.then(function (counts) {
+    logCounts = counts || {};
+    if (currentId && dlg.open) setLogLink(currentId);
+  });
+
+  // 팝업 머리의 "기록 n" (공개 글이 있을 때만)
+  function setLogLink(id) {
+    if (!logLink) return;
+    const n = logCounts[id];
+    logLink.hidden = !n;
+    if (!n) return;
+    logLink.href = site.logHref(id);
+    logLink.textContent = site.logLabel(n) + " →";
+    logLink.setAttribute("aria-label", "개발 기록 " + n + "개 보기");
+  }
   const closeBtn = dlg.querySelector(".popup-close");
   const root = document.documentElement;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -1973,6 +2025,7 @@ const site = {
   function show(p) {
     currentId = p.id;
     titleEl.textContent = p.title;
+    setLogLink(p.id);
     const detailUrl = p.detail ? new URL(p.detail, document.baseURI) : null;
     newtab.hidden = !detailUrl;
     if (detailUrl) newtab.href = detailUrl.pathname;

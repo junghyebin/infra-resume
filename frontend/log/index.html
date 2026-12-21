@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<!-- 밤(다크) 모드 시간대: 본 사이트 index.html과 같은 값 -->
+<html lang="ko" data-night-start="19" data-night-end="7">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="정혜빈 (Jung Hyebin) 프로젝트별 개발 기록">
+  <!--
+    스크립트·스타일은 이 사이트 파일만 (+ Google Fonts), API 호출은 관리자 API·Cognito 로그인 도메인·사진 업로드용 S3 주소만.
+    img-src의 blob:은 방금 올린 사진 미리보기용. 방문자 수 API는 이 페이지에서 부르지 않음.
+  -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob:; connect-src 'self' https://7ahtg8jg9d.execute-api.ap-northeast-2.amazonaws.com https://hyebinjung-admin.auth.ap-northeast-2.amazoncognito.com https://infra-resume-junghyebin.s3.ap-northeast-2.amazonaws.com; base-uri 'none'; form-action https://infra-resume-junghyebin.s3.ap-northeast-2.amazonaws.com">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>개발 기록 · 정혜빈</title>
+  <script src="log-theme.js?v=20261221a"></script>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@600;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap">
+  <!-- 색·글꼴 변수는 본 사이트 style.css 것을 그대로 (기본·밤 테마) -->
+  <link rel="stylesheet" href="/style.css?v=20261221a">
+  <link rel="stylesheet" href="log.css?v=20261221a">
+  <script src="log.js?v=20261221a" defer></script>
+  <script src="log-admin.js?v=20261221a" defer></script>
+</head>
+<body class="lg-page">
+  <a class="skip-link" href="#lg-main">본문으로 건너뛰기</a>
+  <header class="lg-top">
+    <div class="lg-top-in">
+      <a class="lg-home" href="/">정혜빈 <span class="lg-home-sub">Jung Hyebin</span></a>
+      <a class="lg-top-link" href="/#projects">Skills &amp; Projects</a>
+    </div>
+  </header>
+  <div class="lg-adminbar" id="lg-adminbar" hidden></div>
+
+  <main class="lg-main" id="lg-main">
+    <noscript>
+      <h1 class="lg-title">개발 기록</h1>
+      <p>이 페이지는 JavaScript가 필요해요. <a href="/#projects">프로젝트 목록으로</a></p>
+    </noscript>
+  </main>
+
+  <footer class="lg-foot">
+    <p>© 2026 Jung Hyebin</p>
+    <button type="button" class="lg-login" id="lg-login">관리자 로그인</button>
+  </footer>
+</body>
+</html>

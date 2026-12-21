@@ -498,7 +498,7 @@ def policy_of(fields):
     return json.loads(base64.b64decode(fields["policy"]))
 
 
-@pytest.mark.parametrize("folder,ctype,ext", [("blog", "image/jpeg", "jpg"), ("projects", "image/webp", "webp"), ("books", "image/webp", "webp")])
+@pytest.mark.parametrize("folder,ctype,ext", [("blog", "image/jpeg", "jpg"), ("projects", "image/webp", "webp"), ("books", "image/webp", "webp"), ("logs", "image/webp", "webp")])
 def test_presign_ok(presign, folder, ctype, ext):
     response = presign.lambda_handler(presign_event({"folder": folder, "contentType": ctype}), None)
     assert response["statusCode"] == 200

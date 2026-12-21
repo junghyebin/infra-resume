@@ -16,6 +16,18 @@
   - `posts.json`: Blog 글 목록
   - `books.json`: Books 독서 기록 (처음엔 `[]`). 책 `{id, title, author, status: reading|done, cadence?: daily|weekly(없으면 daily), start, end?, cover?(/uploads/books/…만), color?(green|navy|burgundy|mustard|plum|slate), memo?(200자), review?(500자), lines: [{date, text(1000자), page?}]}`. 같은 날 문장 여러 개 허용(입력 순 유지)
   - 못 불러오면 해당 카드에만 안내 문구, 나머지 화면은 정상
+- **개발 기록(devlog) `frontend/log/`** (`index.html`·`log.css`·`log.js`·`log-admin.js`·`log-theme.js`): 프로젝트별 노션 갤러리식 글 모음, 관리자는 같은 페이지에서 로그인 후 바로 작성
+  - 주소 `/log/#<projectId>` = 목록, `/log/#<projectId>/<postId>` = 글, `…/<postId>/edit` = 편집, `#<projectId>/_intro` = 제목·소개 편집 (뒤로/앞으로·직접 진입)
+  - 원본(초안 포함) = **비공개 버킷** `infra-resume-logs-junghyebin`의 `logs/<projectId>.json` `{title?, intro[], posts[{id, date(YYYY-MM-DD), title, icon?, cover?(/uploads/logs/…), tags[], summary?, body(마크다운), status: draft|published, updatedAt}]}`
+  - 공개본 = 사이트 버킷 `content/logs/<projectId>.json` `{title, intro, tags, posts[{id,date,title,icon?,cover?,tags,summary?,body}]}`: **서버가 원본에서 다시 만듦**(published 글만, status·updatedAt 제거, 바뀌었을 때만 쓰고 그 파일만 무효화). 브라우저가 공개본을 직접 쓰는 길은 없음
+  - 태그 고정 목록은 `backend/logs_common.py`의 `TAGS` 한 곳 (설계, DB, 네트워크, 보안, 모니터링, 백업, CI/CD, K8s) → GET 응답·공개본 `tags`로 화면에 전달, 순서 = 색(`.lg-t0~7`)
+  - intro 블록 5종: heading{text} · paragraph{text} · callout{icon?, text} · toggle{summary, text?} · list{items}
+  - 마크다운은 이것만(`log.js`의 `MD`, createElement로만): `# ## ###`(h2~h4로), 문단(줄바꿈 유지), `**굵게**`, `` `코드` ``, `[글](https:// 또는 /경로)`, `- 목록`, `1. 목록`, `- [ ]`/`- [x]`, `> 박스`(첫 이모지 = 아이콘), ```` ``` ```` 코드블록, `| |` 표, `![설명](경로)`, `:::toggle 제목 … :::`. 규칙에 안 맞는 링크·이미지는 글자 그대로
+  - 방문자 수 API는 이 페이지에서 부르지 않음. 색·글꼴은 `/style.css` 변수 공유(`lg-` 클래스만 추가). CSP: connect-src = 'self' + API·Cognito·업로드 S3만
+  - 편집 모드: `/admin/`과 같은 Cognito PKCE(같은 앱 클라이언트, 콜백·로그아웃 `https://hyebinjung.com/log/`), 토큰 메모리만·30분·prompt=login, sessionStorage엔 verifier·state·돌아올 해시만. 로그인하면 원본을 받아 초안도 "초안" 배지로 표시
+  - 저장(위 막대·편집기, Ctrl+S) = PUT 원본(If-Match, 409면 덮어쓰지 않고 "새로 불러오기", 401이면 저장 못 한 수정 JSON 복사). 저장으로는 status를 못 바꿈(새 글 = draft) → 공개는 "공개하기/공개 취소"(저장 안 된 수정이 있으면 꺼짐, 공개 전 "팀원 개인정보·내부 IP·비밀값 없음" 체크 필수). 공개된 글·소개를 고쳐 저장할 때도 같은 체크
+  - 사진: 본문에 끌어다 놓기·붙여넣기·"사진 넣기" → canvas webp 재인코딩(EXIF 제거) → `POST /uploads` folder `logs` → 커서 위치에 `![](경로)`
+  - 메인 사이트: `script.js`의 `window.devlogCounts`가 프로젝트마다 공개본을 한 번 읽어 공개 글이 있으면 카드 버튼 줄(`.btn-log`)·팝업 머리(`.popup-log`)에 "기록 n" → `/log/#<id>`
 - 관리자 설정 API `GET https://7ahtg8jg9d.execute-api.ap-northeast-2.amazonaws.com/settings` (로그인 없음) → `{"hiddenProjects": [...], "christmasTheme": true|false}`
   - `script.js`의 `loadSiteSettings()`가 페이지를 처음 열 때 **한 번만** 호출 (화면 전환 때 호출 금지, 방문자 수 카운터 코드와 분리)
   - 콘텐츠 JSON과 함께 기다리고, 1.5초 안에 응답 없음·실패 → 기본값 `{"hiddenProjects": [], "christmasTheme": true}`
@@ -118,10 +130,10 @@
   - sync는 `--delete`라서 `--exclude "content/*" --exclude "uploads/*"`를 꼭 유지 (관리자가 고친 내용·올린 사진이 지워지지 않게). GitHub 배포 역할은 content/에 쓰지 않음
 
 ## 4-1. 배포 역할 분담
-- Terraform = 인프라 설정·권한(직접 plan/apply), GitHub Actions `backend.yml` = Lambda 코드 6개(test → deploy → smoke), `frontend.yml` = `frontend/`, 관리자 페이지 = `content/`·`uploads/`
+- Terraform = 인프라 설정·권한(직접 plan/apply), GitHub Actions `backend.yml` = Lambda 코드 9개(test → deploy → smoke), `frontend.yml` = `frontend/`, 관리자 페이지 = `content/`·`uploads/`
 - `aws_lambda_function`은 모두 `lifecycle { ignore_changes = [filename, source_code_hash] }` → apply로는 코드가 안 바뀜, 코드는 push로. 새 Lambda를 추가하면 backend.yml의 deploy 목록·zip 구성과 `infra/github.tf` 백엔드 역할 Resource에도 추가
-- 백엔드 배포 역할은 6개 함수 ARN에 `lambda:UpdateFunctionCode`·`lambda:GetFunction`만 (그래서 `aws lambda wait function-updated-v2` 사용)
-- smoke(`pytest -m smoke`)는 방문자 수 API를 1번만 호출 (fixture 공유), 설정 GET·로그인 없는 `PUT /content/projects` → 401 확인
+- 백엔드 배포 역할은 9개 함수 ARN에 `lambda:UpdateFunctionCode`·`lambda:GetFunction`만 (그래서 `aws lambda wait function-updated-v2` 사용)
+- smoke(`pytest -m smoke`)는 방문자 수 API를 1번만 호출 (fixture 공유), 설정 GET·로그인 없는 `PUT /content/projects`·`GET/PUT /logs/lab`·`POST /logs/lab/publish` → 401 확인
 - 자세한 내용: `infra/README.md`
 
 ## 5. Content API (관리자 전용, `infra/content.tf` + `backend/`)
@@ -149,4 +161,12 @@
   - CSP: connect-src·form-action에 업로드용 `https://infra-resume-junghyebin.s3.ap-northeast-2.amazonaws.com`만, img-src에 미리보기용 `blob:`만 추가. 그 외 넓히지 말 것
   - 입력값은 textContent/value로만(innerHTML 금지), 375px에서 가로 스크롤 없음
 - 처음 옮기기: `python infra/scripts/seed_content.py` (data/details/*.json 포함, 없는 파일만, `--force`일 때만 덮어씀, `--dry-run` 확인)
-- 테스트: `pytest -m "not smoke"` (moto로 content_put 검증·409·400, uploads_presign 조건)
+- 테스트: `pytest -m "not smoke"` (moto로 content_put 검증·409·400, uploads_presign 조건, `tests/test_logs.py` = devlog 검증·401·409·초안이 공개본에 안 들어감·공개 취소 시 빠짐)
+
+## 6. Devlog API (`infra/logs.tf` + `backend/logs_*.py`)
+- 모두 JWT 검사기 + Lambda 안에서도 claims 없으면 401. python3.13·arm64, 로그 보존 쓰기 30일·읽기 7일
+  - `GET /logs/{projectId}` (`logs_get.py`): `{projectId, etag, content, tags}`, 없으면 404(+tags) → 화면은 빈 문서로 시작해 `If-Match: *`. 권한 비공개 logs/* GetObject만
+  - `PUT /logs/{projectId}` (`logs_put.py`): If-Match 필수, 다르면 409(+S3 조건부 쓰기), 1MB 초과 413, 검증 실패 400. status는 이전 값 유지(새 글 draft), 바뀐 글만 updatedAt. 저장 후 공개본 다시 만들기
+  - `POST /logs/{projectId}/publish` (`logs_publish.py`): `{postId, publish: bool}` + If-Match → 그 글 status만 바꿔 저장 → 공개본 다시 만들기
+  - put·publish 권한: 비공개 logs/* Get·Put, 사이트 content/logs/* Get·Put, content/projects.json Get(projectId 확인), 이 배포 CreateInvalidation. PUT·POST 라우트 스로틀 초당 1
+- 검증(`logs_common.py`): projectId는 S3 projects.json의 id만, 허용 키만, 본문 2만 자·요약 300자, 링크 https:// 또는 `/경로`(`..`·`//` 금지), 이미지 `/uploads/logs/` 또는 사이트 안 이미지 경로, 커버 `/uploads/logs/`만, 태그는 TAGS만(중복 금지), 코드 안 글은 검사 안 함

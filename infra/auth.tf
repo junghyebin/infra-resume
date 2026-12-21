@@ -49,8 +49,9 @@ resource "aws_cognito_user_pool_client" "admin_web" {
   allowed_oauth_scopes                 = ["openid", "email"]
   supported_identity_providers         = ["COGNITO"]
 
-  callback_urls = ["https://hyebinjung.com/admin/"]
-  logout_urls   = ["https://hyebinjung.com/admin/"]
+  # /log/ = 개발 기록 페이지 (같은 페이지에서 로그인 후 바로 작성)
+  callback_urls = ["https://hyebinjung.com/admin/", "https://hyebinjung.com/log/"]
+  logout_urls   = ["https://hyebinjung.com/admin/", "https://hyebinjung.com/log/"]
 
   explicit_auth_flows           = ["ALLOW_REFRESH_TOKEN_AUTH"]
   prevent_user_existence_errors = "ENABLED"

@@ -59,3 +59,15 @@ def test_content_put_without_login_is_401():
     status, _, _ = request(f"{API_BASE}/content/projects", method="PUT", body=b"[]")
 
     assert status == 401
+
+
+# 개발 기록 API: 원본(초안 포함)은 로그인 없이 읽을 수도, 쓸 수도 없어야 함
+@pytest.mark.parametrize("method, path", [
+    ("GET", "/logs/lab"),
+    ("PUT", "/logs/lab"),
+    ("POST", "/logs/lab/publish"),
+])
+def test_logs_without_login_is_401(method, path):
+    status, _, _ = request(f"{API_BASE}{path}", method=method, body=None if method == "GET" else b"{}")
+
+    assert status == 401

@@ -86,6 +86,9 @@ resource "aws_iam_role_policy" "github_backend" {
         aws_lambda_function.content_get_admin.arn,
         aws_lambda_function.content_put.arn,
         aws_lambda_function.uploads_presign.arn,
+        aws_lambda_function.logs_get.arn,
+        aws_lambda_function.logs_put.arn,
+        aws_lambda_function.logs_publish.arn,
       ]
     }]
   })

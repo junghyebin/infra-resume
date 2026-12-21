@@ -1,7 +1,7 @@
 name: Deploy backend
 
 # Lambda 코드 배포 (코드 = 이 워크플로, 설정·권한 = Terraform)
-# test → deploy(6개 함수 코드 교체) → smoke(배포된 API 확인)
+# test → deploy(9개 함수 코드 교체) → smoke(배포된 API 확인)
 on:
   push:
     branches: [main]
@@ -53,8 +53,8 @@ jobs:
           role-to-assume: arn:aws:iam::820697996340:role/infra-resume-github-backend-deploy
           aws-region: ap-northeast-2
 
-      # 함수 이름·zip 구성은 infra/*.tf 의 archive_file과 같게 (content_* 와 uploads_presign은 공용 content_common.py 포함)
-      - name: Build and deploy 6 Lambda functions
+      # 함수 이름·zip 구성은 infra/*.tf 의 archive_file과 같게 (content_* 와 uploads_presign은 공용 content_common.py 포함, logs_* 는 logs_common.py도)
+      - name: Build and deploy 9 Lambda functions
         run: |
           set -euo pipefail
           mkdir -p build
@@ -76,6 +76,9 @@ jobs:
           deploy infra-resume-content-get-admin backend/content_get_admin.py backend/content_common.py
           deploy infra-resume-content-put       backend/content_put.py       backend/content_common.py
           deploy infra-resume-uploads-presign   backend/uploads_presign.py   backend/content_common.py
+          deploy infra-resume-logs-get          backend/logs_get.py          backend/logs_common.py backend/content_common.py
+          deploy infra-resume-logs-put          backend/logs_put.py          backend/logs_common.py backend/content_common.py
+          deploy infra-resume-logs-publish      backend/logs_publish.py      backend/logs_common.py backend/content_common.py
 
   smoke:
     needs: deploy
