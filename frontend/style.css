@@ -2651,19 +2651,15 @@ button.entry-photo,
 .book-color-plum { --book-color: #5d3b63; }
 .book-color-slate { --book-color: #4a5560; }
 
-/* ----- 읽는 중: 1권은 큰 카드, 2권 이상은 2열 ----- */
+/* ----- 읽는 중: 접기 없이 모두, 카드 최소 폭 460px 기준으로 열 수 자동(좁으면 1열) ----- */
 .book-now-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
   gap: var(--gap);
 }
 
 .book-now-grid.is-single {
   grid-template-columns: minmax(0, 1fr);
-}
-
-.book-now-more {
-  margin-top: var(--gap);
 }
 
 .book-now {
@@ -2780,10 +2776,6 @@ button.entry-photo,
   font-size: 0.9rem;
 }
 
-.book-more-toggle {
-  margin-top: 14px;
-  cursor: pointer;
-}
 
 /* ----- 읽은 책: 표지 그리드 (데스크톱 5열, 태블릿 4열, 모바일 2열) ----- */
 .book-grid {

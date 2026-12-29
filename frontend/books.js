@@ -386,29 +386,9 @@
     wrap.appendChild(headRow);
 
     const grid = el("div", "book-now-grid" + (list.length === 1 ? " is-single" : ""));
-    list.slice(0, 2).forEach(function (b) { grid.appendChild(readingCard(b)); });
+    // 접기 없이 모두 보여 줌. 열 수는 폭에 맞춰 CSS가 정함(카드가 좁아지면 1열)
+    list.forEach(function (b) { grid.appendChild(readingCard(b)); });
     wrap.appendChild(grid);
-
-    if (list.length > 2) {
-      const more = el("div", "book-now-grid book-now-more");
-      more.id = "books-reading-more";
-      more.hidden = true;
-      list.slice(2).forEach(function (b) { more.appendChild(readingCard(b)); });
-      const toggle = el("button", "btn book-more-toggle");
-      toggle.type = "button";
-      toggle.setAttribute("aria-expanded", "false");
-      toggle.setAttribute("aria-controls", more.id);
-      const label = "+" + (list.length - 2) + "권 더 읽는 중";
-      toggle.textContent = label;
-      toggle.addEventListener("click", function () {
-        const open = more.hidden;
-        more.hidden = !open;
-        toggle.setAttribute("aria-expanded", open ? "true" : "false");
-        toggle.textContent = open ? "접기" : label;
-      });
-      wrap.appendChild(toggle);
-      wrap.appendChild(more);
-    }
     return wrap;
   }
 
