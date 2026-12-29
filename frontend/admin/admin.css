@@ -278,6 +278,7 @@ h2 {
 }
 
 .list-head .field-label { margin: 0; }
+.list-add { margin-top: 10px; }
 .list-count { color: var(--muted); font-weight: 400; font-size: 0.8125rem; }
 .list-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 

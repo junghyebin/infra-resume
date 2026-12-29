@@ -852,10 +852,11 @@
       const items = arr || [];
       const header = h("div", { class: "list-head" },
         h("span", { class: "field-label" }, f.label, f.root ? null : h("code", { class: "field-key", text: f.key }),
-          h("span", { class: "list-count", text: ` ${items.length}개` })),
-        h("button", {
+          h("span", { class: "list-count", text: ` ${items.length}개` })));
+      // 추가 버튼은 목록 아래 (여러 개 이어서 넣을 때 위로 올라가지 않게)
+      const addBtn = h("button", {
           type: "button",
-          class: "btn btn-ghost",
+          class: "btn btn-ghost list-add",
           text: "+ 추가",
           disabled: items.length >= (f.maxItems || 1000),
           on: {
@@ -874,12 +875,13 @@
               }
             },
           },
-        }));
+        });
       const list = h("div", { class: "list-items" }, items.map((item, i) => itemCard(ed, items, i, f.item, `${path}[${i}]`, draw)));
 
       box.replaceChildren(...kids(header,
         f.hint ? h("p", { class: "field-hint", text: f.hint }) : null,
         list,
+        addBtn,
         h("p", { class: "field-error", hidden: true, role: "alert" })));
       notifySummary(box);
     };
