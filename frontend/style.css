@@ -2651,11 +2651,21 @@ button.entry-photo,
 .book-color-plum { --book-color: #5d3b63; }
 .book-color-slate { --book-color: #4a5560; }
 
-/* ----- 읽는 중: 접기 없이 모두, 한 줄에 한 권씩(폭 전체) ----- */
+/* ----- 읽는 중: 접기 없이 모두, 2열(같은 줄 높이 맞춤). 칸 폭이 좁아지면(880px 미만) 1열 ----- */
+.books-reading {
+  container-type: inline-size;
+}
+
 .book-now-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--gap);
+}
+
+@container (max-width: 879px) {
+  .book-now-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* 넓은 카드에서도 문장이 너무 길게 늘어지지 않게 */
