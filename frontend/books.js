@@ -337,6 +337,7 @@
       index = (to + lines.length) % lines.length;
       slides.forEach(function (fig, i) {
         fig.classList.toggle("is-active", i === index);
+        if (i === index) fig.scrollTop = 0;  // 긴 문장은 칸 안에서 스크롤 → 넘기면 처음부터
         if (i === index) fig.removeAttribute("aria-hidden");
         else fig.setAttribute("aria-hidden", "true");
       });
@@ -354,6 +355,14 @@
     box.addEventListener("keydown", function (e) {
       if (e.key === "ArrowLeft") { e.preventDefault(); go(index - 1); }
       else if (e.key === "ArrowRight") { e.preventDefault(); go(index + 1); }
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        // 긴 문장 칸을 키보드로도 스크롤
+        const fig = slides[index];
+        if (fig.scrollHeight > fig.clientHeight) {
+          e.preventDefault();
+          fig.scrollTop += e.key === "ArrowDown" ? 40 : -40;
+        }
+      }
     });
 
     // 모바일 스와이프 (가로로 40px 넘게 밀면 넘김, 세로 스크롤은 그대로)
