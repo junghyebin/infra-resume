@@ -2651,11 +2651,16 @@ button.entry-photo,
 .book-color-plum { --book-color: #5d3b63; }
 .book-color-slate { --book-color: #4a5560; }
 
-/* ----- 읽는 중: 접기 없이 모두, 카드 최소 폭 460px 기준으로 열 수 자동(좁으면 1열) ----- */
+/* ----- 읽는 중: 접기 없이 모두, 한 줄에 한 권씩(폭 전체) ----- */
 .book-now-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--gap);
+}
+
+/* 넓은 카드에서도 문장이 너무 길게 늘어지지 않게 */
+.book-now .book-quote blockquote p {
+  max-width: 62ch;
 }
 
 .book-now-grid.is-single {
