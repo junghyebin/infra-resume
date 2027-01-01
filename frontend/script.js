@@ -246,6 +246,37 @@ updateVisitorCount();
 })();
 
 
+// ===== 야간 모드 버튼 =====
+// - 누르면 낮/밤을 바로 바꾸고 localStorage("color-mode")에 기억 (상세 페이지·개발 기록도 같은 값을 읽음)
+// - 시간대 자동 판정과 같은 쪽으로 되돌리면 기억을 지워 다시 자동으로 바뀜
+(function () {
+  const button = document.getElementById("night-toggle");
+  if (!button || typeof window.applyTimeTheme !== "function") return;
+  const root = document.documentElement;
+  const KEY = "color-mode";
+
+  function sync() {
+    button.setAttribute("aria-pressed", String(root.getAttribute("data-theme") === "night"));
+  }
+
+  button.addEventListener("click", function () {
+    const next = root.getAttribute("data-theme") === "night" ? "day" : "night";
+    try {
+      if (next === window.autoTheme) localStorage.removeItem(KEY);
+      else localStorage.setItem(KEY, next);
+      window.applyTimeTheme();
+    } catch (e) {
+      root.setAttribute("data-theme", next);   // 저장소를 못 쓰면 지금 화면만
+    }
+  });
+
+  // 다른 탭에서 바꿨을 때도 맞춤
+  window.addEventListener("storage", function (e) { if (e.key === KEY) window.applyTimeTheme(); });
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+})();
+
+
 // ===== 시즌(크리스마스) 테마 켜기/끄기 =====
 // - 버튼은 christmas.css가 연결돼 있을 때만 보임 (시즌이 끝나 link 줄을 지우면 자동으로 숨김)
 // - 지금은 버튼을 숨겨 둠(index.html에서 주석) → 테마는 관리자 설정만 따르고, 예전에 저장된 "season-theme" 값은 쓰지 않음

@@ -663,6 +663,8 @@ body.theme-christmas .theme-toggle-state {
 body.theme-christmas .rm-1 { --bar: var(--red); }
 body.theme-christmas .rm-2 { --bar: var(--accent); }
 body.theme-christmas .rm-3 { --bar: var(--gold); }
+body.theme-christmas .rm-4 { --bar: #7fa994; }
+body.theme-christmas .rm-5 { --bar: #6a8a9e; }
 body.theme-christmas .rm-today { border-left-color: var(--red); }
 body.theme-christmas .rm-today span { background: var(--red); color: #fff; }
 

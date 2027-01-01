@@ -1,5 +1,5 @@
 /* =========================================================
-   기본 테마 (크리스마스 OFF): 흰 바탕 + 흰 카드, 포인트는 소나무 그린 하나
+   기본 테마 (크리스마스 OFF): 흰 바탕 + 흰 카드, 포인트는 맑은 블루 하나
    - 모든 색은 변수 → 밤(다크) 모드·크리스마스 테마는 변수 값만 바꿔 전환
    - 밤 판정: index.html <html data-night-start / data-night-end> + <head>의 짧은 스크립트
    ========================================================= */
@@ -12,15 +12,15 @@
   --heading: #15181d;
   --text: #2b2f36;
   --muted: #616a76;
-  --accent: #1f5f46;            /* 포인트: 소나무 그린 */
-  /* Books 기록 잔디 5단계: 0 옅은 회색 → 연두 → 진한 소나무 그린, --heat-on = 진한 칸 위 글자 */
+  --accent: #3b62c4;            /* 포인트: 맑은 블루 */
+  /* Books 기록 잔디 5단계: 0 옅은 회색 → 하늘색 → 진한 블루, --heat-on = 진한 칸 위 글자 */
   --heat-0: #ebedf0;
-  --heat-1: #c6e9a3;
-  --heat-2: #85c76b;
-  --heat-3: #3a8c55;
-  --heat-4: #1f5f46;
+  --heat-1: #cddffc;
+  --heat-2: #93b5f5;
+  --heat-3: #5580dc;
+  --heat-4: #2f52ad;
   --heat-on: #ffffff;
-  --accent-tint: #e9f3ee;
+  --accent-tint: #ebf1fd;
   --on-accent: #ffffff;
   --badge: #f1f3f5;
   --tag-bake: #9a5b12;          /* Blog 태그: 제빵 */
@@ -51,15 +51,15 @@ html[data-theme="night"] {
   --heading: #f4f6fb;
   --text: #dde3ee;
   --muted: #a5afc4;
-  --accent: #7cc4a0;
-  /* 밤: 어두운 칸 → 밝은 연두 (많을수록 밝게) */
+  --accent: #93b4ff;
+  /* 밤: 어두운 칸 → 밝은 블루 (많을수록 밝게) */
   --heat-0: #263250;
-  --heat-1: #1f4a3b;
-  --heat-2: #2f7d55;
-  --heat-3: #58b27b;
-  --heat-4: #a8e4a2;
-  --heat-on: #0f1a15;
-  --accent-tint: rgba(124, 196, 160, 0.14);
+  --heat-1: #2c4580;
+  --heat-2: #4068bd;
+  --heat-3: #7199ee;
+  --heat-4: #b9cfff;
+  --heat-on: #0f1729;
+  --accent-tint: rgba(147, 180, 255, 0.14);
   --on-accent: #121a2b;
   --badge: #1f2a45;
   --tag-bake: #f0c27a;
@@ -187,6 +187,54 @@ html.season-switching body * {
   height: 2px;
   border-radius: 1px;
   background: var(--heading);
+}
+
+/* ===== 야간 모드 버튼: 데스크톱은 사이드바 위 오른쪽(아이콘+글자), 접었거나 모바일이면 햄버거 옆 아이콘 ===== */
+.night-toggle {
+  position: absolute;
+  top: 16px;
+  left: 64px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--heading);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.night-toggle:hover { border-color: var(--line-strong); }
+.night-toggle[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.night-toggle svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.night-toggle .icon-sun,
+.night-toggle[aria-pressed="true"] .icon-moon,
+.night-toggle-text { display: none; }
+.night-toggle[aria-pressed="true"] .icon-sun { display: block; }
+html:not(.js-routing) .night-toggle { display: none; }
+
+@media (min-width: 861px) {
+  body:not(.sidebar-collapsed) .night-toggle {
+    position: fixed;
+    left: calc(var(--sidebar-w) - 20px);
+    width: auto;
+    padding: 0 14px;
+    transform: translateX(-100%);
+  }
+  body:not(.sidebar-collapsed) .night-toggle-text { display: inline; }
 }
 
 /* ===== 사이드바 ===== */
@@ -536,7 +584,7 @@ h1, h2, h3, h4 {
   padding: 40px 44px 36px;
 }
 
-/* 기본 테마: 첫 카드만 아주 옅은 그린 바탕 + 이메일은 채운 버튼 (크리스마스 테마는 christmas.css의 배경 그대로) */
+/* 기본 테마: 첫 카드만 아주 옅은 포인트 색 바탕 + 이메일은 채운 버튼 (크리스마스 테마는 christmas.css의 배경 그대로) */
 body:not(.theme-christmas) .hero-card {
   border-color: color-mix(in srgb, var(--accent) 18%, var(--line));
   background: linear-gradient(135deg, var(--accent-tint), transparent 75%), var(--card);
@@ -1436,11 +1484,12 @@ body:not(.theme-christmas) .hero-card .btn[data-profile="email"]:hover {
   box-shadow: none;
 }
 
-.rm-1 { --bar: var(--accent); }
-.rm-2 { --bar: #437a62; }
-.rm-3 { --bar: #a7b0ba; }
-.rm-4 { --bar: #7fa994; }
-.rm-5 { --bar: #4f7186; }
+/* 밝은 파스텔: 프로젝트마다 색을 다르게, 버튼 글자는 짙은 남색 */
+.rm-1 { --bar: #7ba4f4; }
+.rm-2 { --bar: #6fcdc0; }
+.rm-3 { --bar: #bcc6d6; }
+.rm-4 { --bar: #f6bd7a; }
+.rm-5 { --bar: #b5a0ec; }
 
 /* 프로젝트 카드 "자세히 보기": 로드맵 막대와 같은 색 (밝은 색은 어두운 글자) */
 .project-card .btn-link.btn-more {
@@ -1457,7 +1506,8 @@ body:not(.theme-christmas) .hero-card .btn[data-profile="email"]:hover {
   outline-color: var(--bar);
 }
 .project-card.rm-3,
-.project-card.rm-4 { --bar-ink: #18221e; }
+.project-card.rm-4,
+body:not(.theme-christmas) .project-card { --bar-ink: #17203a; }
 
 /* 오늘 표시 (script.js가 위치를 계산해 보여줌) */
 .rm-today {

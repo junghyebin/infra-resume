@@ -48,7 +48,7 @@
   - 카드 모서리 16px·간격 20px 통일, 같은 줄 카드는 높이 맞춤
   - 태블릿(1100px 이하) 2열, 모바일(640px 이하) 1열, 375px에서 가로 스크롤 없음
 - **About Me(Home) 벤토 그리드 (6칸):** 왼쪽 묶음 `.bento-col-main`(4칸: 히어로 → About → Tech Stack) | 오른쪽 묶음 `.bento-col-side`(2칸: At a glance → Now) / "이 사이트는 이렇게 동작해요"(전체 폭) / Featured Project · Latest Post(각 3칸). 두 묶음은 따로 쌓아 빈칸 없이 높이를 맞추고, 태블릿·모바일에서는 `display: contents`로 풀어 `order` 순서대로
-  - 기본 테마 히어로: 옅은 그린 바탕, 이메일만 채운 버튼 (`body:not(.theme-christmas)`)
+  - 기본 테마 히어로: 옅은 포인트 색 바탕, 이메일만 채운 버튼 (`body:not(.theme-christmas)`)
   - 히어로: MERRY CHRISTMAS·이름·직무·한 줄 소개·Email/LinkedIn/GitHub + 장식만 (수강 중 배지·About 문단 없음)
   - At a glance (데이터에서 자동 계산): 실무 경력 = 정규직 경력 개월 합(가장 크게), 프로젝트 수·이름(한 줄에 하나씩 "-" 목록), 자격증(취득 + "준비 중"). 근거 없는 숫자 금지
   - Now (자동): `end`가 null인 교육·프로젝트("2026.12부터"로 표시) + "준비 중" 자격증
@@ -57,9 +57,10 @@
   - Latest Post: `posts.json`(content/)에서 `draft`·`example`이 아닌 최신 글 1개. 보여줄 글이 없으면 카드 숨김(`hidden`, `.bento.no-post`) → Featured가 전체 폭
   - 태블릿·모바일 순서: 히어로 → At a glance → Now → About → 사이트 구성도 → 나머지
 - **다른 화면:** Journey 통합 타임라인(왼쪽 기간·오른쪽 카드), Projects 기술 필터 + 로드맵 + 카드 목록, Blog 3열(태블릿 2열·모바일 1열)
-- **기본 테마(크리스마스 OFF):** 흰 바탕 `#ffffff`, 흰 카드, 중립 회색 테두리 `#e6e8eb`, 포인트 소나무 그린 `#1f5f46` 하나 (누런 웜톤 금지)
+- **기본 테마(크리스마스 OFF):** 흰 바탕 `#ffffff`, 흰 카드, 중립 회색 테두리 `#e6e8eb`, 포인트 맑은 블루 `#3b62c4`(밤 `#93b4ff`) 하나 (누런 웜톤 금지). 로드맵 막대·"자세히 보기"는 프로젝트별 밝은 파스텔(`.rm-1~5`)에 짙은 남색 글자. 포인트 색을 바꾸면 style.css·admin.css·상세 페이지 5개·favicon 3개를 함께
 - **타이포:** 단정하고 각진 글꼴만 (귀여운·손글씨 글꼴 금지). 본문·이름 Noto Sans KR(400·500·700), 섹션 제목·숫자 IBM Plex Sans KR(600·700), "MERRY CHRISTMAS"는 자간 넓은 대문자. 모두 Google Fonts, 실패 시 시스템 글꼴
 - **밤 자동 다크 모드:** 방문자 기기 시간 19시~7시면 `<html data-theme="night">`
+  - "야간 모드" 버튼 `#night-toggle`(`aria-pressed`, 데스크톱은 사이드바 위 오른쪽, 모바일·접힘이면 햄버거 옆 아이콘): 고른 값은 `localStorage("color-mode")`에 기억하고 시간 판정보다 우선, 자동 판정과 같은 쪽으로 되돌리면 기억을 지워 다시 자동. 상세 페이지·`log-theme.js`도 같은 값을 읽음
   - 시간대는 `index.html`의 `<html data-night-start="19" data-night-end="7">` 한 곳에서만 수정
   - `<head>` 인라인 스크립트가 첫 화면 전에 판정(`data-theme` + 하늘빛 `data-sky`), `script.js`가 5분마다·탭 복귀 시 다시 확인. 색은 전부 CSS 변수
 - **크리스마스 시즌 테마 (`christmas.css`, `<body class="theme-christmas">`):** "한 장의 연말 카드" — 장식은 About Me 화면에만 크게
