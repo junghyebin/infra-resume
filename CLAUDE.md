@@ -47,13 +47,14 @@
   - 본문 영역 `min-height: 100vh` 세로 flex, footer `margin-top: auto` (항상 바닥, `position: fixed` 금지)
   - 카드 모서리 16px·간격 20px 통일, 같은 줄 카드는 높이 맞춤
   - 태블릿(1100px 이하) 2열, 모바일(640px 이하) 1열, 375px에서 가로 스크롤 없음
-- **About Me(Home) 벤토 그리드 (6칸):** 히어로(4칸) | At a glance(2칸) / About(4칸) | Now(2칸) / "이 사이트는 이렇게 동작해요"(전체 폭) / Tech Stack · Featured Project · Latest Post(각 2칸)
+- **About Me(Home) 벤토 그리드 (6칸):** 왼쪽 묶음 `.bento-col-main`(4칸: 히어로 → About → Tech Stack) | 오른쪽 묶음 `.bento-col-side`(2칸: At a glance → Now) / "이 사이트는 이렇게 동작해요"(전체 폭) / Featured Project · Latest Post(각 3칸). 두 묶음은 따로 쌓아 빈칸 없이 높이를 맞추고, 태블릿·모바일에서는 `display: contents`로 풀어 `order` 순서대로
+  - 기본 테마 히어로: 옅은 그린 바탕, 이메일만 채운 버튼 (`body:not(.theme-christmas)`)
   - 히어로: MERRY CHRISTMAS·이름·직무·한 줄 소개·Email/LinkedIn/GitHub + 장식만 (수강 중 배지·About 문단 없음)
   - At a glance (데이터에서 자동 계산): 실무 경력 = 정규직 경력 개월 합(가장 크게), 프로젝트 수·이름(한 줄에 하나씩 "-" 목록), 자격증(취득 + "준비 중"). 근거 없는 숫자 금지
-  - Now (자동): `end`가 null인 교육·프로젝트 + "준비 중" 자격증
+  - Now (자동): `end`가 null인 교육·프로젝트("2026.12부터"로 표시) + "준비 중" 자격증
   - 사이트 구성도: HTML/CSS 흐름(페이지·방문자 수는 Terraform 점선 틀 안, 배포 줄) + 방문자 수. 방문자 수는 푸터 `#visitor-count` 값을 MutationObserver로 복사(API 추가 호출 금지)
   - Tech Stack은 `skills.json`의 `highlight` 순서대로, Featured는 `featured: true` 중 시작이 가장 최근인 프로젝트(누르면 팝업)
-  - Latest Post: `posts.json`(content/)에서 `draft`·`example`이 아닌 최신 글 1개. 보여줄 글이 없으면 카드 숨김(`hidden`, `.bento.no-post`) → 앞 두 카드가 3칸씩
+  - Latest Post: `posts.json`(content/)에서 `draft`·`example`이 아닌 최신 글 1개. 보여줄 글이 없으면 카드 숨김(`hidden`, `.bento.no-post`) → Featured가 전체 폭
   - 태블릿·모바일 순서: 히어로 → At a glance → Now → About → 사이트 구성도 → 나머지
 - **다른 화면:** Journey 통합 타임라인(왼쪽 기간·오른쪽 카드), Projects 기술 필터 + 로드맵 + 카드 목록, Blog 3열(태블릿 2열·모바일 1열)
 - **기본 테마(크리스마스 OFF):** 흰 바탕 `#ffffff`, 흰 카드, 중립 회색 테두리 `#e6e8eb`, 포인트 소나무 그린 `#1f5f46` 하나 (누런 웜톤 금지)

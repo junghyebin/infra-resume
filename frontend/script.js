@@ -1402,7 +1402,7 @@ window.devlogCounts.then(function (counts) {
     if (!Array.isArray(list) || !list.length) return null;
     // [{ heading, items }] → 소제목이 있는 격자, ["…"] → 목록 하나
     if (typeof list[0] === "object") {
-      const grid = el("div", "detail-grid");
+      const grid = el("div", list.length === 4 ? "detail-grid detail-grid-2" : "detail-grid");  // 4묶음은 2×2
       list.forEach(function (group) {
         const box = el("div", "detail");
         if (group.heading) box.appendChild(el("h4", "", group.heading));
@@ -1429,8 +1429,6 @@ window.devlogCounts.then(function (counts) {
     date.appendChild(el("span", "", period(entry)));
     if (entry.kind === "work") {
       date.appendChild(el("span", "muted", [site.duration(site.months(entry)), entry.location].filter(Boolean).join(" · ")));
-    } else if (entry.kind === "education" && entry.status) {
-      date.appendChild(el("span", "muted", entry.status));
     }
     li.appendChild(date);
 
@@ -1838,6 +1836,11 @@ window.devlogCounts.then(function (counts) {
     }
   }
 
+  // 끝이 정해지지 않았으면 "2026.12부터"
+  function since(item) {
+    return item.end ? site.dot(item.start) + " – " + site.dot(item.end) : site.dot(item.start) + "부터";
+  }
+
   function renderNow(journey, projects, books) {
     if (!nowEl) return;
     if (!journey && !projects) {
@@ -1848,16 +1851,16 @@ window.devlogCounts.then(function (counts) {
     (journey || []).forEach(function (j) {
       if (!j) return;
       if (j.kind === "education" && site.ongoing(j)) {
-        items.push({ start: j.start, text: j.title + " " + (j.status || "수강 중"), when: site.dot(j.start) + " – " + (j.end ? site.dot(j.end) : "") });
+        items.push({ start: j.start, text: j.title + " " + (j.status || "수강 중"), when: since(j) });
       } else if ((j.kind === "work") && site.ongoing(j)) {
-        items.push({ start: j.start, text: [j.org, j.title].filter(Boolean).join(" · "), when: site.dot(j.start) + " –" + (j.end ? " " + site.dot(j.end) : "") });
+        items.push({ start: j.start, text: [j.org, j.title].filter(Boolean).join(" · "), when: since(j) });
       } else if (j.kind === "certification" && j.status === "준비 중") {
         items.push({ start: j.start || "", text: j.title + " 준비 중", when: j.org || "" });
       }
     });
     (projects || []).forEach(function (p) {
       if (!site.ongoing(p)) return;
-      items.push({ start: p.start, text: p.nowText || (p.short || p.title) + " 진행 중", when: site.dot(p.start) + " –" + (p.end ? " " + site.dot(p.end) : "") });
+      items.push({ start: p.start, text: p.nowText || (p.short || p.title) + " 진행 중", when: since(p) });
     });
     items.sort(function (a, b) { return site.sortKey(a.start) < site.sortKey(b.start) ? -1 : 1; });
 

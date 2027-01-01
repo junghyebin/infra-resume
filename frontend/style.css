@@ -332,7 +332,7 @@ html:not(.js-routing) .section + .section {
 
 /* 팀 프로젝트 담당 역할 */
 .project-role {
-  margin: 0;
+  margin: 2px 0 6px;
   color: var(--heading);
   font-size: 0.92rem;
   font-weight: 600;
@@ -497,10 +497,10 @@ h1, h2, h3, h4 {
 .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 /* ===== About Me: 벤토 그리드 (6칸) =====
-   | 히어로(4칸)                 | At a glance (2칸) |
-   | About(4칸)                  | Now (2칸)         |
-   | 이 사이트는 이렇게 동작해요 (전체 폭)            |
-   | 스택(2) | 프로젝트(2) | 최근 글(2)  — 글이 없으면 스택·프로젝트 3칸씩 | */
+   | 왼쪽 묶음(4칸): 히어로 → About → Tech Stack | 오른쪽 묶음(2칸): At a glance → Now |
+   | 이 사이트는 이렇게 동작해요 (전체 폭)                                          |
+   | 프로젝트(3) | 최근 글(3)  — 글이 없으면 프로젝트가 전체 폭                     |
+   두 묶음은 따로 쌓고, 남는 높이는 카드들이 고르게 나눠 가짐 */
 .bento {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -508,21 +508,48 @@ h1, h2, h3, h4 {
   align-items: stretch;
 }
 
-.bento-hero { grid-column: 1 / span 4; grid-row: 1; }
-.bento-glance { grid-column: 5 / span 2; grid-row: 1; }
-.bento-about { grid-column: 1 / span 4; grid-row: 2; }
-.bento-now { grid-column: 5 / span 2; grid-row: 2; }
+.bento-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+}
+.bento-col > .card { flex: 1 0 auto; }
+.bento-col-main { grid-column: span 4; }
+.bento-col-side { grid-column: span 2; }
+
 .bento-site { grid-column: 1 / -1; }
-.bento-stack,
 .bento-project,
-.bento-post { grid-column: span 2; }
+.bento-post { grid-column: span 3; }
 .bento-post[hidden] { display: none; }
-.bento.no-post .bento-stack,
-.bento.no-post .bento-project { grid-column: span 3; }
+.bento.no-post .bento-project { grid-column: 1 / -1; }
+
+/* 카드 제목과 내용 사이 간격 통일 */
+.bento .card-title { margin-bottom: 12px; }
+.bento .glance,
+.bento .now-list,
+.bento .badges { margin-top: 0; }
 
 /* 히어로 카드 */
 .hero-card {
+  justify-content: center;
   padding: 40px 44px 36px;
+}
+
+/* 기본 테마: 첫 카드만 아주 옅은 그린 바탕 + 이메일은 채운 버튼 (크리스마스 테마는 christmas.css의 배경 그대로) */
+body:not(.theme-christmas) .hero-card {
+  border-color: color-mix(in srgb, var(--accent) 18%, var(--line));
+  background: linear-gradient(135deg, var(--accent-tint), transparent 75%), var(--card);
+}
+body:not(.theme-christmas) .hero-card .btn { background: var(--card); }
+body:not(.theme-christmas) .hero-card .btn:hover { border-color: var(--accent); }
+body:not(.theme-christmas) .hero-card .btn[data-profile="email"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+body:not(.theme-christmas) .hero-card .btn[data-profile="email"]:hover {
+  background: color-mix(in srgb, var(--accent) 88%, var(--heading));
 }
 
 .chip {
@@ -730,7 +757,7 @@ h1, h2, h3, h4 {
   grid-template-columns: minmax(0, 1fr) 240px;
   gap: 24px;
   align-items: center;
-  margin: 6px 0 18px;
+  margin: 10px 0 4px;
 }
 
 .site-flow {
@@ -956,6 +983,9 @@ h1, h2, h3, h4 {
   font-family: var(--mono);
 }
 
+.detail-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+@media (max-width: 640px) { .detail-grid-2 { grid-template-columns: minmax(0, 1fr) !important; } }
+
 .detail-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -1149,7 +1179,7 @@ h1, h2, h3, h4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .bento > * { grid-row: auto; }
+  .bento-col { display: contents; }
   .bento-hero,
   .bento-about,
   .bento-site,
@@ -1158,7 +1188,6 @@ h1, h2, h3, h4 {
   .bento-now,
   .bento-stack,
   .bento-project,
-  .bento.no-post .bento-stack,
   .bento.no-post .bento-project { grid-column: auto; }
   /* 순서: 히어로 → At a glance → Now → About → 사이트 구성도 → 나머지 */
   .bento-hero { order: 1; }
@@ -1235,7 +1264,7 @@ h1, h2, h3, h4 {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .bento > * { grid-column: auto !important; }
+  .bento .card { grid-column: auto !important; }
 
   .site-tf { padding: 22px 12px 12px; }
   .site-flow > .site-row { padding: 0 12px; }
@@ -1358,6 +1387,9 @@ h1, h2, h3, h4 {
   min-width: 0;
 }
 
+.rm-label strong,
+.rm-label small { background: var(--bg); box-shadow: 0 0 0 3px var(--bg); }
+
 .rm-label strong {
   color: var(--heading);
   font-size: 0.98rem;
@@ -1405,10 +1437,10 @@ h1, h2, h3, h4 {
 }
 
 .rm-1 { --bar: var(--accent); }
-.rm-2 { --bar: #5b8f78; }
+.rm-2 { --bar: #437a62; }
 .rm-3 { --bar: #a7b0ba; }
 .rm-4 { --bar: #7fa994; }
-.rm-5 { --bar: #6a8a9e; }
+.rm-5 { --bar: #4f7186; }
 
 /* 프로젝트 카드 "자세히 보기": 로드맵 막대와 같은 색 (밝은 색은 어두운 글자) */
 .project-card .btn-link.btn-more {
@@ -1526,7 +1558,7 @@ html[data-theme="night"] .journey .jr-cert { --kind: #a9b3bd; }
 
 /* 카드 크기: 경력(크게) > 교육(작게) > 자격증(한 줄) */
 .journey .jr-featured {
-  padding: 28px 30px;
+  padding: 24px 26px 24px 24px;   /* 왼쪽 선 3px만큼 줄여 다른 카드와 글자 시작선을 맞춤 */
   border-left: 3px solid var(--kind, var(--accent));
 }
 
@@ -1535,7 +1567,7 @@ html[data-theme="night"] .journey .jr-cert { --kind: #a9b3bd; }
 }
 
 .journey .card-sm {
-  padding: 14px 20px;
+  padding: 14px 26px;
 }
 
 .journey .card-sm .card-title {
@@ -1567,7 +1599,7 @@ html[data-theme="night"] .journey .jr-cert { --kind: #a9b3bd; }
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px 12px;
-  padding: 10px 18px;
+  padding: 10px 26px;
 }
 
 .journey .card-line .label {
@@ -1581,6 +1613,15 @@ html[data-theme="night"] .journey .jr-cert { --kind: #a9b3bd; }
 
 .journey .card-line .muted {
   font-size: 0.85rem;
+}
+
+.journey .detail { margin-top: 12px; }
+.journey .card > .badges { margin-top: 18px; }
+
+@media (max-width: 480px) {
+  .journey .card-sm,
+  .journey .card-line,
+  .journey .jr-etc .card-line { padding-left: 18px; padding-right: 18px; }
 }
 
 /* 작은 카드는 기간·점 위치도 위로 */
@@ -1609,7 +1650,7 @@ html[data-theme="night"] .journey .jr-cert { --kind: #a9b3bd; }
 }
 
 .journey .jr-etc .card-line {
-  padding: 8px 16px;
+  padding: 8px 26px;
   box-shadow: none;
   opacity: 0.9;
 }
@@ -2309,6 +2350,21 @@ button.entry-photo,
   display: block;
   color: var(--muted);
   font-size: 0.85rem;
+}
+
+/* 넓은 화면: 사진 왼쪽, 제목·기록 수 오른쪽 (모바일은 위아래) */
+@media (min-width: 641px) {
+  .latest-post:has(.latest-photo) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 20px;
+  }
+  .latest-post .latest-photo {
+    grid-row: 1 / -1;
+    margin: 4px 0 0;
+    aspect-ratio: 3 / 2;
+  }
 }
 
 /* 글 팝업: 사진 모아 보기 줄 + 정렬 */
@@ -3126,6 +3182,8 @@ button.entry-photo,
   text-underline-offset: 3px;
   cursor: pointer;
 }
+
+.book-full { font-size: 0.85rem; }
 
 .date-link:hover {
   color: var(--accent);

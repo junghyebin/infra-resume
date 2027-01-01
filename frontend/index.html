@@ -25,7 +25,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@600;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap">
-    <link rel="stylesheet" href="style.css?v=20261229d">
+    <link rel="stylesheet" href="style.css?v=20270101a">
     <!-- 크리스마스 시즌 테마: 켜고 끄기는 관리자 페이지 설정에서 (켜지면 body에 theme-christmas 클래스) -->
     <link rel="stylesheet" href="christmas.css?v=20261215f">
     <title>정혜빈 | IT Infrastructure &amp; Security Engineer</title>
@@ -80,94 +80,107 @@
         <section id="home" class="section hero" aria-labelledby="profile-name">
             <div class="bento no-post">
 
-                <!-- 히어로 -->
-                <article class="card hero-card bento-hero">
-                    <!-- [XMAS] 손그림 오너먼트 3개 (크림색 둥근 선, 실에 매달림) -->
-                    <div class="xmas-only hero-ornaments" aria-hidden="true">
-                        <svg viewBox="0 0 150 170" focusable="false">
-                            <g class="hand-line">
-                                <path d="M28 0 C29 22 27 40 28 60"/>
-                                <path d="M23 60 C25 58 31 58 33 60 L33 66 C31 67 25 67 23 66 Z"/>
-                                <path d="M28 66 C46 66 52 82 51 92 C50 106 39 116 27 115 C14 114 5 104 6 91 C7 77 16 66 28 66 Z"/>
-                                <path d="M8 84 C14 80 18 88 24 84 C30 80 34 88 40 84 C45 81 48 86 50 85"/>
-                                <path d="M7 98 C13 94 17 102 23 98 C29 94 33 102 39 98 C44 95 47 100 50 99"/>
-                                <path d="M80 0 C81 14 79 24 80 34"/>
-                                <path d="M76 34 C78 32 82 32 84 34 L84 39 C82 40 78 40 76 39 Z"/>
-                                <path d="M80 39 C92 50 96 66 93 80 C91 92 85 100 80 108 C75 100 69 92 67 80 C64 66 68 50 80 39 Z"/>
-                                <path d="M80 108 C80 113 81 117 80 121"/>
-                                <circle cx="80" cy="64" r="2.4"/>
-                                <circle cx="74" cy="78" r="2"/>
-                                <circle cx="86" cy="80" r="2"/>
-                                <circle cx="80" cy="92" r="2"/>
-                                <path d="M124 0 C125 30 123 56 124 84"/>
-                                <path d="M119 84 C121 82 127 82 129 84 L129 90 C127 91 121 91 119 90 Z"/>
-                                <path d="M124 90 C139 90 145 102 144 111 C143 122 134 130 124 129 C113 128 106 120 106 110 C107 99 113 90 124 90 Z"/>
-                                <circle cx="117" cy="104" r="2"/>
-                                <circle cx="130" cy="102" r="2"/>
-                                <circle cx="124" cy="114" r="2"/>
-                                <circle cx="114" cy="119" r="1.8"/>
-                                <circle cx="135" cy="118" r="1.8"/>
-                            </g>
-                        </svg>
-                    </div>
-                    <div class="hero-body">
-                        <!-- [XMAS] MERRY CHRISTMAS 포인트 문구 (한 번만) + 작은 반짝이 -->
-                        <p class="xmas-only xmas-script" aria-hidden="true">
-                            Merry Christmas
-                            <svg class="sparkles" viewBox="0 0 60 40" focusable="false">
-                                <path d="M10 4 L11.6 10.4 L18 12 L11.6 13.6 L10 20 L8.4 13.6 L2 12 L8.4 10.4 Z"/>
-                                <path d="M44 16 L45.1 20.9 L50 22 L45.1 23.1 L44 28 L42.9 23.1 L38 22 L42.9 20.9 Z"/>
-                                <path d="M30 2 L30.7 5.3 L34 6 L30.7 6.7 L30 10 L29.3 6.7 L26 6 L29.3 5.3 Z"/>
+                <!-- 데스크톱: 왼쪽(히어로·About·Tech Stack)과 오른쪽(At a glance·Now)을 따로 쌓아 빈칸 없이 높이 맞춤
+                     태블릿·모바일: 묶음을 풀고(display: contents) style.css의 order 순서로 -->
+                <div class="bento-col bento-col-main">
+                    <!-- 히어로 -->
+                    <article class="card hero-card bento-hero">
+                        <!-- [XMAS] 손그림 오너먼트 3개 (크림색 둥근 선, 실에 매달림) -->
+                        <div class="xmas-only hero-ornaments" aria-hidden="true">
+                            <svg viewBox="0 0 150 170" focusable="false">
+                                <g class="hand-line">
+                                    <path d="M28 0 C29 22 27 40 28 60"/>
+                                    <path d="M23 60 C25 58 31 58 33 60 L33 66 C31 67 25 67 23 66 Z"/>
+                                    <path d="M28 66 C46 66 52 82 51 92 C50 106 39 116 27 115 C14 114 5 104 6 91 C7 77 16 66 28 66 Z"/>
+                                    <path d="M8 84 C14 80 18 88 24 84 C30 80 34 88 40 84 C45 81 48 86 50 85"/>
+                                    <path d="M7 98 C13 94 17 102 23 98 C29 94 33 102 39 98 C44 95 47 100 50 99"/>
+                                    <path d="M80 0 C81 14 79 24 80 34"/>
+                                    <path d="M76 34 C78 32 82 32 84 34 L84 39 C82 40 78 40 76 39 Z"/>
+                                    <path d="M80 39 C92 50 96 66 93 80 C91 92 85 100 80 108 C75 100 69 92 67 80 C64 66 68 50 80 39 Z"/>
+                                    <path d="M80 108 C80 113 81 117 80 121"/>
+                                    <circle cx="80" cy="64" r="2.4"/>
+                                    <circle cx="74" cy="78" r="2"/>
+                                    <circle cx="86" cy="80" r="2"/>
+                                    <circle cx="80" cy="92" r="2"/>
+                                    <path d="M124 0 C125 30 123 56 124 84"/>
+                                    <path d="M119 84 C121 82 127 82 129 84 L129 90 C127 91 121 91 119 90 Z"/>
+                                    <path d="M124 90 C139 90 145 102 144 111 C143 122 134 130 124 129 C113 128 106 120 106 110 C107 99 113 90 124 90 Z"/>
+                                    <circle cx="117" cy="104" r="2"/>
+                                    <circle cx="130" cy="102" r="2"/>
+                                    <circle cx="124" cy="114" r="2"/>
+                                    <circle cx="114" cy="119" r="1.8"/>
+                                    <circle cx="135" cy="118" r="1.8"/>
+                                </g>
                             </svg>
-                        </p>
-                        <h1 id="profile-name">정혜빈 <span class="en-name">Jung Hyebin</span></h1>
-                        <p class="role">IT Infrastructure &amp; Security Engineer</p>
-                        <p class="summary">제조·물류 현장 시스템을 3년 10개월간 개발·운영한 경험을 바탕으로, 안정적이고 안전한 인프라 환경을 만드는 엔지니어를 준비하고 있습니다.</p>
-                        <ul class="quick-links">
-                            <li><a class="btn" data-profile="email" href="mailto:bini_94@naver.com">bini_94@naver.com</a></li>
-                            <li><a class="btn" data-profile="linkedin" href="https://www.linkedin.com/in/reabinjung" target="_blank" rel="noopener">LinkedIn ↗</a></li>
-                            <li><a class="btn" data-profile="github" href="https://github.com/junghyebin" target="_blank" rel="noopener">GitHub ↗</a></li>
-                            <!-- <li><a class="btn" href="https://bini94-tech.tistory.com" target="_blank" rel="noopener">Tistory ↗</a></li> -->
+                        </div>
+                        <div class="hero-body">
+                            <!-- [XMAS] MERRY CHRISTMAS 포인트 문구 (한 번만) + 작은 반짝이 -->
+                            <p class="xmas-only xmas-script" aria-hidden="true">
+                                Merry Christmas
+                                <svg class="sparkles" viewBox="0 0 60 40" focusable="false">
+                                    <path d="M10 4 L11.6 10.4 L18 12 L11.6 13.6 L10 20 L8.4 13.6 L2 12 L8.4 10.4 Z"/>
+                                    <path d="M44 16 L45.1 20.9 L50 22 L45.1 23.1 L44 28 L42.9 23.1 L38 22 L42.9 20.9 Z"/>
+                                    <path d="M30 2 L30.7 5.3 L34 6 L30.7 6.7 L30 10 L29.3 6.7 L26 6 L29.3 5.3 Z"/>
+                                </svg>
+                            </p>
+                            <h1 id="profile-name">정혜빈 <span class="en-name">Jung Hyebin</span></h1>
+                            <p class="role">IT Infrastructure &amp; Security Engineer</p>
+                            <p class="summary">제조·물류 현장 시스템을 3년 10개월간 개발·운영한 경험을 바탕으로, 안정적이고 안전한 인프라 환경을 만드는 엔지니어를 준비하고 있습니다.</p>
+                            <ul class="quick-links">
+                                <li><a class="btn" data-profile="email" href="mailto:bini_94@naver.com">bini_94@naver.com</a></li>
+                                <li><a class="btn" data-profile="linkedin" href="https://www.linkedin.com/in/reabinjung" target="_blank" rel="noopener">LinkedIn ↗</a></li>
+                                <li><a class="btn" data-profile="github" href="https://github.com/junghyebin" target="_blank" rel="noopener">GitHub ↗</a></li>
+                                <!-- <li><a class="btn" href="https://bini94-tech.tistory.com" target="_blank" rel="noopener">Tistory ↗</a></li> -->
+                            </ul>
+
+                        </div>
+                    </article>
+
+                    <!-- About: 히어로에서 분리한 소개 문단 (script.js가 profile.json의 about으로 바꿈, 못 불러오면 아래 문구 그대로) -->
+                    <article class="card bento-about" aria-labelledby="about-title">
+                        <h2 id="about-title" class="card-title">About</h2>
+                        <p>제조 현장의 MES(제조실행시스템)와 WMS(창고관리시스템)를 개발하고, 운영 환경에서 발생하는 장애와 데이터 이슈에 대응해 왔습니다. 문제가 생기면 추측보다 로그와 데이터로 원인을 좁혀가는 방식을 익혔습니다.</p>
+                        <p class="muted">고객사의 랜섬웨어 사고를 겪으며 보안 사고가 업무 연속성에 주는 영향을 체감했고, 이후 시스템을 만드는 일에서 IT 환경을 안전하게 지키고 운영하는 일로 전문성을 넓히고 있습니다.</p>
+                    </article>
+
+                    <!-- 대표 기술 스택 (data/skills.json의 "highlight" 숫자 순서) → Projects(기술 필터) -->
+                    <a class="card bento-link bento-stack" href="#projects">
+                        <h2 class="card-title">Tech Stack</h2>
+                        <ul class="badges" id="stack-list"></ul>
+                        <span class="card-more">전체 기술 보기 →</span>
+                    </a>
+                </div>
+
+                <div class="bento-col bento-col-side">
+                    <!-- At a glance: script.js가 data/journey.json·projects.json에서 자동 계산
+                         실무 경력 = employment "full-time" 경력 기간 합(시작·종료월 포함), 프로젝트 = 전체 개수,
+                         자격증 = kind "certification" (취득 + 준비 중) -->
+                    <article class="card bento-glance" aria-labelledby="glance-title">
+                        <h2 id="glance-title" class="card-title">At a glance</h2>
+                        <dl class="glance">
+                            <div class="glance-main">
+                                <dt>실무 경력</dt>
+                                <dd id="glance-work"><strong>-</strong></dd>
+                            </div>
+                            <div>
+                                <dt>프로젝트</dt>
+                                <dd id="glance-projects"><strong>-</strong></dd>
+                            </div>
+                            <div>
+                                <dt>자격증</dt>
+                                <dd id="glance-certs"><span class="glance-text">-</span></dd>
+                            </div>
+                        </dl>
+                    </article>
+
+                    <!-- 지금 하고 있는 것: 진행 중인 교육·프로젝트(end가 없거나 아직 안 끝남) + "준비 중" 자격증 (script.js가 채움) -->
+                    <article class="card bento-now" aria-labelledby="now-title">
+                        <h2 id="now-title" class="card-title">Now</h2>
+                        <ul class="now-list" id="now-list">
+                            <li><span class="muted">불러오는 중…</span></li>
                         </ul>
-
-                    </div>
-                </article>
-
-                <!-- At a glance: script.js가 data/journey.json·projects.json에서 자동 계산
-                     실무 경력 = employment "full-time" 경력 기간 합(시작·종료월 포함), 프로젝트 = 전체 개수,
-                     자격증 = kind "certification" (취득 + 준비 중) -->
-                <article class="card bento-glance" aria-labelledby="glance-title">
-                    <h2 id="glance-title" class="card-title">At a glance</h2>
-                    <dl class="glance">
-                        <div class="glance-main">
-                            <dt>실무 경력</dt>
-                            <dd id="glance-work"><strong>-</strong></dd>
-                        </div>
-                        <div>
-                            <dt>프로젝트</dt>
-                            <dd id="glance-projects"><strong>-</strong></dd>
-                        </div>
-                        <div>
-                            <dt>자격증</dt>
-                            <dd id="glance-certs"><span class="glance-text">-</span></dd>
-                        </div>
-                    </dl>
-                </article>
-
-                <!-- About: 히어로에서 분리한 소개 문단 (script.js가 profile.json의 about으로 바꿈, 못 불러오면 아래 문구 그대로) -->
-                <article class="card bento-about" aria-labelledby="about-title">
-                    <h2 id="about-title" class="card-title">About</h2>
-                    <p>제조 현장의 MES(제조실행시스템)와 WMS(창고관리시스템)를 개발하고, 운영 환경에서 발생하는 장애와 데이터 이슈에 대응해 왔습니다. 문제가 생기면 추측보다 로그와 데이터로 원인을 좁혀가는 방식을 익혔습니다.</p>
-                    <p class="muted">고객사의 랜섬웨어 사고를 겪으며 보안 사고가 업무 연속성에 주는 영향을 체감했고, 이후 시스템을 만드는 일에서 IT 환경을 안전하게 지키고 운영하는 일로 전문성을 넓히고 있습니다.</p>
-                </article>
-
-                <!-- 지금 하고 있는 것: 진행 중인 교육·프로젝트(end가 없거나 아직 안 끝남) + "준비 중" 자격증 (script.js가 채움) -->
-                <article class="card bento-now" aria-labelledby="now-title">
-                    <h2 id="now-title" class="card-title">Now</h2>
-                    <ul class="now-list" id="now-list">
-                        <li><span class="muted">불러오는 중…</span></li>
-                    </ul>
-                </article>
+                    </article>
+                </div>
 
                 <!-- 이 사이트의 동작 구성도 (HTML/CSS) + 방문자 수
                      방문자 수는 API를 다시 부르지 않고, 푸터 #visitor-count에 들어온 값을 script.js가 복사해서 표시 -->
@@ -213,13 +226,6 @@
                     <a class="card-more" href="#projects">자세히 보기 →</a>
                 </article>
 
-                <!-- 대표 기술 스택 (data/skills.json의 "highlight" 숫자 순서) → Projects(기술 필터) -->
-                <a class="card bento-link bento-stack" href="#projects">
-                    <h2 class="card-title">Tech Stack</h2>
-                    <ul class="badges" id="stack-list"></ul>
-                    <span class="card-more">전체 기술 보기 →</span>
-                </a>
-
                 <!-- 대표 프로젝트 (data/projects.json의 featured: true, 여러 개면 시작일이 가장 최근) → 상세 팝업 -->
                 <a class="card bento-link bento-project" id="featured-project" href="#projects">
                     <p class="label">Featured Project</p>
@@ -228,7 +234,7 @@
                 </a>
 
                 <!-- 최근 블로그 글 (data/posts.json의 가장 최신 글, draft 제외) → Blog
-                     보여줄 글이 없으면 숨김 상태 그대로, .bento.no-post 이면 앞 두 카드가 3칸씩 -->
+                     보여줄 글이 없으면 숨김 상태 그대로, .bento.no-post 이면 대표 프로젝트가 전체 폭 -->
                 <a class="card bento-link bento-post" href="#blog" hidden>
                     <p class="label">Latest Post</p>
                     <div id="latest-post" class="latest-post">
@@ -431,7 +437,7 @@
     </dialog>
 
     <script src="detail-render.js?v=20261211b"></script>
-    <script src="script.js?v=20270101a"></script>
+    <script src="script.js?v=20270101b"></script>
     <script src="books.js?v=20261229b"></script>
 
 </body>
