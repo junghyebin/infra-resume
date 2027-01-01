@@ -246,7 +246,7 @@ updateVisitorCount();
 })();
 
 
-// ===== 야간 모드 버튼 =====
+// ===== 다크 모드 버튼 =====
 // - 누르면 낮/밤을 바로 바꾸고 localStorage("color-mode")에 기억 (상세 페이지·개발 기록도 같은 값을 읽음)
 // - 시간대 자동 판정과 같은 쪽으로 되돌리면 기억을 지워 다시 자동으로 바뀜
 (function () {
@@ -482,10 +482,15 @@ updateVisitorCount();
 function loadSiteSettings() {
   const SETTINGS_URL = "https://7ahtg8jg9d.execute-api.ap-northeast-2.amazonaws.com/settings";
   const TIMEOUT_MS = 1500;
+  // "none" | "christmas" | "newyear" (true·"on"은 크리스마스 켜짐만 있던 때의 값)
+  const toSeason = function (v) {
+    if (v === true || v === "on") return "christmas";
+    return v === "christmas" || v === "newyear" ? v : "none";
+  };
   const defaults = function () {
     let remembered = null;
     try { remembered = localStorage.getItem("season-default"); } catch (e) { /* 저장소 없음 */ }
-    return { hiddenProjects: [], christmasTheme: remembered === "on" };
+    return { hiddenProjects: [], seasonTheme: toSeason(remembered) };
   };
 
   const controller = typeof AbortController === "function" ? new AbortController() : null;
@@ -507,9 +512,9 @@ function loadSiteSettings() {
       if (json && Array.isArray(json.hiddenProjects)) {
         settings.hiddenProjects = json.hiddenProjects.filter(function (id) { return typeof id === "string"; });
       }
-      if (json && typeof json.christmasTheme === "boolean") settings.christmasTheme = json.christmasTheme;
+      if (json) settings.seasonTheme = toSeason(json.seasonTheme !== undefined ? json.seasonTheme : json.christmasTheme);
       try {
-        localStorage.setItem("season-default", settings.christmasTheme ? "on" : "off");
+        localStorage.setItem("season-default", settings.seasonTheme);
       } catch (e) { /* 저장소를 못 쓰면 다음 방문에도 기본 꺼짐에서 시작 */ }
       return settings;
     })
@@ -531,7 +536,7 @@ function loadSiteSettings() {
 // - 페이지를 처음 열 때 한 번씩만 불러오고, 모든 화면이 같은 결과(window.siteData)를 같이 씀
 // - 파일 하나를 못 불러와도 그 값만 null → 그 데이터를 쓰는 카드에만 안내 문구, 나머지는 정상 표시
 // - profile은 객체(히어로·About 문구), 나머지는 배열
-// - 설정은 data.settings ({hiddenProjects, christmasTheme})
+// - 설정은 data.settings ({hiddenProjects, seasonTheme})
 // - 숨긴 프로젝트(hiddenProjects)는 여기서 data.projects에서 빼 둠
 //   → 카드·로드맵·기술 칩 빈 원·At a glance·Now·Featured·팝업(#projects/<id>)에 한꺼번에 반영
 // =========================================================
@@ -578,22 +583,33 @@ window.siteData = (function () {
 })();
 
 
-// ===== 시즌 테마 기본값 = 관리자 설정 (christmasTheme) =====
+// ===== 시즌 테마 기본값 = 관리자 설정 (seasonTheme) =====
 // - 항상 관리자 설정을 따름 (방문자 개인 선택 없음)
 // - 바꿔야 하면 색이 0.5초 동안 부드럽게 바뀌도록 (움직임 줄이기 설정이면 바로)
 window.siteData.then(function (data) {
-  const on = data.settings.christmasTheme;
-
+  const season = window.previewSeason || data.settings.seasonTheme;   // ?season= 미리보기가 우선
   const body = document.body;
-  if (body.classList.contains("theme-christmas") === on) return;
+  const wanted = season === "none" ? "" : "theme-" + season;
+  const current = ["theme-christmas", "theme-newyear"].filter(function (c) { return body.classList.contains(c); }).join(" ");
+  if (current === wanted) return;
 
   const root = document.documentElement;
   if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     root.classList.add("season-switching");
     setTimeout(function () { root.classList.remove("season-switching"); }, 700);
   }
-  body.classList.toggle("theme-christmas", on);
+  body.classList.toggle("theme-christmas", season === "christmas");
+  body.classList.toggle("theme-newyear", season === "newyear");
 });
+
+// 새해 테마 문구의 연도: 올해 (12월에 미리 켜면 다음 해)
+(function () {
+  const title = document.getElementById("ny-title");
+  if (!title) return;
+  const now = new Date();
+  title.textContent = "Happy New Year " + (now.getFullYear() + (now.getMonth() === 11 ? 1 : 0));
+})();
+
 
 
 // 관리자가 프로젝트를 모두 숨겼을 때 보여줄 문구 (Projects 카드·At a glance·Featured)

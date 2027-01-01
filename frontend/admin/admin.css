@@ -803,3 +803,9 @@ textarea.mono {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* 시즌 테마 선택: 칸 사이 간격 */
+#season-options {
+  display: grid;
+  gap: 10px;
+}

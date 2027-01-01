@@ -76,7 +76,7 @@
     tabButtons: Array.from(document.querySelectorAll("[role=tab][data-tab]")),
     tabPanels: Array.from(document.querySelectorAll("[role=tabpanel]")),
     settingsDirty: $("settings-dirty"),
-    christmas: $("christmas-toggle"),
+    seasonInputs: Array.from(document.querySelectorAll("input[name=season]")),
     projectsMessage: $("projects-message"),
     projectList: $("project-list"),
     saveBtn: $("save-btn"),
@@ -351,8 +351,13 @@
   let savedSnapshot = "";     // 마지막으로 불러오거나 저장한 설정 (바뀌었는지 비교용)
   let settingsSaving = false;
 
+  function getSeason() {
+    const picked = el.seasonInputs.find((input) => input.checked);
+    return picked ? picked.value : "none";
+  }
+
   function settingsSnapshot() {
-    return JSON.stringify({ hidden: collectHidden().sort(), theme: el.christmas.checked });
+    return JSON.stringify({ hidden: collectHidden().sort(), theme: getSeason() });
   }
 
   function settingsIsDirty() {
@@ -431,7 +436,8 @@
     if (settingsResult.status === "fulfilled" && settingsResult.value && typeof settingsResult.value === "object") {
       const s = settingsResult.value;
       serverHidden = Array.isArray(s.hiddenProjects) ? s.hiddenProjects.filter((id) => typeof id === "string") : [];
-      el.christmas.checked = typeof s.christmasTheme === "boolean" ? s.christmasTheme : true;
+      const season = typeof s.seasonTheme === "string" ? s.seasonTheme : (s.christmasTheme ? "christmas" : "none");
+      el.seasonInputs.forEach((input) => { input.checked = input.value === season; });
       settingsOk = true;
     }
 
@@ -480,7 +486,7 @@
 
     const body = {
       hiddenProjects: collectHidden(),
-      christmasTheme: el.christmas.checked,
+      seasonTheme: getSeason(),
     };
 
     settingsSaving = true;
@@ -510,7 +516,7 @@
       }
 
       serverHidden = body.hiddenProjects;
-      savedSnapshot = JSON.stringify({ hidden: body.hiddenProjects.slice().sort(), theme: body.christmasTheme });
+      savedSnapshot = JSON.stringify({ hidden: body.hiddenProjects.slice().sort(), theme: body.seasonTheme });
       setStatus(el.saveStatus, "저장했어요.", "ok");
     } catch {
       setStatus(el.saveStatus, "저장하지 못했어요. 네트워크 연결을 확인해 주세요.", "error");
@@ -547,7 +553,7 @@
     el.loginBtn.addEventListener("click", startLogin);
     el.logoutBtn.addEventListener("click", logout);
     el.saveBtn.addEventListener("click", save);
-    el.christmas.addEventListener("change", onSettingsChange);
+    el.seasonInputs.forEach((input) => input.addEventListener("change", onSettingsChange));
     el.projectList.addEventListener("change", onSettingsChange);
     el.copyUnsaved.addEventListener("click", copyUnsaved);
     tabs.set("settings", { isDirty: settingsIsDirty });

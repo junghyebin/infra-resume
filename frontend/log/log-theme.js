@@ -7,7 +7,7 @@
     var end = Number(root.getAttribute("data-night-end"));
     var hour = new Date().getHours();
     var night = start > end ? (hour >= start || hour < end) : (hour >= start && hour < end);
-    // 본 사이트 "야간 모드" 버튼으로 고른 값이 있으면 우선
+    // 본 사이트 "다크 모드" 버튼으로 고른 값이 있으면 우선
     var picked = null;
     try { picked = localStorage.getItem("color-mode"); } catch (e) {}
     if (picked === "night" || picked === "day") night = picked === "night";

@@ -3,7 +3,7 @@
 ## 1. Primary Target Files
 - `frontend/index.html`
 - `frontend/style.css` (기본 테마)
-- `frontend/christmas.css` (크리스마스 시즌 테마, 분리)
+- `frontend/christmas.css` (크리스마스 시즌 테마, 분리), `frontend/newyear.css` (새해 시즌 테마, 분리)
 - `frontend/script.js` (방문자 수 카운터 + 화면 전환 + 사이드바 + 데이터 렌더링 + 프로젝트 팝업 + Blog)
 - **콘텐츠 원본 = S3 사이트 버킷 `content/{name}.json`** (`projects`·`journey`·`skills`·`posts`·`profile`·`books`). 관리자만 API로 수정, 방문자는 CloudFront `/content/*.json`을 직접 읽음(Lambda 안 거침)
   - `script.js`가 `content/{name}.json`을 먼저 읽고, 실패하면 `data/{name}.json`으로 대체. 페이지당 한 번만 불러와 `window.siteData`로 공유
@@ -28,9 +28,9 @@
   - 저장(위 막대·편집기, Ctrl+S) = PUT 원본(If-Match, 409면 덮어쓰지 않고 "새로 불러오기", 401이면 저장 못 한 수정 JSON 복사). 저장으로는 status를 못 바꿈(새 글 = draft) → 공개는 "공개하기/공개 취소"(저장 안 된 수정이 있으면 꺼짐, 공개 전 "팀원 개인정보·내부 IP·비밀값 없음" 체크 필수). 공개된 글·소개를 고쳐 저장할 때도 같은 체크
   - 사진: 본문에 끌어다 놓기·붙여넣기·"사진 넣기" → canvas webp 재인코딩(EXIF 제거) → `POST /uploads` folder `logs` → 커서 위치에 `![](경로)`
   - 메인 사이트: `script.js`의 `window.devlogCounts`가 프로젝트마다 공개본을 한 번 읽어 공개 글이 있으면 카드 버튼 줄(`.btn-log`)·팝업 머리(`.popup-log`)에 "기록 n" → `/log/#<id>`
-- 관리자 설정 API `GET https://7ahtg8jg9d.execute-api.ap-northeast-2.amazonaws.com/settings` (로그인 없음) → `{"hiddenProjects": [...], "christmasTheme": true|false}`
+- 관리자 설정 API `GET https://7ahtg8jg9d.execute-api.ap-northeast-2.amazonaws.com/settings` (로그인 없음) → `{"hiddenProjects": [...], "seasonTheme": "none"|"christmas"|"newyear", "christmasTheme": bool(예전 화면 호환용)}`, PUT은 `{hiddenProjects, seasonTheme}`만
   - `script.js`의 `loadSiteSettings()`가 페이지를 처음 열 때 **한 번만** 호출 (화면 전환 때 호출 금지, 방문자 수 카운터 코드와 분리)
-  - 콘텐츠 JSON과 함께 기다리고, 1.5초 안에 응답 없음·실패 → 기본값 `{"hiddenProjects": [], "christmasTheme": 지난번 기억한 값(season-default), 없으면 false}`
+  - 콘텐츠 JSON과 함께 기다리고, 1.5초 안에 응답 없음·실패 → 기본값 `{"hiddenProjects": [], "seasonTheme": 지난번 기억한 값(season-default), 없으면 "none"}`
   - 결과는 `window.siteData`가 넘겨주는 `data.settings`. 숨긴 프로젝트는 로더에서 `data.projects`에서 빼 둠 → 카드·로드맵·칩 빈 원·At a glance·Now·Featured·팝업에 한꺼번에 반영 (각 화면 코드에서 따로 거르지 말 것)
   - `#projects/<숨긴 id>`로 들어오면 팝업 없이 `#projects`. 모두 숨기면 "곧 새 프로젝트로 찾아올게요" 문구 (`EMPTY_PROJECTS`)
 - `frontend/admin/` (관리자 전용 설정 페이지): Cognito Authorization Code + PKCE 로그인, 토큰은 메모리에만(새로고침·Ctrl+F5·페이지 이동 시 로그아웃, sessionStorage엔 PKCE verifier·state만 잠깐, refresh_token 저장 안 함), 로그인 후 `sessionMinutes`(30분) 지나면 자동 로그아웃, 매번 `prompt=login`으로 재입력, `PUT /settings`로 저장. 리다이렉트 주소는 `https://hyebinjung.com/admin/` 하나 (`infra/auth.tf` callback·logout과 일치). 외부 데이터는 textContent로만, CSP·noindex 메타 유지. 푸터 방문자 수 앞의 작은 "Admin" 링크로 연결
@@ -60,7 +60,7 @@
 - **기본 테마(크리스마스 OFF):** 흰 바탕 `#ffffff`, 흰 카드, 중립 회색 테두리 `#e6e8eb`, 포인트 맑은 블루 `#3b62c4`(밤 `#93b4ff`) 하나 (누런 웜톤 금지). 로드맵 막대·"자세히 보기"는 프로젝트별 밝은 파스텔(`.rm-1~5`)에 짙은 남색 글자. 포인트 색을 바꾸면 style.css·admin.css·상세 페이지 5개·favicon 3개를 함께
 - **타이포:** 단정하고 각진 글꼴만 (귀여운·손글씨 글꼴 금지). 본문·이름 Noto Sans KR(400·500·700), 섹션 제목·숫자 IBM Plex Sans KR(600·700), "MERRY CHRISTMAS"는 자간 넓은 대문자. 모두 Google Fonts, 실패 시 시스템 글꼴
 - **밤 자동 다크 모드:** 방문자 기기 시간 19시~7시면 `<html data-theme="night">`
-  - "야간 모드" 버튼 `#night-toggle`(`aria-pressed`, 데스크톱은 사이드바 위 오른쪽, 모바일·접힘이면 햄버거 옆 아이콘): 고른 값은 `localStorage("color-mode")`에 기억하고 시간 판정보다 우선, 자동 판정과 같은 쪽으로 되돌리면 기억을 지워 다시 자동. 상세 페이지·`log-theme.js`도 같은 값을 읽음
+  - "다크 모드" 버튼 `#night-toggle`(`aria-pressed`, 데스크톱은 사이드바 위 오른쪽, 모바일·접힘이면 햄버거 옆 아이콘): 고른 값은 `localStorage("color-mode")`에 기억하고 시간 판정보다 우선, 자동 판정과 같은 쪽으로 되돌리면 기억을 지워 다시 자동. 상세 페이지·`log-theme.js`도 같은 값을 읽음
   - 시간대는 `index.html`의 `<html data-night-start="19" data-night-end="7">` 한 곳에서만 수정
   - `<head>` 인라인 스크립트가 첫 화면 전에 판정(`data-theme` + 하늘빛 `data-sky`), `script.js`가 5분마다·탭 복귀 시 다시 확인. 색은 전부 CSS 변수
 - **크리스마스 시즌 테마 (`christmas.css`, `<body class="theme-christmas">`):** "한 장의 연말 카드" — 장식은 About Me 화면에만 크게
@@ -73,10 +73,12 @@
   - 나머지 화면은 흰 바탕 + 포인트(웜 레드 `#C2473F`, 딥 그린, 골드): 카드 윗변 딥 그린 선(통일), 히어로 옆 카드는 옅은 그린 배경, 섹션 제목 아래 레드 포인트, 그린 뱃지, 메뉴 연한 레드 배경 + 레드 선 + 골드 눈송이
   - 집 창문은 낮에는 불 꺼진 유리창, 밤 테마(19~7시)에만 따뜻한 불빛이 켜짐(천천히 전환). 밤에는 전구 glow도 더 강하게. canvas 눈 28개(모바일 14개)
   - 금지: 만화풍 캐릭터, 서로 다른 그림체 섞기, 흩어진 작은 장식, 누런 웜톤 배경
-  - 켜고 끄기는 관리자 설정 `christmasTheme`으로만(방문자 개인 선택 없음, 사이드바 토글은 주석 처리). 예전 `localStorage("season-theme")` 값은 무시
+  - 켜고 끄기는 관리자 설정 `seasonTheme`(평소/새해/크리스마스 중 하나)으로만(방문자 개인 선택 없음, 사이드바 토글은 주석 처리). 예전 `localStorage("season-theme")` 값은 무시
   - `<body>`에는 기본으로 `theme-christmas` 클래스가 없음 (JS 꺼짐·설정을 모를 때 = 기본 테마)
   - 받아 온 관리자 설정은 `localStorage("season-default")`에 기억 → `<body>` 바로 아래 인라인 스크립트가 첫 화면 전에 반영(깜빡임 방지). 설정을 받은 뒤 바꿔야 하면 `html.season-switching`으로 0.5초 색 전환(reduced-motion이면 바로)
   - `prefers-reduced-motion`이면 깜빡임·눈 내림 정지(전구는 켜진 상태, 눈은 정지 화면)
+- **새해 시즌 테마 (`newyear.css`, `<body class="theme-newyear">`):** "첫 해돋이" — About Me 첫 카드에만 산 너머로 떠오르는 해(`.ny-scene` 인라인 SVG, 처음 한 번 떠오름, reduced-motion이면 정지) + "Happy New Year 연도"(12월엔 다음 해). 포인트 해돋이 코랄 `#c4463a`(다크 `#ffa08a`), 글자 짙은 남색, 나머지 화면은 흰 바탕. 장식은 `.ny-only`
+  - 시즌 테마 미리보기: `/?season=newyear|christmas|none` (그 화면에서만, 저장 안 됨, 관리자 설정 탭에 링크)
 - **금지:** 외부 CSS·JS 프레임워크, 이미지 파일·외부 이미지 링크(그림은 인라인 SVG/CSS, 예외: 크리스마스 About Me 배경 사진 `frontend/img/xmas-*.webp`), Google Fonts(Noto Sans KR, IBM Plex Sans KR) 외 외부 폰트
 - **사이드바:** 메뉴만(이름·직함 없음). 햄버거 버튼(`aria-label`, `aria-expanded`): 데스크톱 기본 펼침, 모바일 기본 닫힘·화면 위에 열림
 - **화면 전환:** 섹션 하나만 보이는 해시 라우팅(`#home`, `#skills` …), 뒤로/앞으로·직접 진입 지원, 잘못된 해시·예전 `#about`·`#contact`는 `#home`, `#experience`·`#education`·`#certification`은 `#journey`,

@@ -139,8 +139,9 @@ html.season-switching body * {
   color: var(--muted);
 }
 
-/* 크리스마스 장식: 기본은 숨김 (christmas.css가 테마가 켜졌을 때만 표시) */
-.xmas-only {
+/* 시즌 장식: 기본은 숨김 (christmas.css·newyear.css가 테마가 켜졌을 때만 표시) */
+.xmas-only,
+.ny-only {
   display: none;
 }
 
@@ -189,7 +190,7 @@ html.season-switching body * {
   background: var(--heading);
 }
 
-/* ===== 야간 모드 버튼: 데스크톱은 사이드바 위 오른쪽(아이콘+글자), 접었거나 모바일이면 햄버거 옆 아이콘 ===== */
+/* ===== 다크 모드 버튼: 데스크톱은 사이드바 위 오른쪽(아이콘+글자), 접었거나 모바일이면 햄버거 옆 아이콘 ===== */
 .night-toggle {
   position: absolute;
   top: 16px;

@@ -51,7 +51,7 @@ def test_settings_get():
 
     assert status == 200
     assert isinstance(body["hiddenProjects"], list)
-    assert isinstance(body["christmasTheme"], bool)
+    assert body["seasonTheme"] in ("none", "christmas", "newyear")
 
 
 # ---------- 관리자 API는 로그인 없이 막혀야 함 ----------

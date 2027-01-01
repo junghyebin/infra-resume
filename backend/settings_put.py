@@ -8,7 +8,8 @@ import boto3
 
 table = boto3.resource("dynamodb").Table(os.environ["SETTINGS_TABLE"])
 
-ALLOWED_KEYS = {"hiddenProjects", "christmasTheme"}
+ALLOWED_KEYS = {"hiddenProjects", "seasonTheme"}
+SEASONS = ("none", "christmas", "newyear")
 PROJECT_ID = re.compile(r"^[a-z0-9-]{1,40}$")
 HEADERS = {"Content-Type": "application/json"}
 
@@ -38,15 +39,15 @@ def lambda_handler(event, context):
     ):
         return respond(400, {"message": "hiddenProjects 형식이 올바르지 않습니다"})
 
-    theme = body.get("christmasTheme", True)
-    if not isinstance(theme, bool):
-        return respond(400, {"message": "christmasTheme은 true/false여야 합니다"})
+    season = body.get("seasonTheme")
+    if season not in SEASONS:
+        return respond(400, {"message": "seasonTheme은 none/christmas/newyear 중 하나여야 합니다"})
 
     claims = event["requestContext"]["authorizer"]["jwt"]["claims"]
     item = {
         "id": "site",
         "hiddenProjects": sorted(set(hidden)),
-        "christmasTheme": theme,
+        "seasonTheme": season,
         "updatedAt": int(time.time()),
         "updatedBy": claims.get("username", "unknown"),
     }
@@ -56,7 +57,7 @@ def lambda_handler(event, context):
         "message": "settings updated",
         "by": item["updatedBy"],
         "hiddenProjects": item["hiddenProjects"],
-        "christmasTheme": theme,
+        "seasonTheme": season,
     }))
 
-    return respond(200, {"hiddenProjects": item["hiddenProjects"], "christmasTheme": theme})
+    return respond(200, {"hiddenProjects": item["hiddenProjects"], "seasonTheme": season})
