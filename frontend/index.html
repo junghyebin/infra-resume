@@ -26,7 +26,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@600;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap">
     <link rel="stylesheet" href="style.css?v=20261229d">
-    <!-- 크리스마스 시즌 테마: 끄려면 아래 줄과 body의 theme-christmas 클래스를 지우세요 -->
+    <!-- 크리스마스 시즌 테마: 켜고 끄기는 관리자 페이지 설정에서 (켜지면 body에 theme-christmas 클래스) -->
     <link rel="stylesheet" href="christmas.css?v=20261215f">
     <title>정혜빈 | IT Infrastructure &amp; Security Engineer</title>
     <link rel="icon" href="/favicon.svg?v=20270101b" type="image/svg+xml">
@@ -34,10 +34,9 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20270101b">
 </head>
 
-<body class="theme-christmas">
-    <!-- 시즌 테마를 꺼야 하면 화면이 그려지기 전에 바로 반영 (깜빡임 방지)
-         - 방문자 개인 선택(season-theme)이 우선, 없으면 지난번 받아 둔 관리자 설정(season-default) -->
-    <script>try { var t = localStorage.getItem("season-theme"); if (t === "off" || (t !== "on" && localStorage.getItem("season-default") === "off")) document.body.classList.remove("theme-christmas"); } catch (e) {}</script>
+<body>
+    <!-- 시즌 테마는 관리자 설정만 따름: 지난번 받아 둔 설정(season-default)이 켜짐이면 화면이 그려지기 전에 반영 (깜빡임 방지) -->
+    <script>try { if (localStorage.getItem("season-default") === "on") document.body.classList.add("theme-christmas"); } catch (e) {}</script>
 
     <!-- [XMAS] 눈 (canvas 하나, script.js가 그림) -->
     <canvas class="xmas-only xmas-snow" id="xmas-snow" aria-hidden="true"></canvas>
@@ -432,7 +431,7 @@
     </dialog>
 
     <script src="detail-render.js?v=20261211b"></script>
-    <script src="script.js?v=20261221a"></script>
+    <script src="script.js?v=20270101a"></script>
     <script src="books.js?v=20261229b"></script>
 
 </body>

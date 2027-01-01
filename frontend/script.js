@@ -248,8 +248,7 @@ updateVisitorCount();
 
 // ===== 시즌(크리스마스) 테마 켜기/끄기 =====
 // - 버튼은 christmas.css가 연결돼 있을 때만 보임 (시즌이 끝나 link 줄을 지우면 자동으로 숨김)
-// - 방문자의 선택은 localStorage("season-theme")에 저장 → 다시 와도 유지
-//   (첫 화면 깜빡임을 막기 위해 저장된 "off"는 index.html <body> 바로 아래 한 줄에서 먼저 반영)
+// - 지금은 버튼을 숨겨 둠(index.html에서 주석) → 테마는 관리자 설정만 따르고, 예전에 저장된 "season-theme" 값은 쓰지 않음
 (function () {
   const button = document.getElementById("theme-toggle");
   if (!button) return;
@@ -447,12 +446,16 @@ updateVisitorCount();
 // - 페이지를 처음 열 때 한 번만 호출 (아래 window.siteData가 data/*.json과 함께 기다림)
 // - 1.5초 안에 응답이 없거나 실패하면 기본값으로 화면을 그림
 // - 받아 온 테마 기본값은 localStorage("season-default")에 기억 → 다음 방문 첫 화면에서 깜빡임 없이 반영
-//   (방문자 개인 선택 "season-theme"과는 다른 키)
+// - 설정을 못 받으면 테마는 지난번 기억한 값, 기억한 값도 없으면 꺼짐
 // =========================================================
 function loadSiteSettings() {
   const SETTINGS_URL = "https://7ahtg8jg9d.execute-api.ap-northeast-2.amazonaws.com/settings";
   const TIMEOUT_MS = 1500;
-  const defaults = function () { return { hiddenProjects: [], christmasTheme: true }; };
+  const defaults = function () {
+    let remembered = null;
+    try { remembered = localStorage.getItem("season-default"); } catch (e) { /* 저장소 없음 */ }
+    return { hiddenProjects: [], christmasTheme: remembered === "on" };
+  };
 
   const controller = typeof AbortController === "function" ? new AbortController() : null;
   let timer = 0;
@@ -476,7 +479,7 @@ function loadSiteSettings() {
       if (json && typeof json.christmasTheme === "boolean") settings.christmasTheme = json.christmasTheme;
       try {
         localStorage.setItem("season-default", settings.christmasTheme ? "on" : "off");
-      } catch (e) { /* 저장소를 못 쓰면 다음 방문에도 기본 켜짐에서 시작 */ }
+      } catch (e) { /* 저장소를 못 쓰면 다음 방문에도 기본 꺼짐에서 시작 */ }
       return settings;
     })
     .catch(function (error) {
@@ -545,14 +548,10 @@ window.siteData = (function () {
 
 
 // ===== 시즌 테마 기본값 = 관리자 설정 (christmasTheme) =====
-// - 방문자가 사이드바 토글을 누른 적 없으면(localStorage "season-theme" 없음) 관리자 설정을 따름
-// - 직접 켜거나 끈 적 있으면 그 선택이 우선
+// - 항상 관리자 설정을 따름 (방문자 개인 선택 없음)
 // - 바꿔야 하면 색이 0.5초 동안 부드럽게 바뀌도록 (움직임 줄이기 설정이면 바로)
 window.siteData.then(function (data) {
   const on = data.settings.christmasTheme;
-  let personal = null;
-  try { personal = localStorage.getItem("season-theme"); } catch (e) { /* 저장소 없음 */ }
-  if (personal === "on" || personal === "off") return;
 
   const body = document.body;
   if (body.classList.contains("theme-christmas") === on) return;

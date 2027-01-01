@@ -30,7 +30,7 @@
   - 메인 사이트: `script.js`의 `window.devlogCounts`가 프로젝트마다 공개본을 한 번 읽어 공개 글이 있으면 카드 버튼 줄(`.btn-log`)·팝업 머리(`.popup-log`)에 "기록 n" → `/log/#<id>`
 - 관리자 설정 API `GET https://7ahtg8jg9d.execute-api.ap-northeast-2.amazonaws.com/settings` (로그인 없음) → `{"hiddenProjects": [...], "christmasTheme": true|false}`
   - `script.js`의 `loadSiteSettings()`가 페이지를 처음 열 때 **한 번만** 호출 (화면 전환 때 호출 금지, 방문자 수 카운터 코드와 분리)
-  - 콘텐츠 JSON과 함께 기다리고, 1.5초 안에 응답 없음·실패 → 기본값 `{"hiddenProjects": [], "christmasTheme": true}`
+  - 콘텐츠 JSON과 함께 기다리고, 1.5초 안에 응답 없음·실패 → 기본값 `{"hiddenProjects": [], "christmasTheme": 지난번 기억한 값(season-default), 없으면 false}`
   - 결과는 `window.siteData`가 넘겨주는 `data.settings`. 숨긴 프로젝트는 로더에서 `data.projects`에서 빼 둠 → 카드·로드맵·칩 빈 원·At a glance·Now·Featured·팝업에 한꺼번에 반영 (각 화면 코드에서 따로 거르지 말 것)
   - `#projects/<숨긴 id>`로 들어오면 팝업 없이 `#projects`. 모두 숨기면 "곧 새 프로젝트로 찾아올게요" 문구 (`EMPTY_PROJECTS`)
 - `frontend/admin/` (관리자 전용 설정 페이지): Cognito Authorization Code + PKCE 로그인, 토큰은 메모리에만(새로고침·Ctrl+F5·페이지 이동 시 로그아웃, sessionStorage엔 PKCE verifier·state만 잠깐, refresh_token 저장 안 함), 로그인 후 `sessionMinutes`(30분) 지나면 자동 로그아웃, 매번 `prompt=login`으로 재입력, `PUT /settings`로 저장. 리다이렉트 주소는 `https://hyebinjung.com/admin/` 하나 (`infra/auth.tf` callback·logout과 일치). 외부 데이터는 textContent로만, CSP·noindex 메타 유지. 푸터 방문자 수 앞의 작은 "Admin" 링크로 연결
@@ -71,8 +71,8 @@
   - 나머지 화면은 흰 바탕 + 포인트(웜 레드 `#C2473F`, 딥 그린, 골드): 카드 윗변 딥 그린 선(통일), 히어로 옆 카드는 옅은 그린 배경, 섹션 제목 아래 레드 포인트, 그린 뱃지, 메뉴 연한 레드 배경 + 레드 선 + 골드 눈송이
   - 집 창문은 낮에는 불 꺼진 유리창, 밤 테마(19~7시)에만 따뜻한 불빛이 켜짐(천천히 전환). 밤에는 전구 glow도 더 강하게. canvas 눈 28개(모바일 14개)
   - 금지: 만화풍 캐릭터, 서로 다른 그림체 섞기, 흩어진 작은 장식, 누런 웜톤 배경
-  - 사이드바 토글 버튼(`aria-pressed`, `aria-label`)으로 켜고 끔, `localStorage("season-theme")`에 기억(기본 켜짐)
-  - 관리자 설정 `christmasTheme` = 사이트 기본값, 사이드바 토글 = 방문자 개인 선택. `season-theme`이 없으면 관리자 설정을 따르고, 있으면 방문자 선택 우선
+  - 켜고 끄기는 관리자 설정 `christmasTheme`으로만(방문자 개인 선택 없음, 사이드바 토글은 주석 처리). 예전 `localStorage("season-theme")` 값은 무시
+  - `<body>`에는 기본으로 `theme-christmas` 클래스가 없음 (JS 꺼짐·설정을 모를 때 = 기본 테마)
   - 받아 온 관리자 설정은 `localStorage("season-default")`에 기억 → `<body>` 바로 아래 인라인 스크립트가 첫 화면 전에 반영(깜빡임 방지). 설정을 받은 뒤 바꿔야 하면 `html.season-switching`으로 0.5초 색 전환(reduced-motion이면 바로)
   - `prefers-reduced-motion`이면 깜빡임·눈 내림 정지(전구는 켜진 상태, 눈은 정지 화면)
 - **금지:** 외부 CSS·JS 프레임워크, 이미지 파일·외부 이미지 링크(그림은 인라인 SVG/CSS, 예외: 크리스마스 About Me 배경 사진 `frontend/img/xmas-*.webp`), Google Fonts(Noto Sans KR, IBM Plex Sans KR) 외 외부 폰트
