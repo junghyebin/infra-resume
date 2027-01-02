@@ -60,7 +60,9 @@
 - **기본 테마(크리스마스 OFF):** 흰 바탕 `#ffffff`, 흰 카드, 중립 회색 테두리 `#e6e8eb`, 포인트 맑은 블루 `#3b62c4`(밤 `#93b4ff`) 하나 (누런 웜톤 금지). 로드맵 막대·"자세히 보기"는 프로젝트별 밝은 파스텔(`.rm-1~5`)에 짙은 남색 글자. 포인트 색을 바꾸면 style.css·admin.css·상세 페이지 5개·favicon 3개를 함께
 - **타이포:** 단정하고 각진 글꼴만 (귀여운·손글씨 글꼴 금지). 본문·이름 Noto Sans KR(400·500·700), 섹션 제목·숫자 IBM Plex Sans KR(600·700), "MERRY CHRISTMAS"는 자간 넓은 대문자. 모두 Google Fonts, 실패 시 시스템 글꼴
 - **밤 자동 다크 모드:** 방문자 기기 시간 19시~7시면 `<html data-theme="night">`
-  - "다크 모드" 버튼 `#night-toggle`(`aria-pressed`, 데스크톱은 사이드바 위 오른쪽, 모바일·접힘이면 햄버거 옆 아이콘): 고른 값은 `localStorage("color-mode")`에 기억하고 시간 판정보다 우선, 자동 판정과 같은 쪽으로 되돌리면 기억을 지워 다시 자동. 상세 페이지·`log-theme.js`도 같은 값을 읽음
+  - 라이트/다크 모드 버튼 `#night-toggle`(글자·아이콘 = 지금 모드, 데스크톱은 사이드바 위 오른쪽, 모바일·접힘이면 햄버거 옆 아이콘): 고른 값은 `localStorage("color-mode")`에 기억하고 시간 판정보다 우선, 자동 판정과 같은 쪽으로 되돌리면 기억을 지워 다시 자동. 상세 페이지·`log-theme.js`도 같은 값을 읽음
+  - 하루가 지는 배경(평소·새해 테마, 모든 화면): 낮 흰 바탕 → 밤 2시간 전부터 노을 → 어스름(연보라) → 밤이면 다크 모드, 아침 2시간은 새벽빛이 걷힘. `applyTimeTheme`가 `--sky-warm`·`--sky-violet`·`--sky-dawn`(0~1)을 계산, 그리기는 `style.css`의 `body::before`. 크리스마스 테마는 기존 사진 장면
+  - 시각 미리보기: `/?time=1830` (저장 안 됨, `season`과 같이 쓸 수 있음)
   - 시간대는 `index.html`의 `<html data-night-start="19" data-night-end="7">` 한 곳에서만 수정
   - `<head>` 인라인 스크립트가 첫 화면 전에 판정(`data-theme` + 하늘빛 `data-sky`), `script.js`가 5분마다·탭 복귀 시 다시 확인. 색은 전부 CSS 변수
 - **크리스마스 시즌 테마 (`christmas.css`, `<body class="theme-christmas">`):** "한 장의 연말 카드" — 장식은 About Me 화면에만 크게

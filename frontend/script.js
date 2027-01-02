@@ -246,7 +246,8 @@ updateVisitorCount();
 })();
 
 
-// ===== 다크 모드 버튼 =====
+// ===== 라이트/다크 모드 버튼 =====
+// - 글자·아이콘은 지금 모드(라이트 모드/다크 모드)를 보여줌
 // - 누르면 낮/밤을 바로 바꾸고 localStorage("color-mode")에 기억 (상세 페이지·개발 기록도 같은 값을 읽음)
 // - 시간대 자동 판정과 같은 쪽으로 되돌리면 기억을 지워 다시 자동으로 바뀜
 (function () {
@@ -256,11 +257,21 @@ updateVisitorCount();
   const KEY = "color-mode";
 
   function sync() {
-    button.setAttribute("aria-pressed", String(root.getAttribute("data-theme") === "night"));
+    const night = root.getAttribute("data-theme") === "night";
+    const now = night ? "다크 모드" : "라이트 모드";
+    const other = night ? "라이트 모드" : "다크 모드";
+    button.querySelector(".night-toggle-text").textContent = now;
+    button.setAttribute("aria-label", "지금 " + now + ", 누르면 " + other);
+    button.title = other + "로 바꾸기";
   }
 
   button.addEventListener("click", function () {
     const next = root.getAttribute("data-theme") === "night" ? "day" : "night";
+    if (window.previewTime) {            // ?time= 미리보기 중에는 저장하지 않음
+      window.previewPicked = next;
+      window.applyTimeTheme();
+      return;
+    }
     try {
       if (next === window.autoTheme) localStorage.removeItem(KEY);
       else localStorage.setItem(KEY, next);

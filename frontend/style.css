@@ -125,6 +125,47 @@ button {
   outline-offset: 2px;
 }
 
+/* ===== 하루가 지는 배경 (평소·새해 테마, 크리스마스는 christmas.css의 사진 장면) =====
+   - 낮은 흰 바탕 그대로 → 밤 2시간 전부터 노을(분홍 살구) → 어스름(연보라) → 밤이 되면 다크 모드
+   - 아침에는 반대로 옅은 새벽빛이 2시간 동안 걷힘
+   - 짙기 --sky-warm/violet/dawn(0~1)은 index.html의 applyTimeTheme가 5분마다 계산 */
+html:is([data-sky="dusk"], [data-sky="dawn"]) body:not(.theme-christmas) {
+  --muted: #525a68;             /* 물든 바탕 위에서도 읽히게 조금 진하게 */
+}
+html:is([data-sky="dusk"], [data-sky="dawn"]) body:not(.theme-christmas)::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+html[data-sky="dusk"] body:not(.theme-christmas)::before {
+  background:
+    linear-gradient(180deg,
+      color-mix(in srgb, #c9caf0 calc(var(--sky-violet) * 100%), transparent),
+      color-mix(in srgb, #e3cdec calc(var(--sky-violet) * 100%), transparent) 50%,
+      color-mix(in srgb, #f8cbd0 calc(var(--sky-violet) * 100%), transparent)),
+    linear-gradient(180deg,
+      color-mix(in srgb, #eef2ff calc(var(--sky-warm) * 100%), transparent),
+      color-mix(in srgb, #fdeaea calc(var(--sky-warm) * 100%), transparent) 45%,
+      color-mix(in srgb, #ffd6c9 calc(var(--sky-warm) * 100%), transparent));
+}
+html[data-sky="dawn"] body:not(.theme-christmas)::before {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, #dbe4fb calc(var(--sky-dawn) * 100%), transparent),
+    color-mix(in srgb, #fbe6ea calc(var(--sky-dawn) * 100%), transparent));
+}
+/* 로드맵 글자 뒤 흰 바탕은 물든 배경에서 네모로 보이므로 끔 */
+html:is([data-sky="dusk"], [data-sky="dawn"]) body:not(.theme-christmas) :is(.rm-label strong, .rm-label small) {
+  background: none;
+  box-shadow: none;
+}
+@media (min-width: 861px) {
+  html:is([data-sky="dusk"], [data-sky="dawn"]) body:not(.theme-christmas) .sidebar {
+    background: rgba(255, 255, 255, 0.5);
+  }
+}
+
 /* 관리자 설정으로 시즌 테마가 켜지거나 꺼질 때만 잠깐(0.5초) 색이 부드럽게 바뀌게 (script.js가 class를 붙였다 뗌) */
 html.season-switching body,
 html.season-switching body * {
@@ -212,7 +253,7 @@ html.season-switching body * {
   cursor: pointer;
 }
 .night-toggle:hover { border-color: var(--line-strong); }
-.night-toggle[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+html[data-theme="night"] .night-toggle { border-color: var(--accent); color: var(--accent); }
 .night-toggle svg {
   flex: none;
   fill: none;
@@ -221,10 +262,11 @@ html.season-switching body * {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.night-toggle .icon-sun,
-.night-toggle[aria-pressed="true"] .icon-moon,
+/* 아이콘 = 지금 모드: 라이트는 해, 다크는 달 */
+.night-toggle .icon-moon,
+html[data-theme="night"] .night-toggle .icon-sun,
 .night-toggle-text { display: none; }
-.night-toggle[aria-pressed="true"] .icon-sun { display: block; }
+html[data-theme="night"] .night-toggle .icon-moon { display: block; }
 html:not(.js-routing) .night-toggle { display: none; }
 
 @media (min-width: 861px) {
